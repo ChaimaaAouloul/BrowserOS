@@ -28,6 +28,7 @@ const BY_EXT: Record<string, string> = {
   m4a: 'audio/mp4',
   flac: 'audio/flac',
   opus: 'audio/ogg',
+  weba: 'audio/webm',
   mp4: 'video/mp4',
   webm: 'video/webm',
   ogv: 'video/ogg',

@@ -1,5 +1,13 @@
 # Progress
 
+## 2026-12-26 11:46 CET — utilities
+
+- Added 10 utilities: PDF (read, annotate, sign, merge, reorder), Image Converter, QR Codes, Archive, Passwords, Units, Text Tools, Colours, Screen Recorder, Voice Recorder. 38 apps in total.
+- PDF saving is checked by reading the saved file back with a separate parser.
+- Fixed: the colour palette extractor mixed distinct colours when one was dominant.
+- Not verified: screen and voice recording with a real device (automated browsers have no screen picker or microphone).
+- Next: creative apps.
+
 ## 2026-12-26 11:37 CET — productivity apps, site online
 
 - Added 8 productivity apps: Sheets (formulas, charts, CSV), Boards, Pomodoro, Journal, Habits, Whiteboard, Mind Map, Flashcards.
