@@ -42,7 +42,7 @@ Sixteen themes, wallpapers drawn in code, widgets, a dock or a taskbar, sounds, 
 
 ## Apps
 
-![Drawing a heart in Pixel Art, then knocking over a tower in Physics Sandbox](docs/media/create.gif)
+![Drawing a heart in Pixel Art, then swinging a ball into a tower in Physics Sandbox](docs/media/create.gif)
 
 <!-- apps:start -->
 

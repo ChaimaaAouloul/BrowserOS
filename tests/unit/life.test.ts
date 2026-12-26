@@ -3,7 +3,7 @@ import { strToU8, zipSync } from 'fflate';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { inMonth, toCents, type Entry } from '@/apps/budget';
 import { phaseAt } from '@/apps/breathing';
-import { daysTo } from '@/apps/countdowns';
+import { daysTo } from '@/lib/countdown';
 import { pickIndex } from '@/apps/decision-wheel';
 import { srtToVtt } from '@/apps/video/subs';
 import { readEpub, readText, resolve } from '@/lib/epub';

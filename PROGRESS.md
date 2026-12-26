@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-26 14:17 CET — Widgets
+
+- Three new widgets: Habits, Countdowns, Ambient sounds. Twelve in total
+- The continuous checks now also refuse an outdated app list in the README
+
 ## 2026-12-26 14:09 CET — Documentation
 
 - README with animations recorded from the real desktop, theme gallery and an app list generated from the registry

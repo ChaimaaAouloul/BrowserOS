@@ -17,6 +17,14 @@ export const SOUNDS = [
   'Fan',
 ] as const;
 export type Sound = (typeof SOUNDS)[number];
+export const MIXES: Record<string, Partial<Record<Sound, number>>> = {
+  'Storm at home': { Rain: 0.75, Thunder: 0.7, Fire: 0.45 },
+  Forest: { Birds: 0.6, Wind: 0.35, Stream: 0.5 },
+  'Night train': { Train: 0.7, Rain: 0.35 },
+  Beach: { Waves: 0.8, Wind: 0.25 },
+  Campfire: { Fire: 0.75, Crickets: 0.45, Wind: 0.15 },
+  'Steady noise': { Fan: 0.8 },
+};
 interface Voice {
   gain: GainNode;
   stop: () => void;

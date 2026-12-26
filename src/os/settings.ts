@@ -303,7 +303,7 @@ export const PRESETS: Preset[] = [
         'tasks',
         'files',
       ],
-      widgets: [w('clock', -32, 32), w('pomodoro', -32, 178), w('quote', -32, 330)],
+      widgets: [w('clock', -32, 32), w('pomodoro', -32, 178), w('sounds', -32, 330)],
     },
   },
   {

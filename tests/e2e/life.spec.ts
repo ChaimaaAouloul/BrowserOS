@@ -176,3 +176,26 @@ test('books: an EPUB opens, pages turn and the place is remembered', async ({ pa
   await expect(w.getByText('The end of it.')).toBeInViewport();
   expect(errors).toEqual([]);
 });
+
+test('widgets: habits tick in both places, countdown and sounds respond', async ({ page }) => {
+  const errors = watch(page);
+  await start(page, {
+    widgets: [
+      { id: 'a', type: 'habits', x: 700, y: 20 },
+      { id: 'b', type: 'sounds', x: 700, y: 260 },
+      { id: 'c', type: 'countdown', x: 700, y: 480 },
+    ],
+  });
+  await open(page, 'Habits');
+  await win(page, 'habits').getByRole('button', { name: 'Drink water' }).click();
+  await page.keyboard.press('Alt+m');
+  await page.getByRole('checkbox', { name: 'Drink water' }).check();
+  await expect(page.getByText('Habits, 1 of 1')).toBeVisible();
+  await page.getByRole('button', { name: 'Beach' }).click();
+  await expect(page.getByRole('button', { name: 'Beach' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Beach' }).click();
+  await expect(page.getByRole('button', { name: 'Beach' })).toHaveAttribute('aria-pressed', 'false');
+  await page.getByRole('button', { name: 'Countdowns' }).click();
+  await expect(win(page, 'countdowns')).toBeVisible();
+  expect(errors).toEqual([]);
+});

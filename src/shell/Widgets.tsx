@@ -7,6 +7,9 @@ import { openMenu } from '@/os/ui-state';
 import { addDays, clamp, cx, dayKey, uid } from '@/os/util';
 import { POMO_KEY, POMO_START, pomoLeft, pomoSkip, pomoToggle, type PomoState } from '@/lib/pomodoro';
 import type { CalEvent, Task } from '@/lib/data-types';
+import { MIXES, setAmbience, useAmbiencePlayer } from '@/lib/ambience';
+import { daysTo, type Count } from '@/lib/countdown';
+import type { Habit } from '@/apps/habits/logic';
 
 function ClockWidget() {
   const now = useNow(1000);
@@ -280,6 +283,99 @@ function WorldClockWidget() {
   );
 }
 
+const Head = ({ app, children }: { app: string; children: string }) => (
+  <button type="button" className="px-1 pb-1 font-semibold hover:underline" onClick={() => launch(app)}>
+    {children}
+  </button>
+);
+function CountdownWidget() {
+  const [list] = useAppData<Count[]>('countdowns', []);
+  const today = dayKey(useNow(60_000));
+  const next = list
+    .map((c) => ({ ...c, d: daysTo(c, today) }))
+    .filter((c) => c.d >= 0)
+    .sort((a, b) => a.d - b.d)
+    .slice(0, 4);
+  return (
+    <div className="w-56 p-3 text-sm">
+      <Head app="countdowns">Countdowns</Head>
+      {next.map((c) => (
+        <p key={c.id} className="flex items-baseline justify-between gap-3 px-1 py-1">
+          <span className="truncate">{c.name}</span>
+          <span className="shrink-0 font-semibold tabular-nums">
+            {c.d === 0 ? 'Today' : c.d === 1 ? 'Tomorrow' : `${c.d} days`}
+          </span>
+        </p>
+      ))}
+      {!next.length && <p className="px-1 opacity-75">Add a day to look forward to.</p>}
+    </div>
+  );
+}
+function HabitsWidget() {
+  const [habits, setHabits] = useAppData<Habit[]>('habits.items', []);
+  const now = useNow(60_000);
+  const today = dayKey(now);
+  const due = habits.filter((h) => h.days.includes(now.getDay()));
+  const done = due.filter((h) => h.done[today]).length;
+  return (
+    <div className="w-56 p-3 text-sm">
+      <Head app="habits">{due.length ? `Habits, ${done} of ${due.length}` : 'Habits'}</Head>
+      {due.slice(0, 6).map((h) => (
+        <label key={h.id} className="flex min-h-7 items-center gap-2 px-1">
+          <input
+            type="checkbox"
+            className="size-4"
+            style={{ accentColor: h.color }}
+            checked={!!h.done[today]}
+            onChange={() =>
+              setHabits((l) =>
+                l.map((x) => {
+                  if (x.id !== h.id) return x;
+                  const { [today]: was, ...rest } = x.done;
+                  return { ...x, done: was ? rest : { ...rest, [today]: 1 as const } };
+                }),
+              )
+            }
+          />
+          <span className="truncate">{h.name}</span>
+        </label>
+      ))}
+      {!due.length && (
+        <p className="px-1 opacity-75">
+          {habits.length ? 'Nothing planned for today.' : 'Start one small habit.'}
+        </p>
+      )}
+    </div>
+  );
+}
+function SoundsWidget() {
+  const s = useAmbiencePlayer();
+  const is = (v: object) => JSON.stringify(v) === JSON.stringify(s.levels);
+  return (
+    <div className="w-56 p-3 text-sm">
+      <Head app="ambient">Ambient sounds</Head>
+      <div className="flex flex-wrap gap-1.5 px-1 pt-1">
+        {Object.entries(MIXES).map(([k, v]) => {
+          const on = s.playing && is(v);
+          return (
+            <button
+              key={k}
+              type="button"
+              aria-pressed={on}
+              className={cx(
+                'min-h-7 rounded-full px-2.5 text-xs font-medium',
+                on ? 'bg-accent text-on-accent' : 'bg-current/10 hover:bg-current/20',
+              )}
+              onClick={() => setAmbience(on ? { playing: false } : { levels: v, playing: true })}
+            >
+              <span className={on ? '' : 'text-panel-fg'}>{k}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 export const WIDGETS: Record<string, { name: string; blurb: string; view: () => React.ReactNode }> = {
   clock: { name: 'Clock', blurb: 'Time, date and a greeting', view: ClockWidget },
   calendar: { name: 'Calendar', blurb: 'This month and your next event', view: CalendarWidget },
@@ -289,6 +385,9 @@ export const WIDGETS: Record<string, { name: string; blurb: string; view: () => 
   'world-clock': { name: 'World clock', blurb: 'The cities from your Clock app', view: WorldClockWidget },
   photo: { name: 'Photo frame', blurb: 'Rotates through your pictures', view: PhotoWidget },
   quote: { name: 'Daily proverb', blurb: 'A new one each day', view: QuoteWidget },
+  countdown: { name: 'Countdowns', blurb: 'The next days that matter', view: CountdownWidget },
+  habits: { name: 'Habits', blurb: 'Tick off what you planned for today', view: HabitsWidget },
+  sounds: { name: 'Ambient sounds', blurb: 'Rain, forest or a train while you work', view: SoundsWidget },
   scores: { name: 'Best scores', blurb: 'Your records in every game', view: ScoresWidget },
 };
 export function addWidget(type: string): void {
