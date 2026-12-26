@@ -32,6 +32,18 @@ jobs:
       - uses: actions/upload-pages-artifact@v4
         if: github.ref == 'refs/heads/main'
         with: { path: _site }
+  # Reports on Firefox and Safari's engine without holding back a release.
+  other-browsers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npx vite build
+      - run: npx playwright install --with-deps firefox webkit
+      - run: npm run test:browsers
   deploy:
     if: github.ref == 'refs/heads/main'
     needs: test

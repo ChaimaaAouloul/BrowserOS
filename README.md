@@ -107,7 +107,7 @@ npm run build && npm run test:e2e   # the real thing, in a browser
 
 ## Known limits
 
-- Tested in Chromium on every change. Firefox and WebKit are checked by hand with the same tests, not on every change.
+- Every change is tested in Chromium with all apps, and in Firefox and Safari's engine for the desktop, files and a part of the apps. Real iPhones and iPads have not been tried yet.
 - Screen and voice recording need a real device, so automated tests cover only the parts around them.
 - Browsers may clear a site's data after long periods without a visit. The app asks them not to.
 - The interface is in English for now.

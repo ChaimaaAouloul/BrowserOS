@@ -19,6 +19,14 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 820 } },
       testIgnore: /mobile/,
     },
+    // Slower, so only the tests of the desktop itself and of saved data: npm run test:browsers
+    ...(process.env.BROWSERS
+      ? (['Firefox', 'Safari'] as const).map((b) => ({
+          name: b.toLowerCase(),
+          use: { ...devices[`Desktop ${b}`], viewport: { width: 1366, height: 820 } },
+          testMatch: /(desktop|data|life|productivity)\.spec/,
+        }))
+      : []),
     { name: 'mobile', use: { ...devices['Pixel 7'] }, testMatch: /mobile/ },
   ],
 });

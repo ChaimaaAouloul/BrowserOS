@@ -136,10 +136,17 @@ export function WindowFrame({ win }: { win: Win }) {
   const track = (e: React.PointerEvent, move: (e: PointerEvent) => void, done: () => void) => {
     const target = e.currentTarget as HTMLElement;
     target.setPointerCapture(e.pointerId);
+    // Safari would start selecting text under the window, then drag that text instead of the window.
+    getSelection()?.removeAllRanges();
+    const still = (ev: Event) => ev.preventDefault();
+    document.addEventListener('selectstart', still);
+    document.addEventListener('dragstart', still);
     const up = () => {
       target.removeEventListener('pointermove', move);
       target.removeEventListener('pointerup', up);
       target.removeEventListener('pointercancel', up);
+      document.removeEventListener('selectstart', still);
+      document.removeEventListener('dragstart', still);
       done();
     };
     target.addEventListener('pointermove', move);

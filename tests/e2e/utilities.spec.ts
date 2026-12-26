@@ -53,7 +53,10 @@ test('pdf: open, annotate, add a page, save a readable file', async ({ page }) =
       r.onsuccess = () => ok(r.result as Blob[]);
     });
     const pdf = blobs.find((b) => b.type === 'application/pdf')!;
-    return Array.from(new Uint8Array(await pdf.arrayBuffer()));
+    // Browsers that refuse Blobs in IndexedDB hold the plain bytes, see os/db.ts.
+    return Array.from(
+      new Uint8Array('packed' in pdf ? (pdf.packed as ArrayBuffer) : await pdf.arrayBuffer()),
+    );
   });
   const saved = await PDFDocument.load(new Uint8Array(bytes));
   expect(saved.getPageCount()).toBe(2);

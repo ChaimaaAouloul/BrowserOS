@@ -16,6 +16,7 @@
     "format:check": "prettier --check src tests scripts docs/template",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:browsers": "BROWSERS=1 playwright test --project=firefox --project=safari",
     "check": "npm run typecheck && npm run lint && npm test && npm run build"
   },
   "dependencies": {

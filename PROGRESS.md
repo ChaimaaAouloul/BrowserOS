@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-26 14:32 CET — All browsers
+
+- Firefox and Safari's engine are now part of the checks of every change: desktop, files, home and productivity tests (`npm run test:browsers`)
+- Fixed in Safari: after resizing a window, dragging it could drag selected text instead
+
 ## 2026-12-26 14:17 CET — Widgets
 
 - Three new widgets: Habits, Countdowns, Ambient sounds. Twelve in total

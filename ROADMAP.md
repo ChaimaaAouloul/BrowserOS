@@ -5,7 +5,7 @@ What is planned, roughly in order. Nothing here is promised for a date.
 ## Next
 
 - Translations, starting with French, Spanish and Arabic (right to left)
-- Firefox and WebKit in the automatic tests
+- A pass on real iPhones and iPads
 - Optional encryption of a backup with a password
 - Open and save folders of the computer directly, in browsers that allow it
 

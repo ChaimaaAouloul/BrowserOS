@@ -23,10 +23,10 @@ export async function start(page: Page, settings: Record<string, unknown> = {}) 
       );
   }, settings);
   await page.goto('/');
-  await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
+  await expect(page.locator('html')).toHaveAttribute('data-ready', 'true', { timeout: 20_000 });
 }
 export async function open(page: Page, name: string) {
-  await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
+  await expect(page.locator('html')).toHaveAttribute('data-ready', 'true', { timeout: 20_000 });
   await page.keyboard.press('Control+k');
   await page.locator('[aria-controls=search-results]').fill(name);
   // Results follow the typing a moment later: wait for the right one before clicking.
