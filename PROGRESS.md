@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-26 13:01 CET — Education complete, 76 apps
+
+- Eight more education apps: periodic table (PubChem data), human body, math lab, physics sandbox, quiz with your own questions, scale of everything, history timeline, life in weeks (76 apps)
+- 12 new unit tests and 4 end-to-end tests; the quiz, equations and percentages are checked against the calculator
+- Visit counter confirmed: Cloudflare accepts the event from the live page
+
 ## 2026-12-26 12:42 CET — Website online with visitor numbers, two education apps
 
 - Presentation page at the root of the site, desktop now at `/app/`; real screenshots taken by `scripts/screenshots.mjs`
