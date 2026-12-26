@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-26 12:06 CET — board and card games
+
+- Added 8 games: Chess, Solitaire, Sudoku, Minesweeper, Checkers, Four in a Row, Tic-Tac-Toe, Memory. 55 apps in total.
+- The chess engine is our own and runs in a worker. Its move generator matches the published position counts (perft) on four test positions.
+- Checkers rules checked the same way. Sudoku puzzles are verified to have one solution.
+- Next: arcade games and the pet, aquarium and garden.
+
 ## 2026-12-26 11:59 CET — creative apps
 
 - Added 9 creative apps: Photo Editor, Pixel Art, Flipbook, Poster Designer, Collage, Wallpaper Studio, Piano, Drum Machine, Music Studio. 47 apps in total.
