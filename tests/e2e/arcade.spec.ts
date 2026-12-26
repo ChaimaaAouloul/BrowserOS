@@ -67,6 +67,7 @@ test('typing and maze react to the keyboard', async ({ page }) => {
   await start(page, { widgets: [] });
   await open(page, 'Maze');
   const m = win(page, 'maze');
+  await expect(m.getByRole('img', { name: /row 1, column 1 / })).toBeVisible();
   for (const k of ['ArrowRight', 'ArrowDown']) await page.locator('body').press(k);
   await expect(m.getByRole('img', { name: /row 1, column 1 / })).toHaveCount(0);
   await open(page, 'Typing');

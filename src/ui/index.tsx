@@ -184,7 +184,7 @@ export function Switch({
   onChange: (v: boolean) => void;
 }) {
   return (
-    <label className="flex items-center justify-between gap-4 py-1.5 text-sm">
+    <label className="relative flex items-center justify-between gap-4 py-1.5 text-sm">
       <span>
         {label}
         {hint && <span className="block text-[0.8125rem] text-muted">{hint}</span>}

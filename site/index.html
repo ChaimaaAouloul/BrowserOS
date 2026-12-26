@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>BrowserOS, a free desktop in your browser</title>
+    <meta
+      name="description"
+      content="Windows, files and {{count}} free apps and games in one browser tab. Works offline, needs no account, and your files stay on your device."
+    />
+    <link rel="canonical" href="https://chaimaaaouloul.github.io/BrowserOS/" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <meta name="theme-color" content="#cfe5e8" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="BrowserOS, a free desktop in your browser" />
+    <meta
+      property="og:description"
+      content="Windows, files and {{count}} free apps and games in one browser tab."
+    />
+    <meta property="og:url" content="https://chaimaaaouloul.github.io/BrowserOS/" />
+    <meta property="og:image" content="https://chaimaaaouloul.github.io/BrowserOS/social.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preload" href="fonts/onest.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="wrap nav">
+      <a class="brand" href="./"><img src="favicon.svg" alt="" width="30" height="30" />BrowserOS</a>
+      <nav aria-label="Page">
+        <a href="#themes">Themes</a>
+        <a href="#apps">Apps</a>
+        <a href="#files">Your files</a>
+        <a href="https://github.com/ChaimaaAouloul/BrowserOS">GitHub</a>
+      </nav>
+      <a class="btn" href="app/">Open BrowserOS</a>
+    </header>
+    <main id="main">
+      <section class="hero wrap">
+        <h1>A free desktop that runs in your browser</h1>
+        <p class="lead">
+          Windows, files and {{count}} apps and games in one tab. No account and nothing to install.
+        </p>
+        <p class="actions">
+          <a class="btn big" href="app/">Open BrowserOS</a>
+          <a class="btn big quiet" href="https://github.com/ChaimaaAouloul/BrowserOS">View the code</a>
+        </p>
+        <a class="shot" href="app/" aria-label="Open the desktop">
+          <img
+            src="shots/daylight.webp"
+            width="1920"
+            height="1200"
+            alt="The BrowserOS desktop with the World Explorer, Photo Editor and Music Studio open"
+            fetchpriority="high"
+          />
+        </a>
+      </section>
+
+      <section class="themes" id="themes">
+        <div class="wrap">
+          <h2>{{themes}} themes, one click apart</h2>
+          <div class="tabs" role="tablist" aria-label="Themes">
+            <button role="tab" id="t-retro95" aria-controls="theme-shot" aria-selected="true">
+              Retro 95
+            </button>
+            <button
+              role="tab"
+              id="t-cyberpunk"
+              aria-controls="theme-shot"
+              aria-selected="false"
+              tabindex="-1"
+            >
+              Cyberpunk
+            </button>
+            <button role="tab" id="t-cozy" aria-controls="theme-shot" aria-selected="false" tabindex="-1">
+              Cozy
+            </button>
+            <button role="tab" id="t-pixel" aria-controls="theme-shot" aria-selected="false" tabindex="-1">
+              Pixel
+            </button>
+            <button role="tab" id="t-space" aria-controls="theme-shot" aria-selected="false" tabindex="-1">
+              Space
+            </button>
+          </div>
+          <div class="shot" role="tabpanel" id="theme-shot" aria-labelledby="t-retro95">
+            <img
+              src="shots/retro95.webp"
+              width="1920"
+              height="1200"
+              loading="lazy"
+              alt="BrowserOS with the Retro 95 theme"
+            />
+          </div>
+        </div>
+      </section>
+
+      <section class="wrap apps" id="apps">
+        <h2>{{count}} apps and games</h2>
+        <p class="lead">Pick one and it opens straight away.</p>
+        {{apps}}
+      </section>
+
+      <section class="files" id="files">
+        <div class="wrap split">
+          <div>
+            <h2>Your files stay on your device</h2>
+            <p>
+              Documents, drawings and saved games are kept in your browser’s own storage. BrowserOS has no
+              server, so there is nowhere to send them.
+            </p>
+            <ul>
+              <li>Works offline after the first visit</li>
+              <li>Import and export any file</li>
+              <li>Back up everything to a single file</li>
+            </ul>
+            <p class="note">
+              Clearing your browser’s data also clears BrowserOS, so make a backup now and then.
+            </p>
+          </div>
+          <div class="shot">
+            <img
+              src="shots/files.webp"
+              width="1920"
+              height="1200"
+              loading="lazy"
+              alt="The Files app next to a picture open in the Photo Editor"
+            />
+          </div>
+        </div>
+      </section>
+
+      <section class="phone">
+        <div class="wrap split">
+          <div class="phones">
+            <img
+              src="shots/phone-home.webp"
+              width="585"
+              height="1266"
+              loading="lazy"
+              alt="BrowserOS home screen on a phone"
+            />
+            <img src="shots/phone-app.webp" width="585" height="1266" loading="lazy" alt="Chess on a phone" />
+          </div>
+          <div>
+            <h2>The same apps on a phone</h2>
+            <p>
+              On a small screen, apps open full size and windows become cards. Add BrowserOS to your home
+              screen to start it like any other app.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="code">
+        <div class="wrap split">
+          <div>
+            <h2>Open source, MIT licence</h2>
+            <p>
+              An app is one React component and one line in the registry. The window, the files and the
+              settings are already there.
+            </p>
+            <p class="actions">
+              <a class="btn big light" href="https://github.com/ChaimaaAouloul/BrowserOS"
+                >Get the code on GitHub</a
+              >
+            </p>
+          </div>
+          <pre
+            tabindex="0"
+            aria-label="Example app"
+          ><code><b>import</b> { useAppData } <b>from</b> '@/os/sdk';
+<b>import</b> { Button } <b>from</b> '@/ui';
+
+<b>export default function</b> Counter() {
+  <b>const</b> [n, setN] = useAppData('counter.n', 0);
+  <b>return</b> (
+    &lt;Button onClick={() =&gt; setN(n + 1)}&gt;
+      Clicked {n} times
+    &lt;/Button&gt;
+  );
+}</code></pre>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap">
+        <p>
+          This page counts visits with Cloudflare Web Analytics, without cookies. The desktop itself counts
+          nothing.
+        </p>
+        <p>
+          <a href="app/">Open BrowserOS</a>
+          <a href="https://github.com/ChaimaaAouloul/BrowserOS/issues">Report a problem</a>
+        </p>
+      </div>
+    </footer>
+    <script src="site.js" defer></script>
+    <script
+      defer
+      src="https://static.cloudflareinsights.com/beacon.min.js"
+      data-cf-beacon='{"token": "af3a5a52db344e5589d3e201ec901518"}'
+    ></script>
+  </body>
+</html>

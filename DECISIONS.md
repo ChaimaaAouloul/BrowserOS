@@ -5,3 +5,9 @@
 - **Relative base path**, so one build works on GitHub Pages, any domain and localhost.
 - **Metadata in memory, contents in IndexedDB**, so file listings are instant and large files are only read when opened.
 - **Wallpapers are drawn in code**: no image downloads, no licensing questions, sharp at any resolution.
+
+## Website and visitor numbers (2026-12-26)
+
+- The presentation page is plain HTML and CSS in `site/`. `scripts/site.mjs` fills in the app list from the registry and puts the desktop in `app/`.
+- The desktop moved from `/BrowserOS/` to `/BrowserOS/app/`. Browser storage belongs to the whole address, so nothing saved is lost. `site/sw.js` retires the service worker that used to control the old address.
+- Visits are counted with Cloudflare Web Analytics (free, no cookies) on the presentation page only. The desktop has no analytics at all, and the page says so.

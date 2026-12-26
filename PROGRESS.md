@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-26 12:42 CET — Website online with visitor numbers, two education apps
+
+- Presentation page at the root of the site, desktop now at `/app/`; real screenshots taken by `scripts/screenshots.mjs`
+- Visits counted without cookies on the presentation page only (Cloudflare Web Analytics)
+- World Explorer and Solar System registered (68 apps)
+- Chess board labels fixed for screen readers, pet adoption screen no longer overlaps
+
 ## 2026-12-26 12:19 CET — arcade games, pet, garden, aquarium
 
 - Added 11 games: Falling Blocks, Brick Breaker, Pong, Paper Bird, Maze, Words, Typing, Reaction Test, Virtual Pet, Garden, Aquarium. 66 apps in total.

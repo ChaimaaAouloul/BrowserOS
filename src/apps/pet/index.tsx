@@ -337,7 +337,7 @@ function Adopt({ done }: { done: (p: Pet) => void }) {
   const [name, setName] = useState('');
   return (
     <form
-      className="mx-auto grid h-full max-w-sm content-center gap-4 overflow-y-auto p-5"
+      className="mx-auto flex h-full max-w-sm flex-col gap-4 overflow-y-auto p-5 *:flex-none first:*:mt-auto last:*:mb-auto"
       onSubmit={(e) => {
         e.preventDefault();
         const now = Date.now();

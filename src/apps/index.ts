@@ -509,6 +509,24 @@ export const APPS: AppManifest[] = [
   ),
 
   app(
+    'solar-system',
+    'Solar System',
+    'Education',
+    'The planets on any date, with real orbits',
+    [1040, 660],
+    () => import('./solar-system'),
+    { single: true, keywords: 'planets space sun astronomy orbit' },
+  ),
+  app(
+    'world',
+    'World Explorer',
+    'Education',
+    'A globe with every country, flags and quizzes',
+    [1040, 680],
+    () => import('./world'),
+    { single: true, keywords: 'map globe countries flags capitals geography quiz' },
+  ),
+  app(
     'settings',
     'Settings',
     'System',

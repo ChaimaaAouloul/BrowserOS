@@ -22,6 +22,9 @@ export async function open(page: Page, name: string) {
   await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
   await page.keyboard.press('Control+k');
   await page.locator('[aria-controls=search-results]').fill(name);
-  await page.getByRole('listbox', { name: 'Results' }).getByRole('option').first().click();
+  // Results follow the typing a moment later: wait for the right one before clicking.
+  const hit = page.getByRole('listbox', { name: 'Results' }).getByRole('option').first();
+  await expect(hit).toContainText(new RegExp(name, 'i'));
+  await hit.click();
 }
 export const win = (page: Page, app: string) => page.locator(`.win[data-app="${app}"]`).last();
