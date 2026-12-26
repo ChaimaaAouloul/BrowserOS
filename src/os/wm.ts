@@ -261,7 +261,11 @@ export function tile(): void {
   });
 }
 
+let measured = () => {};
+/** Settles once the shell knows how much room the bars leave; opening a window earlier could misplace it. */
+export const ready = new Promise<void>((r) => (measured = r));
 export function setArea(area: Rect, mobile: boolean): void {
+  measured();
   const a = st().area;
   if (a.x === area.x && a.y === area.y && a.w === area.w && a.h === area.h && st().mobile === mobile) return;
   set((s) => ({

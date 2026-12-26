@@ -19,6 +19,8 @@ export interface AppManifest {
   min: [number, number];
   /** Extensions (".txt") or MIME prefixes ("image/") this app can open. First match wins as default. */
   opens?: string[];
+  /** Opens its file types on double-click, ahead of editors that also accept them. */
+  viewer?: boolean;
   permissions?: Permission[];
   /** Launching again focuses the existing window instead of opening a second one. */
   single?: boolean;
@@ -27,4 +29,4 @@ export interface AppManifest {
   load: () => Promise<{ default: ComponentType }>;
 }
 
-export type LaunchParams = { fileId?: string; folderId?: string; tab?: string };
+export type LaunchParams = { fileId?: string; folderId?: string; tab?: string; item?: string };

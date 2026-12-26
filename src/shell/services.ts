@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import type { CalEvent } from '@/lib/data-types';
+import type { CalEvent, Capsule } from '@/lib/data-types';
 import { occursOn } from '@/lib/calendar';
 import { POMO_KEY, POMO_START, pomoFinish, pomoLeft, type PomoState } from '@/lib/pomodoro';
 import { onAppDataError, getAppData, setAppData } from '@/os/appdata';
@@ -85,6 +85,15 @@ export function useServices(): void {
               alarms.map((x) => (x.id === a.id ? { ...x, on: false } : x)),
             );
         }
+      const capsules = getAppData<Capsule[]>('capsules', []);
+      const due = capsules.filter((c) => c.opens <= dayKey(now) && !c.told);
+      if (due.length) {
+        setAppData(
+          'capsules',
+          capsules.map((c) => (due.includes(c) ? { ...c, told: true } : c)),
+        );
+        for (const c of due) alertUser('A time capsule is ready', c.title, 'time-capsule');
+      }
       const sent = getAppData<string[]>('calendar.sent', []);
       for (const e of getAppData<CalEvent[]>('calendar.events', [])) {
         if (e.remind === null || !e.start) continue;

@@ -520,3 +520,70 @@
     transform: scale(1.02, 0.975);
   }
 }
+@media (prefers-reduced-motion: no-preference) {
+  .cozy-flame {
+    transform-origin: 0 -14px;
+    animation: flame 0.7s ease-in-out infinite alternate;
+  }
+  .cozy-breathe {
+    transform-origin: 0 0;
+    animation: breathe 3.6s ease-in-out infinite;
+  }
+  .cozy-rain {
+    animation: weather 0.7s linear infinite;
+  }
+  .cozy-snow {
+    animation: weather 9s linear infinite;
+  }
+}
+@keyframes flame {
+  from {
+    transform: scale(1, 0.93) skewX(-3deg);
+  }
+  to {
+    transform: scale(0.95, 1.06) skewX(3deg);
+  }
+}
+@keyframes weather {
+  to {
+    transform: translateY(210px);
+  }
+}
+.book-text {
+  line-height: 1.6;
+  overflow-wrap: break-word;
+  outline-offset: -2px;
+}
+.book-text p {
+  margin-bottom: 0.7em;
+  text-align: start;
+  hyphens: auto;
+}
+.book-text :is(h1, h2, h3, h4) {
+  margin: 0.4em 0 0.9em;
+  font-size: 1.45em;
+  font-weight: 700;
+  line-height: 1.2;
+  break-after: avoid;
+}
+.book-text img {
+  max-width: 100%;
+  max-height: 70cqh;
+  margin: 0 auto 1em;
+  object-fit: contain;
+}
+.book-text :is(ul, ol) {
+  margin: 0 0 1em 1.4em;
+  list-style: revert;
+}
+.book-text blockquote {
+  margin: 0 0 1em 1.4em;
+  font-style: italic;
+}
+.book-text pre {
+  white-space: pre-wrap;
+}
+.book-text [data-href] {
+  cursor: pointer;
+  text-decoration: underline;
+}

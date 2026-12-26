@@ -1,0 +1,174 @@
+import { expect, test, type Page } from '@playwright/test';
+import { strToU8, zipSync } from 'fflate';
+import { open, start, watch, win } from './helpers';
+
+/** Real, tiny files made in the browser, so the tests ship no media. */
+const film = (page: Page) =>
+  page.evaluate(async () => {
+    const c = document.createElement('canvas');
+    c.width = 160;
+    c.height = 90;
+    const g = c.getContext('2d')!;
+    const r = new MediaRecorder(c.captureStream(20), { mimeType: 'video/webm' });
+    const parts: Blob[] = [];
+    r.ondataavailable = (e) => parts.push(e.data);
+    r.start();
+    for (let i = 0; i < 20; i++) {
+      g.fillStyle = `hsl(${i * 18} 70% 50%)`;
+      g.fillRect(0, 0, 160, 90);
+      await new Promise((ok) => setTimeout(ok, 60));
+    }
+    await new Promise((ok) => ((r.onstop = ok), r.stop()));
+    return [...new Uint8Array(await new Blob(parts).arrayBuffer())];
+  });
+
+test('kitchen: a recipe goes to the shopping list and stays there', async ({ page }) => {
+  const errors = watch(page);
+  await start(page, { widgets: [] });
+  await open(page, 'Recipes');
+  const r = win(page, 'recipes');
+  await r
+    .getByRole('button', { name: /Shakshuka/ })
+    .first()
+    .click();
+  await r.getByRole('button', { name: /shopping list/i }).click();
+  await open(page, 'Shopping');
+  const s = win(page, 'shopping');
+  await expect(s.getByText('1 red pepper')).toBeVisible();
+  await page.waitForTimeout(500);
+  await page.reload();
+  await expect(win(page, 'shopping').getByText('1 red pepper')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('cozy room: furniture moves, stays, and lights switch', async ({ page }) => {
+  const errors = watch(page);
+  await start(page, { widgets: [] });
+  await open(page, 'Cozy Room');
+  const w = win(page, 'cozy-room');
+  await w.getByRole('button', { name: 'Arrange' }).click();
+  const sofa = w.getByRole('button', { name: 'Sofa' });
+  const before = (await sofa.boundingBox())!;
+  await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(before.x + before.width / 2 + 60, before.y + before.height / 2, { steps: 4 });
+  await page.mouse.up();
+  expect((await sofa.boundingBox())!.x).toBeGreaterThan(before.x + 40);
+  await w.getByRole('button', { name: 'Remove' }).click();
+  await expect(sofa).toHaveCount(0);
+  await w.getByRole('button', { name: 'Done' }).click();
+  await w.getByRole('button', { name: 'Floor lamp: Switch' }).click();
+  await page.waitForTimeout(500);
+  await page.reload();
+  await expect(win(page, 'cozy-room').getByRole('button', { name: 'Floor lamp: Switch' })).toBeVisible();
+  await win(page, 'cozy-room').getByRole('button', { name: 'Arrange' }).click();
+  await expect(win(page, 'cozy-room').getByRole('button', { name: 'Sofa' })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('sounds play and stop, a vision board becomes a picture', async ({ page }) => {
+  const errors = watch(page);
+  await start(page, { widgets: [] });
+  await open(page, 'Ambient Sounds');
+  const a = win(page, 'ambient');
+  await a.getByRole('button', { name: 'Storm at home' }).click();
+  await expect(a.getByRole('button', { name: 'Pause' })).toBeVisible();
+  await a.getByRole('button', { name: 'Pause' }).click();
+  await expect(a.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+  await open(page, 'Vision Board');
+  const v = win(page, 'vision-board');
+  await v.getByRole('button', { name: 'Word' }).click();
+  await v.getByLabel('Text', { exact: true }).fill('Learn to sail');
+  await v.getByRole('button', { name: 'Save picture' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Saved to Pictures')).toBeVisible();
+  await open(page, 'Photo Gallery');
+  await expect(win(page, 'gallery').getByRole('button', { name: 'Vision board.png' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('gallery: open, favourite and bring back from the trash', async ({ page }) => {
+  const errors = watch(page);
+  await start(page, { widgets: [] });
+  await open(page, 'Photo Gallery');
+  const g = win(page, 'gallery');
+  await g.getByRole('button', { name: 'Tide.png' }).click();
+  await expect(g.getByRole('img', { name: 'Tide.png' })).toBeVisible();
+  await g.getByRole('button', { name: 'Favourite' }).click();
+  await page.keyboard.press('ArrowRight');
+  await expect(g.getByRole('img', { name: 'Tide.png' })).toHaveCount(0);
+  await g.getByRole('button', { name: 'Back to all pictures' }).click();
+  await g.getByLabel('Album').selectOption('Favourites');
+  await g.getByRole('button', { name: 'Tide.png' }).click();
+  await g.getByRole('button', { name: 'Move to Trash' }).click();
+  await expect(g.getByText('No favourites yet')).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(g.getByRole('button', { name: 'Tide.png' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('video plays, slideshow runs and becomes a film', async ({ page }) => {
+  const errors = watch(page);
+  await start(page, { widgets: [] });
+  const bytes = await film(page);
+  await open(page, 'Video Player');
+  const v = win(page, 'video');
+  await v
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'Colours.webm', mimeType: 'video/webm', buffer: Buffer.from(bytes) });
+  await expect(v.getByLabel('Position')).toBeVisible();
+  await expect
+    .poll(() => v.locator('video').evaluate((e: HTMLVideoElement) => e.currentTime))
+    .toBeGreaterThan(0.2);
+  await v.getByLabel('Speed').selectOption('2');
+  expect(await v.locator('video').evaluate((e: HTMLVideoElement) => e.playbackRate)).toBe(2);
+  await open(page, 'Slideshow');
+  const s = win(page, 'slideshow');
+  await s.getByRole('button', { name: 'Choose pictures' }).click();
+  const d = page.getByRole('dialog');
+  await d.getByText('Tide.png').click();
+  await d.getByRole('button', { name: /^(Open|Choose)/ }).click();
+  await s.getByLabel('Seconds per picture').fill('2');
+  await s.getByRole('button', { name: 'Play' }).click();
+  await expect(s.getByRole('img', { name: 'Slideshow of 1 pictures' })).toBeVisible();
+  await s.getByRole('button', { name: 'Stop' }).click();
+  await s.getByRole('button', { name: 'Save as film' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click({ timeout: 15000 });
+  await expect(page.getByText('Film saved to Videos')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('books: an EPUB opens, pages turn and the place is remembered', async ({ page }) => {
+  const errors = watch(page);
+  await start(page, { widgets: [] });
+  const words = '<p>The tide came in slowly and nobody on the pier looked up from their work.</p>'.repeat(
+    120,
+  );
+  const epub = zipSync({
+    'META-INF/container.xml': strToU8(
+      '<container><rootfiles><rootfile full-path="b.opf"/></rootfiles></container>',
+    ),
+    'b.opf': strToU8(
+      '<package xmlns:dc="http://purl.org/dc/elements/1.1/"><metadata><dc:title>Tide</dc:title></metadata><manifest><item id="a" href="a.xhtml"/><item id="b" href="b.xhtml"/></manifest><spine><itemref idref="a"/><itemref idref="b"/></spine></package>',
+    ),
+    'a.xhtml': strToU8(`<html><body><h1>One</h1>${words}</body></html>`),
+    'b.xhtml': strToU8('<html><body><h1>Two</h1><p>The end of it.</p></body></html>'),
+  });
+  await open(page, 'E-book Reader');
+  const w = win(page, 'ebook');
+  await w
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'Tide.epub', mimeType: 'application/epub+zip', buffer: Buffer.from(epub) });
+  await w.getByRole('button', { name: /Tide/ }).click();
+  await expect(w.getByText(/^Page 1 of \d+/)).toBeVisible();
+  await w.getByRole('button', { name: 'Next page' }).click();
+  await w.getByRole('button', { name: 'Next page' }).click();
+  await expect(w.getByText(/^Page 3 of/)).toBeVisible();
+  await w.getByRole('button', { name: 'Library' }).click();
+  await w.getByRole('button', { name: /Tide/ }).click();
+  await expect(w.getByText(/^Page 3 of/)).toBeVisible();
+  await w.getByRole('button', { name: 'Contents' }).click();
+  await w.getByRole('button', { name: 'Two', exact: true }).click();
+  await expect(w.getByText('The end of it.')).toBeInViewport();
+  expect(errors).toEqual([]);
+});

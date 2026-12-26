@@ -133,7 +133,7 @@ export default function PeriodicTable() {
                 key={e.n}
                 onClick={() => setSel(e)}
                 className={cx(
-                  'flex aspect-square flex-col justify-between overflow-hidden rounded-[calc(var(--radius)*0.5)] p-[8%] text-left leading-none text-[#1c2f36] transition-[opacity,translate] hover:-translate-y-0.5',
+                  'relative flex aspect-square flex-col justify-between overflow-hidden rounded-[calc(var(--radius)*0.5)] p-[8%] text-left leading-none text-[#1c2f36] transition-[opacity,translate] hover:-translate-y-0.5',
                   !hits.has(e.n) && 'opacity-15',
                 )}
                 style={{

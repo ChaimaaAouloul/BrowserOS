@@ -20,7 +20,11 @@ export function launch(id: string, params: LaunchParams = {}): string | null {
 }
 
 export const appsFor = (n: FsNode): AppManifest[] =>
-  n.kind === 'dir' ? [] : APPS.filter((a) => a.opens && accepts(a.opens, n.name, n.mime));
+  n.kind === 'dir'
+    ? []
+    : APPS.filter((a) => a.opens && accepts(a.opens, n.name, n.mime)).sort(
+        (a, b) => Number(!!b.viewer) - Number(!!a.viewer),
+      );
 
 export function openFile(id: string, withApp?: string): void {
   const n = getNode(id);

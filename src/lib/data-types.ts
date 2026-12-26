@@ -23,3 +23,14 @@ export interface Task {
   created: number;
   doneAt?: number;
 }
+export interface Capsule {
+  id: string;
+  title: string;
+  text: string;
+  /** Files kept with the letter, by id. */
+  files: string[];
+  sealed: string;
+  opens: string;
+  told?: boolean;
+  read?: boolean;
+}

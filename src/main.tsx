@@ -16,7 +16,7 @@ import { appById, launch } from './os/registry';
 import { lookFromHash, setSettings, settings } from './os/settings';
 import { seedFiles } from './os/seed';
 import { askConfirm } from './os/ui-state';
-import { restoreSession } from './os/wm';
+import { restoreSession, ready } from './os/wm';
 import { registerServiceWorker } from './os/pwa';
 import { Desktop } from './shell/Desktop';
 
@@ -42,6 +42,9 @@ async function boot() {
     if (ok) setSettings({ ...shared.look, onboarded: true });
   }
   const app = new URLSearchParams(location.search).get('app');
-  if (app) launch(app);
+  if (app) {
+    await ready;
+    launch(app);
+  }
 }
 void boot();

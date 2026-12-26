@@ -1,0 +1,106 @@
+// @vitest-environment jsdom
+import { strToU8, zipSync } from 'fflate';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { inMonth, toCents, type Entry } from '@/apps/budget';
+import { phaseAt } from '@/apps/breathing';
+import { daysTo } from '@/apps/countdowns';
+import { pickIndex } from '@/apps/decision-wheel';
+import { srtToVtt } from '@/apps/video/subs';
+import { readEpub, readText, resolve } from '@/lib/epub';
+import { parseAmount, scale } from '@/lib/recipes';
+import { addTo, firstList } from '@/lib/shopping';
+
+beforeAll(() => {
+  URL.createObjectURL ??= () => 'blob:test';
+});
+describe('kitchen', () => {
+  it('reads and scales amounts', () => {
+    expect(parseAmount('1/2 lemon')).toEqual([0.5, 'lemon']);
+    expect(parseAmount('Salt')).toEqual([null, 'Salt']);
+    expect(scale('2 eggs', 2)).toBe('4 eggs');
+    expect(scale('1 onion', 0.5)).toBe('½ onion');
+    expect(scale('1½ cups milk', 2)).toBe('3 cups milk');
+    expect(scale('Salt', 3)).toBe('Salt');
+  });
+  it('adds to the shopping list without doubles', () => {
+    let l = addTo(firstList(), 'main', ['Eggs', 'eggs', ' Milk ', '']);
+    expect(l[0].items.map((i) => i.text)).toEqual(['Eggs', 'Milk']);
+    l = addTo(l, 'gone', ['Milk', 'Tea']);
+    expect(l[0].items).toHaveLength(3);
+  });
+});
+describe('money and days', () => {
+  it('keeps cents exact', () => {
+    expect(toCents('12.30')).toBe(1230);
+    expect(toCents('0,1')).toBe(10);
+    expect(toCents('1,200.50')).toBe(120050);
+    expect(toCents('nope')).toBe(0);
+  });
+  it('shows entries of one month', () => {
+    const e = (date: string) => ({ id: date, date }) as Entry;
+    expect(inMonth([e('2026-12-01'), e('2026-11-30')], '2026-12').map((x) => x.id)).toEqual(['2026-12-01']);
+  });
+  it('counts days, yearly ones come round again', () => {
+    expect(daysTo({ date: '2026-12-31', yearly: false }, '2026-12-26')).toBe(5);
+    expect(daysTo({ date: '2000-01-01', yearly: true }, '2026-12-26')).toBe(6);
+    expect(daysTo({ date: '2000-12-26', yearly: true }, '2026-12-26')).toBe(0);
+  });
+});
+it('breathing walks through its phases', () => {
+  expect(phaseAt([4, 0, 4, 0], 1).i).toBe(0);
+  expect(phaseAt([4, 0, 4, 0], 5).i).toBe(2);
+  expect(phaseAt([4, 7, 8, 0], 20).i).toBe(0);
+});
+it('the wheel stays inside its choices', () => {
+  for (let i = 0; i < 500; i++) expect([0, 1, 2]).toContain(pickIndex(3));
+});
+it('turns SubRip into WebVTT', () => {
+  expect(srtToVtt('\uFEFF1\r\n00:00:01,500 --> 00:00:02,000\r\nHi, you')).toBe(
+    'WEBVTT\n\n1\n00:00:01.500 --> 00:00:02.000\nHi, you',
+  );
+  expect(srtToVtt('WEBVTT\n\nx')).toBe('WEBVTT\n\nx');
+});
+describe('books', () => {
+  const book = (page: string) =>
+    zipSync({
+      'META-INF/container.xml': strToU8(
+        '<container><rootfiles><rootfile full-path="OEBPS/b.opf"/></rootfiles></container>',
+      ),
+      'OEBPS/b.opf': strToU8(
+        '<package xmlns:dc="http://purl.org/dc/elements/1.1/"><metadata><dc:title>Tide</dc:title><dc:creator>A. Writer</dc:creator></metadata><manifest><item id="n" href="nav.xhtml" properties="nav"/><item id="a" href="text/one.xhtml"/><item id="b" href="text/two.xhtml"/></manifest><spine><itemref idref="a"/><itemref idref="b"/></spine></package>',
+      ),
+      'OEBPS/nav.xhtml': strToU8('<html><body><nav><a href="text/one.xhtml">First</a></nav></body></html>'),
+      'OEBPS/text/one.xhtml': strToU8(`<html><body>${page}</body></html>`),
+      'OEBPS/text/two.xhtml': strToU8('<html><body><h1>Second</h1><p>End</p></body></html>'),
+      'OEBPS/i/a.png': new Uint8Array([1, 2, 3]),
+    });
+  it('reads chapters in order with their names', () => {
+    const b = readEpub(
+      book('<p>Hello</p><img src="../i/a.png" alt="A wave"/><a href="two.xhtml#x">next</a>'),
+    );
+    expect([b.title, b.author]).toEqual(['Tide', 'A. Writer']);
+    expect(b.chapters.map((c) => c.title)).toEqual(['First', 'Second']);
+    expect(b.chapters[0].html).toContain('src="blob:');
+    expect(b.chapters[0].html).toContain('data-href="OEBPS/text/two.xhtml"');
+  });
+  it('drops scripts, handlers and remote pictures', () => {
+    const { html } = readEpub(
+      book(
+        '<p onclick="x()">Hi</p><script>evil()</script><img src="https://t.example/p.gif"/><iframe src="https://t.example"></iframe><a href="javascript:x()">go</a>',
+      ),
+    ).chapters[0];
+    expect(html).not.toMatch(/script|onclick|https?:|iframe/);
+  });
+  it('refuses files that are not books', () => {
+    expect(() => readEpub(zipSync({ 'a.xml': strToU8('<a/>') }))).toThrow('not a readable EPUB');
+  });
+  it('resolves paths inside the book', () => {
+    expect(resolve('OEBPS/text/one.xhtml', '../i/a%20b.png#x')).toBe('OEBPS/i/a b.png');
+    expect(resolve('a/b.html', '../../../etc/x')).toBe('etc/x');
+  });
+  it('splits plain text at chapter lines', () => {
+    const b = readText('x.txt', 'Intro <b>\n\nCHAPTER I\n\nOne\ntwo\n\nChapter 2. Road\n\nThree');
+    expect(b.chapters.map((c) => c.title)).toEqual(['Start', 'CHAPTER I', 'Chapter 2. Road']);
+    expect(b.chapters[0].html).toBe('<p>Intro &lt;b></p>');
+  });
+});

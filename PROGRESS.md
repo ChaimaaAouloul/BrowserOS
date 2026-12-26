@@ -1,5 +1,13 @@
 # Progress
 
+## 2026-12-26 13:28 CET — Lifestyle and media
+
+- Eleven lifestyle apps: Recipes (scale, cook mode, to the shopping list), Meal Planner, Shopping, Budget, Countdowns, Time Capsule, Decision Wheel, Cozy Room, Ambient Sounds, Breathing, Vision Board
+- Four media apps: Video Player (subtitles, speed, resume), Photo Gallery, Slideshow (music, saved as a film), E-book Reader (EPUB, text, Markdown; books are sanitized)
+- Double-click on a picture or a video now opens a viewer, not an editor
+- Fixed: windows opened from links could slide under the dock; Periodic Table was too wide on phones
+- Tests: 13 new unit tests, 6 new end-to-end tests
+
 ## 2026-12-26 13:01 CET — Education complete, 76 apps
 
 - Eight more education apps: periodic table (PubChem data), human body, math lab, physics sandbox, quiz with your own questions, scale of everything, history timeline, life in weeks (76 apps)
