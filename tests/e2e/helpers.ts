@@ -21,7 +21,7 @@ export async function start(page: Page, settings: Record<string, unknown> = {}) 
 export async function open(page: Page, name: string) {
   await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
   await page.keyboard.press('Control+k');
-  await page.getByRole('combobox').fill(name);
+  await page.locator('[aria-controls=search-results]').fill(name);
   await page.getByRole('listbox', { name: 'Results' }).getByRole('option').first().click();
 }
 export const win = (page: Page, app: string) => page.locator(`.win[data-app="${app}"]`).last();

@@ -77,9 +77,9 @@ test('session, virtual desktops and shortcuts', async ({ page }) => {
 test('search answers sums and finds files', async ({ page }) => {
   await start(page);
   await page.keyboard.press('Control+k');
-  await page.getByRole('combobox').fill('12*(3+4)');
+  await page.locator('[aria-controls=search-results]').fill('12*(3+4)');
   await expect(page.getByRole('option', { name: /= 84/ })).toBeVisible();
-  await page.getByRole('combobox').fill('welcome');
+  await page.locator('[aria-controls=search-results]').fill('welcome');
   await page.getByRole('option', { name: /Welcome\.md/ }).click();
   await expect(win(page, 'editor').getByRole('heading', { name: 'Welcome to BrowserOS' })).toBeVisible();
 });

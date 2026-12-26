@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-26 11:37 CET — productivity apps, site online
+
+- Added 8 productivity apps: Sheets (formulas, charts, CSV), Boards, Pomodoro, Journal, Habits, Whiteboard, Mind Map, Flashcards.
+- GitHub Pages is live at https://chaimaaaouloul.github.io/BrowserOS/. Checked there: no console errors, and the desktop still loads with the network off.
+- 10 new unit tests and 4 new end-to-end tests.
+- Next: utilities (PDF, images, QR, archives, passwords).
+
 ## 2026-12-26 11:24 CET — desktop shell and first 20 apps
 
 - Working: windows (drag, resize, snap, maximize, minimize), dock and taskbar, launcher, search, notifications, widgets, 16 themes, first-visit setup, mobile home screen.

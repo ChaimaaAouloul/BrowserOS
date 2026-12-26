@@ -1,0 +1,118 @@
+import { expect, test } from '@playwright/test';
+import { open, start, watch, win } from './helpers';
+
+test('sheets: type, compute, save, reopen', async ({ page }) => {
+  const errors = watch(page);
+  await start(page, { widgets: [] });
+  await open(page, 'Sheets');
+  const w = win(page, 'sheets');
+  await w.locator('#A1').click();
+  for (const t of ['12', '30', '=SUM(A1:A2)']) {
+    await page.keyboard.type(t);
+    await page.keyboard.press('Enter');
+  }
+  await expect(w.locator('#A3')).toHaveText('42');
+  await w.locator('#A1').click();
+  await page.keyboard.type('20');
+  await page.keyboard.press('Enter');
+  await expect(w.locator('#A3')).toHaveText('50');
+  await page.keyboard.press('Control+z');
+  await expect(w.locator('#A3')).toHaveText('42');
+  await page.keyboard.press('Control+s');
+  await page.getByRole('dialog').getByLabel('File name').fill('Budget');
+  await page.keyboard.press('Enter');
+  await expect(w.locator('header').first()).toContainText('Budget.bsheet');
+  await page.waitForTimeout(600);
+  await page.reload();
+  await expect(win(page, 'sheets').locator('#A3')).toHaveText('42');
+  expect(errors).toEqual([]);
+});
+
+test('boards: add a card and drag it to the next column', async ({ page }) => {
+  const errors = watch(page);
+  await start(page, { widgets: [] });
+  await open(page, 'Boards');
+  const w = win(page, 'kanban');
+  await w.getByRole('button', { name: 'Add a card' }).first().click();
+  await w.getByLabel('New card in To do').fill('Ship it');
+  await page.keyboard.press('Enter');
+  const card = w.getByRole('button', { name: 'Ship it' });
+  const from = (await card.boundingBox())!;
+  const to = (await w.getByRole('region', { name: 'Doing' }).boundingBox())!;
+  await page.mouse.move(from.x + 20, from.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(to.x + 60, to.y + 60, { steps: 8 });
+  await page.mouse.up();
+  await expect(
+    w.getByRole('region', { name: 'Doing' }).getByRole('button', { name: 'Ship it' }),
+  ).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('habits, journal and flashcards keep what you enter', async ({ page }) => {
+  const errors = watch(page);
+  await start(page, { widgets: [] });
+  await open(page, 'Habits');
+  await win(page, 'habits').getByRole('button', { name: 'Drink water' }).click();
+  await win(page, 'habits')
+    .getByRole('button', { name: /^Drink water, / })
+    .last()
+    .click();
+  await expect(win(page, 'habits').getByText('1 in a row, best 1')).toBeVisible();
+  await open(page, 'Journal');
+  await win(page, 'journal').getByRole('button', { name: 'Great' }).click();
+  await win(page, 'journal').getByLabel('Journal entry').fill('A very good day');
+  await open(page, 'Flashcards');
+  const f = win(page, 'flashcards');
+  await f.getByRole('button', { name: 'Study' }).click();
+  await expect(f.getByText('16 left')).toBeVisible();
+  await f.getByRole('button', { name: 'Show answer' }).click();
+  await f.getByRole('button', { name: /Good/ }).click();
+  await expect(f.getByText('15 left')).toBeVisible();
+  await page.waitForTimeout(600);
+  await page.reload();
+  await expect(win(page, 'journal').getByLabel('Journal entry')).toHaveValue('A very good day');
+  await expect(win(page, 'habits').getByText('1 in a row, best 1')).toBeVisible();
+  await expect(win(page, 'flashcards').getByText('16 cards, 15 due')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('whiteboard and mind map: draw, undo, add topics by keyboard', async ({ page }) => {
+  const errors = watch(page);
+  await start(page, { widgets: [] });
+  await open(page, 'Whiteboard');
+  const w = win(page, 'whiteboard');
+  const board = w.getByRole('application');
+  const b = (await board.boundingBox())!;
+  const drag = async (x0: number, y0: number, x1: number, y1: number) => {
+    await page.mouse.move(b.x + x0, b.y + y0);
+    await page.mouse.down();
+    await page.mouse.move(b.x + x1, b.y + y1, { steps: 6 });
+    await page.mouse.up();
+  };
+  await drag(150, 100, 300, 180);
+  await page.keyboard.press('r');
+  await drag(350, 100, 450, 200);
+  await expect(board).toHaveAttribute('aria-label', 'Whiteboard with 2 items');
+  await page.keyboard.press('n');
+  await page.mouse.click(b.x + 250, b.y + 320);
+  await page.keyboard.type('Remember the milk');
+  await page.keyboard.press('Escape');
+  await expect(board.getByText('Remember the')).toBeVisible();
+  await page.keyboard.press('Control+z');
+  await expect(board).toHaveAttribute('aria-label', 'Whiteboard with 2 items');
+
+  await open(page, 'Mind Map');
+  const m = win(page, 'mindmap');
+  await m.getByText('My idea').click();
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('Budget');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Risks');
+  await page.keyboard.press('Enter');
+  await expect(m.getByText('Budget')).toBeVisible();
+  await expect(m.getByText('Risks')).toBeVisible();
+  expect(errors).toEqual([]);
+});
