@@ -501,3 +501,22 @@
     transform: translateY(-160%);
   }
 }
+@keyframes shake {
+  25%,
+  75% {
+    transform: translateX(-5px);
+  }
+  50% {
+    transform: translateX(5px);
+  }
+}
+@keyframes hop {
+  50% {
+    transform: translateY(-14px);
+  }
+}
+@keyframes breathe {
+  50% {
+    transform: scale(1.02, 0.975);
+  }
+}

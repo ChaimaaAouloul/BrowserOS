@@ -347,6 +347,7 @@ export default function ChessApp() {
                           )}
                           {f === order[0] && (
                             <span
+                              aria-hidden
                               className={cx(
                                 'absolute top-0.5 left-1 text-[10px] font-semibold',
                                 dark ? 'text-[#22302c]' : 'text-[#46605a]',
@@ -357,6 +358,7 @@ export default function ChessApp() {
                           )}
                           {r === order[7] && (
                             <span
+                              aria-hidden
                               className={cx(
                                 'absolute right-1 bottom-0.5 text-[10px] font-semibold',
                                 dark ? 'text-[#22302c]' : 'text-[#46605a]',

@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-26 12:19 CET — arcade games, pet, garden, aquarium
+
+- Added 11 games: Falling Blocks, Brick Breaker, Pong, Paper Bird, Maze, Words, Typing, Reaction Test, Virtual Pet, Garden, Aquarium. 66 apps in total.
+- Action games pause by themselves when another window is in front.
+- Unit tests cover the rules of the block game, mazes (every cell reachable), word marking, pet needs and plant growth.
+- Next: education apps.
+
 ## 2026-12-26 12:06 CET — board and card games
 
 - Added 8 games: Chess, Solitaire, Sudoku, Minesweeper, Checkers, Four in a Row, Tic-Tac-Toe, Memory. 55 apps in total.
