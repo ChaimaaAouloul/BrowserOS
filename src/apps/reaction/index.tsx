@@ -81,7 +81,7 @@ export default function Reaction() {
         <span className="max-w-sm text-balance">{sub}</span>
       </button>
       <div className="flex h-28 flex-none items-end gap-4 border-t border-line bg-sunken p-3">
-        <dl className="flex-none">
+        <dl className="w-24 flex-none">
           <dt className="text-xs text-muted">Best average</dt>
           <dd className="text-lg font-bold">{best ? `${best} ms` : '–'}</dd>
         </dl>

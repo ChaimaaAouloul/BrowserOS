@@ -75,11 +75,8 @@ function Wheel() {
   };
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto @2xl:flex-row">
-      <div
-        className="grid min-h-80 flex-1 grid-rows-[1fr_auto] place-items-center gap-3 p-5"
-        style={{ containerType: 'inline-size' }}
-      >
-        <div className="relative aspect-square w-[min(100%,24rem)]">
+      <div className="grid flex-1 content-center-safe justify-items-center gap-3 p-5 @max-2xl:flex-none">
+        <div className="relative aspect-square w-full max-w-88">
           <svg viewBox="-106 -112 212 218" className="size-full" aria-hidden>
             <g
               style={{
@@ -214,7 +211,7 @@ function Chance({ coin }: { coin: boolean }) {
     setRound(round + 1);
   };
   return (
-    <div className="grid min-h-0 flex-1 place-content-center justify-items-center gap-6 overflow-y-auto p-6">
+    <div className="grid min-h-0 flex-1 content-center-safe justify-items-center gap-6 overflow-y-auto p-6">
       <div key={round} className={cx('flex flex-wrap justify-center gap-4', round > 0 && 'anim-pop')}>
         {coin ? (
           <svg viewBox="0 0 100 100" className="size-44" aria-hidden>

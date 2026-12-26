@@ -385,7 +385,7 @@ export function ToastLayer() {
     <div
       data-toasts
       aria-live="polite"
-      className="pointer-events-none fixed top-10 right-3 left-3 z-[9800] grid justify-items-end gap-2 sm:left-auto"
+      className="pointer-events-none fixed right-3 bottom-16 left-3 z-[9800] grid justify-items-end gap-2 sm:left-auto"
     >
       {toasts.map((t) => (
         <div

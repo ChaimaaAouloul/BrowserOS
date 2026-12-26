@@ -272,12 +272,15 @@ export default function CozyRoom() {
           </>
         )}
       </Toolbar>
-      <div className="relative min-h-0 flex-1 overflow-hidden" style={{ background: WALLS[room.wall] }}>
+      <div
+        className="relative min-h-0 flex-1 overflow-x-auto overflow-y-hidden"
+        style={{ background: WALLS[room.wall], containerType: 'size' }}
+      >
         <svg
           ref={svg}
           viewBox="0 0 1000 640"
           preserveAspectRatio="xMidYMid meet"
-          className="absolute inset-0 size-full touch-none"
+          className={cx('block h-full w-[max(100cqw,125cqh)]', edit ? 'touch-none' : 'touch-pan-x')}
           role="group"
           aria-label="Your room"
           onPointerDown={(e) => e.target === e.currentTarget && setSel(null)}

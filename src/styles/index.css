@@ -587,3 +587,43 @@
   cursor: pointer;
   text-decoration: underline;
 }
+progress {
+  appearance: none;
+  height: 0.5rem;
+  overflow: hidden;
+  border: 0;
+  border-radius: 1rem;
+  background: var(--color-raised);
+  color: var(--color-accent);
+}
+progress::-webkit-progress-bar {
+  background: var(--color-raised);
+}
+progress::-webkit-progress-value {
+  background: var(--color-accent);
+}
+progress::-moz-progress-bar {
+  background: var(--color-accent);
+}
+/* A toolbar wider than its window fades out on the side that has more. */
+@property --more {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@supports (animation-timeline: scroll()) {
+  .fade-more {
+    mask-image: linear-gradient(to left, transparent, #000 var(--more));
+    animation: more linear both;
+    animation-timeline: scroll(self inline);
+  }
+  @keyframes more {
+    0%,
+    90% {
+      --more: 2.5rem;
+    }
+    100% {
+      --more: 0px;
+    }
+  }
+}

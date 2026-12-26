@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-26 13:38 CET — Phones and themes
+
+- Looked at all 91 apps on a phone screen: fixed clipped content in Pomodoro, Decision Wheel and Budget, a hidden hint in Whiteboard, and Cozy Room now fills the screen and slides sideways
+- Toolbars that are wider than their window fade out on the side that has more
+- Notifications moved to the bottom right, so they no longer cover window buttons
+- New script `scripts/theme-check.mjs`: twelve apps in all 16 themes checked for text contrast; Cozy Pastel and Solarized corrected
+
 ## 2026-12-26 13:28 CET — Lifestyle and media
 
 - Eleven lifestyle apps: Recipes (scale, cook mode, to the shopping list), Meal Planner, Shopping, Budget, Countdowns, Time Capsule, Decision Wheel, Cozy Room, Ambient Sounds, Breathing, Vision Board

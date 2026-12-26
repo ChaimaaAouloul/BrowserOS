@@ -40,7 +40,7 @@ export default function Pomodoro() {
   const R = 104;
   const C = 2 * Math.PI * R;
   return (
-    <div className="grid h-full content-center justify-items-center gap-5 overflow-y-auto p-5 @2xl:grid-cols-2">
+    <div className="grid h-full content-center-safe justify-items-center gap-5 overflow-y-auto p-5 @2xl:grid-cols-2">
       <div className="grid justify-items-center gap-4">
         <Segmented
           label="Session"

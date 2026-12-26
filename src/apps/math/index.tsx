@@ -300,7 +300,7 @@ function Practice() {
       </form>
     );
   return (
-    <div className="mx-auto grid w-full max-w-md content-center gap-5 overflow-y-auto p-6">
+    <div className="mx-auto grid w-full max-w-md content-center-safe gap-5 overflow-y-auto p-6">
       {done ? (
         <div role="status">
           <h2 className="text-3xl font-bold">{right} right</h2>

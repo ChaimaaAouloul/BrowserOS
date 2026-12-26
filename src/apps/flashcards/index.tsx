@@ -86,7 +86,7 @@ export default function Flashcards() {
           <>
             <div
               aria-live="polite"
-              className="my-4 grid min-h-0 flex-1 place-content-center gap-5 overflow-y-auto rounded-[calc(var(--radius)*2)] border border-line bg-sunken p-6 text-center"
+              className="my-4 grid min-h-0 flex-1 content-center-safe justify-center gap-5 overflow-y-auto rounded-[calc(var(--radius)*2)] border border-line bg-sunken p-6 text-center"
             >
               <p className="text-3xl font-bold text-balance break-words">{cur.front}</p>
               {shown && (

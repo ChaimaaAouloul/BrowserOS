@@ -134,7 +134,7 @@ export default function Editor() {
           Line {pos[0]}, column {pos[1]}
         </span>
         <span>
-          {lines} lines · {text.length} characters
+          {lines} {lines === 1 ? 'line' : 'lines'}, {text.length} characters
         </span>
       </footer>
     </div>

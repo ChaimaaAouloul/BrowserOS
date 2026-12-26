@@ -93,6 +93,9 @@ export default function Budget() {
         </h2>
         <Button icon={<ChevronRight size={16} />} aria-label="Next month" onClick={() => move(1)} />
         <span className="flex-1" />
+        <Button tone="primary" icon={<Plus size={16} />} onClick={add}>
+          Add
+        </Button>
         <select
           className="field w-auto!"
           aria-label="Currency"
@@ -132,9 +135,6 @@ export default function Budget() {
               toast('Saved to Documents');
           }}
         />
-        <Button tone="primary" icon={<Plus size={16} />} onClick={add}>
-          Add
-        </Button>
       </Toolbar>
       <div className="grid min-h-0 flex-1 auto-rows-min gap-6 overflow-y-auto p-5 @2xl:grid-cols-[1fr_19rem]">
         <dl className="grid grid-cols-3 gap-2 @2xl:col-span-2">

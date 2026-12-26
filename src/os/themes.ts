@@ -160,7 +160,7 @@ export const THEMES: Theme[] = [
     radius: 12,
     winRadius: 18,
     iconRadius: '34%',
-    colors: ['#fffaf6', '#f8ece6', '#f0ddd5', '#4a3438', '#7d6064', '#ead5cd', '#a84f64', '#ffffff'],
+    colors: ['#fffaf6', '#f8ece6', '#f0ddd5', '#4a3438', '#735659', '#ead5cd', '#a84f64', '#ffffff'],
   },
   {
     id: 'neon',
@@ -244,7 +244,7 @@ export const THEMES: Theme[] = [
     radius: 6,
     winRadius: 9,
     iconRadius: '22%',
-    colors: ['#fdf6e3', '#eee8d5', '#e3dcc4', '#073642', '#50676f', '#d8d0b6', '#1c6ea4', '#ffffff'],
+    colors: ['#fdf6e3', '#eee8d5', '#e3dcc4', '#073642', '#486068', '#d8d0b6', '#19659a', '#ffffff'],
   },
   {
     id: 'contrast',

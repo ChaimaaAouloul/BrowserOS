@@ -71,7 +71,7 @@ export function Toolbar({
       role="toolbar"
       aria-label={label}
       className={cx(
-        'flex flex-none items-center gap-1.5 overflow-x-auto border-b border-line bg-sunken px-2 py-1.5',
+        'fade-more flex flex-none items-center gap-1.5 overflow-x-auto border-b border-line bg-sunken px-2 py-1.5',
         className,
       )}
     >

@@ -54,7 +54,7 @@ export function Welcome() {
   const [pick, setPick] = useState('everyday');
   const [name, setName] = useState('');
   return (
-    <div className="pointer-events-none fixed inset-0 z-[9000] grid place-items-center overflow-y-auto p-3">
+    <div className="pointer-events-none fixed inset-0 z-[9000] grid place-items-center-safe overflow-y-auto p-3">
       <form
         aria-label="Welcome to BrowserOS"
         className="anim-up pointer-events-auto grid w-full max-w-2xl gap-4 rounded-[calc(var(--win-radius)*1.6)] border border-line bg-surface p-5 text-fg shadow-pop sm:p-7"
