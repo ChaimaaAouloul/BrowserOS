@@ -1,0 +1,294 @@
+import { create } from 'zustand';
+import * as db from './db';
+import { mimeOf } from './mime';
+import { splitName, uid } from './util';
+
+export interface FsNode {
+  id: string;
+  parentId: string | null;
+  name: string;
+  kind: 'dir' | 'file';
+  mime: string;
+  size: number;
+  created: number;
+  modified: number;
+  /** Set while the node sits in Trash: where it came from. */
+  trashedFrom?: string;
+}
+
+export const ROOT = 'root';
+export const TRASH = 'trash';
+export const FOLDERS = {
+  desktop: 'Desktop',
+  documents: 'Documents',
+  downloads: 'Downloads',
+  pictures: 'Pictures',
+  music: 'Music',
+  videos: 'Videos',
+  projects: 'Projects',
+} as const;
+export type FolderId = keyof typeof FOLDERS;
+
+const isSystem = (id: string) => id === ROOT || id === TRASH || id in FOLDERS;
+
+export class FsError extends Error {}
+
+/** All metadata lives in memory so listings are synchronous; file contents are read from IndexedDB on demand. */
+export const useFs = create<{ nodes: Record<string, FsNode>; ready: boolean }>(() => ({ nodes: {}, ready: false }));
+const nodes = () => useFs.getState().nodes;
+
+let channel: BroadcastChannel | null = null;
+
+function describe(e: unknown): FsError {
+  if (e instanceof DOMException && e.name === 'QuotaExceededError')
+    return new FsError('Your browser has no storage space left for BrowserOS. Delete some files and empty the Trash.');
+  return new FsError('The browser refused to save this change. Your previous files are intact.');
+}
+
+/** Persist first, then publish: the interface never shows something that was not stored. */
+async function commit(changed: FsNode[], removed: string[] = [], blobs: [string, Blob][] = []): Promise<void> {
+  try {
+    await db.write([
+      ...changed.map((n): db.Op => ({ store: 'nodes', put: [n.id, n] })),
+      ...blobs.map((b): db.Op => ({ store: 'blobs', put: b })),
+      ...removed.flatMap((id): db.Op[] => [
+        { store: 'nodes', del: id },
+        { store: 'blobs', del: id },
+      ]),
+    ]);
+  } catch (e) {
+    throw describe(e);
+  }
+  const next = { ...nodes() };
+  for (const n of changed) next[n.id] = n;
+  for (const id of removed) delete next[id];
+  useFs.setState({ nodes: next });
+  channel?.postMessage({ changed, removed });
+}
+
+export async function initFs(): Promise<boolean> {
+  const all = await db.entries<FsNode>('nodes');
+  const map: Record<string, FsNode> = Object.fromEntries(all);
+  const now = Date.now();
+  const missing: FsNode[] = [];
+  const need = (id: string, name: string, parentId: string | null) => {
+    if (!map[id]) missing.push({ id, parentId, name, kind: 'dir', mime: '', size: 0, created: now, modified: now });
+  };
+  need(ROOT, 'Home', null);
+  for (const [id, name] of Object.entries(FOLDERS)) need(id, name, ROOT);
+  need(TRASH, 'Trash', null);
+  useFs.setState({ nodes: map, ready: true });
+  const fresh = all.length === 0;
+  if (missing.length) await commit(missing);
+  if (typeof BroadcastChannel !== 'undefined' && typeof window !== 'undefined') {
+    channel = new BroadcastChannel('browseros-fs');
+    channel.onmessage = (e: MessageEvent<{ changed: FsNode[]; removed: string[] }>) => {
+      const next = { ...nodes() };
+      for (const n of e.data.changed) next[n.id] = n;
+      for (const id of e.data.removed) delete next[id];
+      useFs.setState({ nodes: next });
+    };
+  }
+  return fresh;
+}
+
+export const getNode = (id: string): FsNode | undefined => nodes()[id];
+
+function must(id: string): FsNode {
+  const n = nodes()[id];
+  if (!n) throw new FsError('This item no longer exists.');
+  return n;
+}
+
+export const listDir = (parentId: string, from = nodes()): FsNode[] =>
+  Object.values(from).filter((n) => n.parentId === parentId);
+
+export function pathOf(id: string, from = nodes()): FsNode[] {
+  const out: FsNode[] = [];
+  let n: FsNode | undefined = from[id];
+  while (n && out.length < 200) {
+    out.unshift(n);
+    n = n.parentId ? from[n.parentId] : undefined;
+  }
+  return out;
+}
+export const pathString = (id: string) =>
+  '/' + pathOf(id).filter((n) => n.id !== ROOT).map((n) => n.name).join('/');
+
+export const isTrashed = (id: string, from = nodes()) => pathOf(id, from)[0]?.id === TRASH;
+
+export function descendants(id: string): FsNode[] {
+  const out: FsNode[] = [];
+  const stack = [id];
+  while (stack.length) {
+    for (const c of listDir(stack.pop()!)) {
+      out.push(c);
+      if (c.kind === 'dir') stack.push(c.id);
+    }
+  }
+  return out;
+}
+
+export function cleanName(raw: string): string {
+  const name = raw
+    .replace(/[/\\\p{Cc}]/gu, '')
+    .trim()
+    .slice(0, 180);
+  if (!name || name === '.' || name === '..') throw new FsError('Please enter a valid name.');
+  return name;
+}
+
+/** "photo.png" → "photo 2.png" when the folder already has one. */
+export function uniqueName(parentId: string, name: string, ignoreId?: string): string {
+  const taken = new Set(
+    listDir(parentId)
+      .filter((n) => n.id !== ignoreId)
+      .map((n) => n.name.toLowerCase()),
+  );
+  if (!taken.has(name.toLowerCase())) return name;
+  const [base, ext] = splitName(name);
+  let i = 2;
+  while (taken.has(`${base} ${i}${ext}`.toLowerCase())) i++;
+  return `${base} ${i}${ext}`;
+}
+
+function mustDir(id: string): FsNode {
+  const p = must(id);
+  if (p.kind !== 'dir') throw new FsError('The destination is not a folder.');
+  return p;
+}
+
+export async function createFolder(parentId: string, name = 'New folder'): Promise<FsNode> {
+  mustDir(parentId);
+  const now = Date.now();
+  const n: FsNode = {
+    id: uid(), parentId, name: uniqueName(parentId, cleanName(name)), kind: 'dir', mime: '', size: 0, created: now, modified: now,
+  };
+  await commit([n]);
+  return n;
+}
+
+/** Create a file. An existing file with the same name is never replaced; the new one gets a number. */
+export async function createFile(parentId: string, name: string, data: Blob | string): Promise<FsNode> {
+  mustDir(parentId);
+  const clean = uniqueName(parentId, cleanName(name));
+  const blob = typeof data === 'string' ? new Blob([data], { type: mimeOf(clean, 'text/plain') }) : data;
+  const now = Date.now();
+  const n: FsNode = {
+    id: uid(), parentId, name: clean, kind: 'file', mime: mimeOf(clean, blob.type.split(';')[0] || undefined),
+    size: blob.size, created: now, modified: now,
+  };
+  await commit([n], [], [[n.id, blob]]);
+  return n;
+}
+
+export async function writeFile(id: string, data: Blob | string): Promise<FsNode> {
+  const old = must(id);
+  if (old.kind !== 'file') throw new FsError('This is a folder, not a file.');
+  const blob = typeof data === 'string' ? new Blob([data], { type: old.mime }) : data;
+  const n = { ...old, size: blob.size, modified: Date.now() };
+  await commit([n], [], [[id, blob]]);
+  return n;
+}
+
+export async function readBlob(id: string): Promise<Blob> {
+  const n = must(id);
+  const b = await db.get<Blob>('blobs', id);
+  if (!b) throw new FsError(`The contents of “${n.name}” could not be found.`);
+  return b.type === n.mime ? b : new Blob([b], { type: n.mime });
+}
+export const readText = async (id: string) => (await readBlob(id)).text();
+
+export async function rename(id: string, name: string): Promise<void> {
+  if (isSystem(id)) throw new FsError('Built-in folders cannot be renamed.');
+  const n = must(id);
+  const clean = uniqueName(n.parentId!, cleanName(name), id);
+  await commit([{ ...n, name: clean, mime: n.kind === 'file' ? mimeOf(clean, n.mime) : '', modified: Date.now() }]);
+}
+
+export async function move(ids: string[], parentId: string): Promise<void> {
+  mustDir(parentId);
+  const chain = new Set(pathOf(parentId).map((n) => n.id));
+  for (const id of ids) {
+    if (isSystem(id)) throw new FsError('Built-in folders cannot be moved.');
+    if (chain.has(id)) throw new FsError('A folder cannot be moved into itself.');
+    const n = must(id);
+    if (n.parentId === parentId) continue;
+    const { trashedFrom: _, ...rest } = n;
+    await commit([{ ...rest, parentId, name: uniqueName(parentId, n.name) }]);
+  }
+}
+
+export async function copy(ids: string[], parentId: string): Promise<FsNode[]> {
+  mustDir(parentId);
+  const made: FsNode[] = [];
+  for (const id of ids) {
+    // Snapshot first so copying a folder into itself cannot recurse forever.
+    const src = must(id);
+    if (id === ROOT || id === TRASH) throw new FsError('This folder cannot be copied.');
+    const below = descendants(id);
+    const map = new Map([[id, uid()], ...below.map((n): [string, string] => [n.id, uid()])]);
+    const now = Date.now();
+    const copies: FsNode[] = [
+      { ...src, id: map.get(id)!, parentId, name: uniqueName(parentId, src.name), created: now },
+      ...below.map((n) => ({ ...n, id: map.get(n.id)!, parentId: map.get(n.parentId!)!, created: now })),
+    ].map(({ trashedFrom: _, ...n }) => n);
+    const blobs: [string, Blob][] = [];
+    for (const n of [src, ...below]) if (n.kind === 'file') blobs.push([map.get(n.id)!, await readBlob(n.id)]);
+    await commit(copies, [], blobs);
+    made.push(copies[0]);
+  }
+  return made;
+}
+
+export async function trash(ids: string[]): Promise<void> {
+  for (const id of ids) {
+    if (isSystem(id)) throw new FsError('Built-in folders cannot be deleted.');
+    const n = must(id);
+    if (isTrashed(id)) continue;
+    await commit([
+      { ...n, parentId: TRASH, trashedFrom: n.parentId!, name: uniqueName(TRASH, n.name), modified: Date.now() },
+    ]);
+  }
+}
+
+/** Put items back where they were, or in Documents if that folder is gone. */
+export async function restore(ids: string[]): Promise<void> {
+  for (const id of ids) {
+    const n = must(id);
+    const home = n.trashedFrom && nodes()[n.trashedFrom] && !isTrashed(n.trashedFrom) ? n.trashedFrom : 'documents';
+    const { trashedFrom: _, ...rest } = n;
+    await commit([{ ...rest, parentId: home, name: uniqueName(home, n.name) }]);
+  }
+}
+
+export async function deleteForever(ids: string[]): Promise<void> {
+  for (const id of ids) if (isSystem(id)) throw new FsError('Built-in folders cannot be deleted.');
+  await commit([], ids.flatMap((id) => [id, ...descendants(id).map((n) => n.id)]));
+}
+export const emptyTrash = () => deleteForever(listDir(TRASH).map((n) => n.id));
+
+export function search(query: string, limit = 50, within?: string): FsNode[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  const all = nodes();
+  return Object.values(all)
+    .filter((n) => n.parentId && words.every((w) => n.name.toLowerCase().includes(w)) && !isTrashed(n.id, all))
+    .filter((n) => !within || within === ROOT || pathOf(n.id, all).some((p) => p.id === within))
+    .sort((a, b) => b.modified - a.modified)
+    .slice(0, limit);
+}
+
+/** Default folder for something the user imports. */
+export function homeFor(mime: string): FolderId {
+  if (mime.startsWith('image/')) return 'pictures';
+  if (mime.startsWith('audio/')) return 'music';
+  if (mime.startsWith('video/')) return 'videos';
+  return 'documents';
+}
+
+export async function importFiles(files: Iterable<File>, parentId?: string): Promise<FsNode[]> {
+  const out: FsNode[] = [];
+  for (const f of files) out.push(await createFile(parentId ?? homeFor(f.type || mimeOf(f.name)), f.name, f));
+  return out;
+}

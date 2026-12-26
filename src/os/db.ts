@@ -1,0 +1,70 @@
+/** Minimal promise wrapper around IndexedDB, with an in-memory fallback for private modes that block it. */
+export type StoreName = 'nodes' | 'blobs' | 'appdata';
+const STORES: StoreName[] = ['nodes', 'blobs', 'appdata'];
+
+let handle: IDBDatabase | null = null;
+let memory: Record<StoreName, Map<string, unknown>> | null = null;
+
+export const isEphemeral = () => memory !== null;
+
+const wrap = <T>(r: IDBRequest<T>) =>
+  new Promise<T>((ok, no) => {
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => no(r.error);
+  });
+
+export async function openDb(name = 'browseros'): Promise<void> {
+  try {
+    const req = indexedDB.open(name, 1);
+    req.onupgradeneeded = () => {
+      for (const s of STORES) if (!req.result.objectStoreNames.contains(s)) req.result.createObjectStore(s);
+    };
+    handle = await wrap(req);
+    handle.onversionchange = () => handle?.close();
+  } catch {
+    memory = { nodes: new Map(), blobs: new Map(), appdata: new Map() };
+  }
+}
+
+export type Op =
+  | { store: StoreName; put: [string, unknown] }
+  | { store: StoreName; del: string }
+  | { store: StoreName; clear: true };
+
+/** Apply several writes atomically: either every one lands or none does. */
+export async function write(ops: Op[]): Promise<void> {
+  if (!ops.length) return;
+  if (memory) {
+    for (const o of ops) {
+      if ('put' in o) memory[o.store].set(o.put[0], o.put[1]);
+      else if ('del' in o) memory[o.store].delete(o.del);
+      else memory[o.store].clear();
+    }
+    return;
+  }
+  const tx = handle!.transaction([...new Set(ops.map((o) => o.store))], 'readwrite');
+  const done = new Promise<void>((ok, no) => {
+    tx.oncomplete = () => ok();
+    tx.onerror = () => no(tx.error);
+    tx.onabort = () => no(tx.error ?? new Error('Storage write was aborted'));
+  });
+  for (const o of ops) {
+    const s = tx.objectStore(o.store);
+    if ('put' in o) s.put(o.put[1], o.put[0]);
+    else if ('del' in o) s.delete(o.del);
+    else s.clear();
+  }
+  return done;
+}
+
+export async function get<T>(store: StoreName, key: string): Promise<T | undefined> {
+  if (memory) return memory[store].get(key) as T | undefined;
+  return wrap(handle!.transaction(store).objectStore(store).get(key)) as Promise<T | undefined>;
+}
+
+export async function entries<T>(store: StoreName): Promise<[string, T][]> {
+  if (memory) return [...memory[store]] as [string, T][];
+  const s = handle!.transaction(store).objectStore(store);
+  const [keys, values] = await Promise.all([wrap(s.getAllKeys()), wrap(s.getAll())]);
+  return keys.map((k, i) => [String(k), values[i] as T]);
+}

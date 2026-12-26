@@ -1,0 +1,4 @@
+<body style="margin:0;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#888"><script type="module">
+import {WALLPAPERS,renderWallpaper} from '/src/os/wallpapers.ts';
+for(const w of WALLPAPERS){const t=performance.now();const b=await renderWallpaper({kind:'builtin',id:w.id},1600,1000,w.live?17.5:9);const i=new Image();i.src=URL.createObjectURL(b);i.style.width='100%';i.title=w.id;document.body.append(i);await i.decode();console.log(w.id,performance.now()-t)}
+window.done=1</script></body>
