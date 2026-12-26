@@ -4,7 +4,14 @@ import { expect, type Page } from '@playwright/test';
 export function watch(page: Page): string[] {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  page.on(
+    'console',
+    (m) =>
+      m.type() === 'error' &&
+      // Safari notes a viewport hint it does not know; harmless.
+      !m.text().includes('interactive-widget') &&
+      errors.push(m.text()),
+  );
   return errors;
 }
 export async function start(page: Page, settings: Record<string, unknown> = {}) {

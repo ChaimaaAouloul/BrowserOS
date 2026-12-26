@@ -84,7 +84,8 @@ test('search answers sums and finds files', async ({ page }) => {
   await expect(win(page, 'editor').getByRole('heading', { name: 'Welcome to BrowserOS' })).toBeVisible();
 });
 
-test('shared desktop link asks first, then applies', async ({ page }) => {
+test('shared desktop link asks first, then applies', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Other browsers do not let a test read the clipboard');
   await start(page);
   await open(page, 'themes');
   await win(page, 'themes').getByRole('button', { name: 'Themes', exact: true }).click();
@@ -102,4 +103,19 @@ test('shared desktop link asks first, then applies', async ({ page }) => {
   await p2.getByRole('button', { name: 'Use it' }).click();
   await expect(p2.locator('html')).toHaveAttribute('data-theme', 'space');
   await other.close();
+});
+
+test('nothing can be sent to another address', async ({ page }) => {
+  await start(page);
+  const sent = await page.evaluate(async () => {
+    const blocked = new Promise<string>((ok) =>
+      document.addEventListener('securitypolicyviolation', (e) => ok(e.effectiveDirective), { once: true }),
+    );
+    const ok = await fetch('https://example.com/', { mode: 'no-cors' }).then(
+      () => true,
+      () => false,
+    );
+    return [ok, await blocked];
+  });
+  expect(sent).toEqual([false, 'connect-src']);
 });

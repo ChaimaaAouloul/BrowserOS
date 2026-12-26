@@ -5,6 +5,26 @@ const STORES: StoreName[] = ['nodes', 'blobs', 'appdata'];
 let handle: IDBDatabase | null = null;
 let memory: Record<StoreName, Map<string, unknown>> | null = null;
 
+/** Safari's private windows refuse Blobs in IndexedDB. Their bytes are stored there instead. */
+let plainBlobs = false;
+interface Packed {
+  packed: ArrayBuffer;
+  type: string;
+}
+const isPacked = (v: unknown): v is Packed => (v as Packed | undefined)?.packed instanceof ArrayBuffer;
+const canStoreBlobs = (d: IDBDatabase) =>
+  new Promise<boolean>((ok) => {
+    const tx = d.transaction('blobs', 'readwrite');
+    tx.onabort = () => ok(false);
+    tx.oncomplete = () => ok(true);
+    try {
+      tx.objectStore('blobs').put(new Blob(['1']), '__probe');
+      tx.objectStore('blobs').delete('__probe');
+    } catch {
+      tx.abort();
+    }
+  });
+
 export const isEphemeral = () => memory !== null;
 
 const wrap = <T>(r: IDBRequest<T>) =>
@@ -21,6 +41,7 @@ export async function openDb(name = 'browseros'): Promise<void> {
     };
     handle = await wrap(req);
     handle.onversionchange = () => handle?.close();
+    plainBlobs = !(await canStoreBlobs(handle));
   } catch {
     memory = { nodes: new Map(), blobs: new Map(), appdata: new Map() };
   }
@@ -42,6 +63,20 @@ export async function write(ops: Op[]): Promise<void> {
     }
     return;
   }
+  if (plainBlobs)
+    ops = await Promise.all(
+      ops.map(async (o) =>
+        'put' in o && o.put[1] instanceof Blob
+          ? {
+              ...o,
+              put: [o.put[0], { packed: await o.put[1].arrayBuffer(), type: o.put[1].type }] as [
+                string,
+                Packed,
+              ],
+            }
+          : o,
+      ),
+    );
   const tx = handle!.transaction([...new Set(ops.map((o) => o.store))], 'readwrite');
   const done = new Promise<void>((ok, no) => {
     tx.oncomplete = () => ok();
@@ -59,7 +94,8 @@ export async function write(ops: Op[]): Promise<void> {
 
 export async function get<T>(store: StoreName, key: string): Promise<T | undefined> {
   if (memory) return memory[store].get(key) as T | undefined;
-  return wrap(handle!.transaction(store).objectStore(store).get(key)) as Promise<T | undefined>;
+  const v: unknown = await wrap(handle!.transaction(store).objectStore(store).get(key));
+  return (isPacked(v) ? new Blob([v.packed], { type: v.type }) : v) as T | undefined;
 }
 
 export async function entries<T>(store: StoreName): Promise<[string, T][]> {

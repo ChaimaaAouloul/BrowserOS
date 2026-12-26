@@ -110,6 +110,10 @@ test('gallery: open, favourite and bring back from the trash', async ({ page }) 
 test('video plays, slideshow runs and becomes a film', async ({ page }) => {
   const errors = watch(page);
   await start(page, { widgets: [] });
+  test.skip(
+    await page.evaluate(() => typeof MediaRecorder === 'undefined'),
+    'This browser build cannot record',
+  );
   const bytes = await film(page);
   await open(page, 'Video Player');
   const v = win(page, 'video');

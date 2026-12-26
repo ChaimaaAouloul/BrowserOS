@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-26 14:01 CET — Safari and a stricter privacy guarantee
+
+- Tested in WebKit (Safari's engine) and Firefox for the first time. Fixed: files could not be saved when the browser refuses Blobs in IndexedDB, as in Safari private windows
+- The desktop now carries a content security policy: the browser itself blocks any connection to another address. Tested
+
 ## 2026-12-26 13:53 CET — Firefox
 
 - Fixed in Firefox: a slideshow film without music never finished; a false "new version" message on the first visit
