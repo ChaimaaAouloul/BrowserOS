@@ -39,6 +39,15 @@ export default function Physics() {
     const w = emptyWorld();
     if (name && size.w) SCENES[name](w, size.w, size.h);
     w.g = g * 1200;
+    // Let the heavy ball stretch its rope before anyone sees it.
+    if (name === 'Tower')
+      for (let i = 0; i < 600; i++) {
+        step(w, size.w, size.h, null);
+        for (const p of w.p) {
+          p.px += (p.x - p.px) * 0.15;
+          p.py += (p.y - p.py) * 0.15;
+        }
+      }
     w.bounce = name === 'Cradle' ? 0.98 : bounce;
     world.current = w;
     hold.current = null;

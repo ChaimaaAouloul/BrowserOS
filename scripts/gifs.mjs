@@ -86,7 +86,7 @@ const SCENES = {
     },
     run: async (p, h) => {
       const w = win(p, 'themes');
-      for (const name of ['Cozy study', 'Cyber', 'Retro', 'Pixel', 'Everyday']) {
+      for (const name of ['Cozy study', 'Gamer', 'Retro computing', 'Artist', 'Everyday']) {
         const b = w.getByRole('button', { name: new RegExp(name, 'i') }).first();
         if (!(await b.count())) throw new Error(`No preset called ${name}`);
         await b.evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'smooth' }));
@@ -125,7 +125,11 @@ const SCENES = {
       await search(p, 'physics');
       const s = await win(p, 'physics').boundingBox();
       await p.waitForTimeout(500);
-      await h.drag([s.x + 130, s.y + s.height * 0.62], s.x + 40, s.y + 200);
+      await h.drag(
+        [s.x + s.width * 0.198, s.y + s.height * 0.74],
+        s.x + s.width * 0.03,
+        s.y + s.height * 0.5,
+      );
       await p.waitForTimeout(2600);
     },
   },
@@ -171,6 +175,7 @@ for (const [name, s] of Object.entries(SCENES)) {
   await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 95, everyNthFrame: 2 });
   await s.run(p, hand(p));
   await p.waitForTimeout(1200);
+  cdp.removeAllListeners('Page.screencastFrame');
   await cdp.send('Page.stopScreencast');
   writeFileSync(
     join(dir, 'list.txt'),
@@ -193,7 +198,7 @@ for (const [name, s] of Object.entries(SCENES)) {
     '-i',
     join(dir, 'list.txt'),
     '-vf',
-    'fps=12,scale=880:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=160:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle',
+    'fps=10,scale=800:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle',
     gif,
   ]);
   rmSync(dir, { recursive: true });

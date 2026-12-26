@@ -1,5 +1,13 @@
 # Progress
 
+## 2026-12-26 14:09 CET — Documentation
+
+- README with animations recorded from the real desktop, theme gallery and an app list generated from the registry
+- New: ARCHITECTURE, CONTRIBUTING, SECURITY, ROADMAP, CHANGELOG, LAUNCH (drafts, nothing posted), an app tutorial and a template that is type-checked with the rest
+- Private vulnerability reports switched on in the repository
+- `scripts/gifs.mjs` records the animations again, `scripts/catalog.mjs` refreshes the app list
+- Fixed: the ball in Physics Sandbox bounced on its rope at the start and was hard to grab; Cozy Room was cut off in a half-screen window
+
 ## 2026-12-26 14:01 CET — Safari and a stricter privacy guarantee
 
 - Tested in WebKit (Safari's engine) and Firefox for the first time. Fixed: files could not be saved when the browser refuses Blobs in IndexedDB, as in Safari private windows

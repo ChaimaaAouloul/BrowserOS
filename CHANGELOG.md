@@ -1,0 +1,12 @@
+# Changelog
+
+## 1.0.0 (2026-12-26)
+
+First public version.
+
+- Desktop: windows with snapping, four desktops, dock or taskbar, launcher, search, notifications, widgets, keyboard shortcuts, phone layout
+- Files with folders, trash, import, export, ZIP and full backup
+- 91 apps for work, creativity, learning, home, media and play
+- 16 themes, 6 ready-made desktops, wallpapers drawn in code, looks shared by link
+- Works offline and installs as an app
+- Content security policy that keeps everything on the device

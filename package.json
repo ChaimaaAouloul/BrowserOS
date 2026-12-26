@@ -1,6 +1,6 @@
 {
   "name": "browseros",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Your entire digital world. One browser tab. Free forever.",
   "license": "MIT",
@@ -12,8 +12,8 @@
     "preview": "vite preview --port 4173 --strictPort",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src tests",
-    "format": "prettier --write src tests scripts",
-    "format:check": "prettier --check src tests scripts",
+    "format": "prettier --write src tests scripts docs/template",
+    "format:check": "prettier --check src tests scripts docs/template",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "check": "npm run typecheck && npm run lint && npm test && npm run build"

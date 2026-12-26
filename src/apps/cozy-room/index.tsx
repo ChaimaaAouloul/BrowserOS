@@ -280,7 +280,7 @@ export default function CozyRoom() {
           ref={svg}
           viewBox="0 0 1000 640"
           preserveAspectRatio="xMidYMid meet"
-          className={cx('block h-full w-[max(100cqw,125cqh)]', edit ? 'touch-none' : 'touch-pan-x')}
+          className={cx('block h-full w-[max(100cqw,85cqh)]', edit ? 'touch-none' : 'touch-pan-x')}
           role="group"
           aria-label="Your room"
           onPointerDown={(e) => e.target === e.currentTarget && setSel(null)}
