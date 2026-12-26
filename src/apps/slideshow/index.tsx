@@ -207,8 +207,6 @@ export default function Slideshow() {
     time.current = ((Math.floor(time.current / show.seconds) + d + n) % n) * show.seconds + (d ? 0.001 : 0);
   };
   const record = async () => {
-    const type = videoType();
-    if (!type) return toastError(new Error('This browser cannot record video.'));
     const l = await load();
     const c = document.createElement('canvas');
     c.width = 1280;
@@ -230,6 +228,8 @@ export default function Slideshow() {
         toast('The music could not be read, so the film is silent');
       }
     }
+    const type = videoType(stream);
+    if (!type) return toastError(new Error('This browser cannot record video.'));
     const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 6e6 });
     const parts: Blob[] = [];
     const total = l.length * show.seconds;

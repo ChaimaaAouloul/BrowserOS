@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-26 13:53 CET — Firefox
+
+- Fixed in Firefox: a slideshow film without music never finished; a false "new version" message on the first visit
+
 ## 2026-12-26 13:38 CET — Phones and themes
 
 - Looked at all 91 apps on a phone screen: fixed clipped content in Pomodoro, Decision Wheel and Budget, a hidden hint in Whiteboard, and Cozy Room now fills the screen and slides sideways

@@ -44,7 +44,7 @@ export default function ScreenRecorder() {
       }
       // The browser's own "Stop sharing" button ends the recording too.
       screen.getVideoTracks()[0].addEventListener('ended', rec.stop);
-      rec.start(out, all, videoType());
+      rec.start(out, all, videoType(out));
       setStream(screen);
     } catch (e) {
       screen?.getTracks().forEach((t) => t.stop());

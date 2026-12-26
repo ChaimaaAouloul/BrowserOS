@@ -2,9 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { toastError } from '@/os/sdk';
 
 export type RecState = 'idle' | 'recording' | 'paused';
-const best = (types: string[]) => types.find((t) => MediaRecorder.isTypeSupported(t)) ?? '';
-export const videoType = () =>
-  best(['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4']);
+const best = (types: string[]) =>
+  typeof MediaRecorder === 'undefined' ? '' : (types.find((t) => MediaRecorder.isTypeSupported(t)) ?? '');
+/** Firefox never finishes a recording that promises a sound codec but has no sound track. */
+export const videoType = (stream: MediaStream) => {
+  const opus = stream.getAudioTracks().length ? ',opus' : '';
+  return best([`video/webm;codecs=vp9${opus}`, `video/webm;codecs=vp8${opus}`, 'video/webm', 'video/mp4']);
+};
 export const audioType = () => best(['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4']);
 export const extFor = (type: string, audio: boolean) =>
   type.includes('mp4')
