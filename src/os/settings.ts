@@ -85,13 +85,21 @@ export function sanitizeSettings(raw: unknown): Partial<Settings> {
   if (!raw || typeof raw !== 'object') return {};
   const r = raw as Record<string, unknown>;
   const out: Partial<Settings> = {};
-  const pick = <K extends keyof Settings>(k: K, ok: (v: unknown) => boolean, map?: (v: never) => Settings[K]) => {
+  const pick = <K extends keyof Settings>(
+    k: K,
+    ok: (v: unknown) => boolean,
+    map?: (v: never) => Settings[K],
+  ) => {
     if (k in r && ok(r[k])) out[k] = map ? map(r[k] as never) : (r[k] as Settings[K]);
   };
-  const oneOf = (...o: unknown[]) => (v: unknown) => o.includes(v);
+  const oneOf =
+    (...o: unknown[]) =>
+    (v: unknown) =>
+      o.includes(v);
   const bool = (v: unknown) => typeof v === 'boolean';
   const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
-  const ids = (v: unknown) => Array.isArray(v) && v.length < 300 && v.every((x) => typeof x === 'string' && ID.test(x));
+  const ids = (v: unknown) =>
+    Array.isArray(v) && v.length < 300 && v.every((x) => typeof x === 'string' && ID.test(x));
   const pair = (v: unknown) => Array.isArray(v) && v.length === 2 && v.every(num);
 
   pick('theme', (v) => THEMES.some((t) => t.id === v));
@@ -126,7 +134,11 @@ export function sanitizeSettings(raw: unknown): Partial<Settings> {
   pick('weekStart', oneOf(0, 1));
   pick('onboarded', bool);
   pick('restoreSession', bool);
-  pick('userName', (v) => typeof v === 'string', (v: string) => v.slice(0, 40));
+  pick(
+    'userName',
+    (v) => typeof v === 'string',
+    (v: string) => v.slice(0, 40),
+  );
   return out;
 }
 
@@ -204,8 +216,19 @@ if (typeof document !== 'undefined') {
 
 /* Shareable looks: only appearance, never files, names or app data. */
 export const LOOK_KEYS = [
-  'theme', 'accent', 'wallpaper', 'bar', 'barSide', 'barSize', 'magnify', 'iconSize', 'transparency', 'winButtons',
-  'fontScale', 'widgets', 'pinned',
+  'theme',
+  'accent',
+  'wallpaper',
+  'bar',
+  'barSide',
+  'barSize',
+  'magnify',
+  'iconSize',
+  'transparency',
+  'winButtons',
+  'fontScale',
+  'widgets',
+  'pinned',
 ] as const satisfies (keyof Settings)[];
 
 export function exportLook(name: string, s: Settings = settings()): string {
@@ -222,15 +245,22 @@ export function parseLook(text: string): { name: string; look: Partial<Settings>
   } catch {
     throw new Error('This is not a BrowserOS theme file.');
   }
-  if (raw?.format !== 'browseros-look' || raw.version !== 1) throw new Error('This is not a BrowserOS theme file.');
+  if (raw?.format !== 'browseros-look' || raw.version !== 1)
+    throw new Error('This is not a BrowserOS theme file.');
   const clean = sanitizeSettings(raw.look);
-  const look = Object.fromEntries(LOOK_KEYS.filter((k) => k in clean).map((k) => [k, clean[k]])) as Partial<Settings>;
+  const look = Object.fromEntries(
+    LOOK_KEYS.filter((k) => k in clean).map((k) => [k, clean[k]]),
+  ) as Partial<Settings>;
   if (look.wallpaper?.kind === 'file') delete look.wallpaper;
   if (!look.theme) throw new Error('This theme file is missing its theme.');
   return { name: typeof raw.name === 'string' ? raw.name.slice(0, 60) : 'Imported theme', look };
 }
 export const lookToHash = (json: string) =>
-  '#look=' + btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(JSON.parse(json))))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  '#look=' +
+  btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(JSON.parse(json)))))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
 export function lookFromHash(hash: string): { name: string; look: Partial<Settings> } | null {
   const m = /^#look=([\w-]{1,20000})$/.exec(hash);
   if (!m) return null;
@@ -251,37 +281,92 @@ export interface Preset {
 const w = (type: string, x: number, y: number): WidgetPlacement => ({ id: `w-${type}`, type, x, y });
 export const PRESETS: Preset[] = [
   {
-    id: 'everyday', name: 'Everyday', blurb: 'A mountain view that follows your day',
+    id: 'everyday',
+    name: 'Everyday',
+    blurb: 'A mountain view that follows your day',
     look: { theme: 'daylight', pinned: DEFAULTS.pinned, widgets: DEFAULTS.widgets },
   },
   {
-    id: 'cozy', name: 'Cozy study', blurb: 'Rain on the window, one task at a time',
+    id: 'cozy',
+    name: 'Cozy study',
+    blurb: 'Rain on the window, one task at a time',
     look: {
-      theme: 'cozy', pinned: ['notes', 'journal', 'pomodoro', 'ambient', 'cozy-room', 'ebook', 'flashcards', 'tasks', 'files'],
+      theme: 'cozy',
+      pinned: [
+        'notes',
+        'journal',
+        'pomodoro',
+        'ambient',
+        'cozy-room',
+        'ebook',
+        'flashcards',
+        'tasks',
+        'files',
+      ],
       widgets: [w('clock', -32, 32), w('pomodoro', -32, 178), w('quote', -32, 330)],
     },
   },
   {
-    id: 'retro', name: 'Retro computing', blurb: 'It is 1995 and you have a new PC',
-    look: { theme: 'retro95', pinned: ['files', 'paint', 'minesweeper', 'solitaire', 'documents', 'calculator'], widgets: [] },
+    id: 'retro',
+    name: 'Retro computing',
+    blurb: 'It is 1995 and you have a new PC',
+    look: {
+      theme: 'retro95',
+      pinned: ['files', 'paint', 'minesweeper', 'solitaire', 'documents', 'calculator'],
+      widgets: [],
+    },
   },
   {
-    id: 'gamer', name: 'Gamer', blurb: 'Every game one click away',
+    id: 'gamer',
+    name: 'Gamer',
+    blurb: 'Every game one click away',
     look: {
-      theme: 'cyberpunk', pinned: ['chess', 'blocks', 'snake', 'g2048', 'breakout', 'sudoku', 'pong', 'pet', 'app-store', 'settings'],
+      theme: 'cyberpunk',
+      pinned: [
+        'chess',
+        'blocks',
+        'snake',
+        'g2048',
+        'breakout',
+        'sudoku',
+        'pong',
+        'pet',
+        'app-store',
+        'settings',
+      ],
       widgets: [w('clock', -32, 32), w('scores', -32, 178)],
     },
   },
   {
-    id: 'artist', name: 'Artist', blurb: 'Paint, pixels, posters and sound',
+    id: 'artist',
+    name: 'Artist',
+    blurb: 'Paint, pixels, posters and sound',
     look: {
-      theme: 'nature', pinned: ['paint', 'pixel-art', 'photo-editor', 'poster', 'collage', 'wallpaper-studio', 'piano', 'drums', 'gallery', 'files'],
+      theme: 'nature',
+      pinned: [
+        'paint',
+        'pixel-art',
+        'photo-editor',
+        'poster',
+        'collage',
+        'wallpaper-studio',
+        'piano',
+        'drums',
+        'gallery',
+        'files',
+      ],
       widgets: [w('clock', -32, 32), w('photo', -32, 178)],
     },
   },
   {
-    id: 'minimal', name: 'Minimal', blurb: 'White space and the essentials',
-    look: { theme: 'minimal', pinned: ['files', 'notes', 'calendar', 'tasks', 'calculator', 'settings'], widgets: [w('clock', -32, 32)] },
+    id: 'minimal',
+    name: 'Minimal',
+    blurb: 'White space and the essentials',
+    look: {
+      theme: 'minimal',
+      pinned: ['files', 'notes', 'calendar', 'tasks', 'calculator', 'settings'],
+      widgets: [w('clock', -32, 32)],
+    },
   },
 ];
 export function applyPreset(id: string): void {

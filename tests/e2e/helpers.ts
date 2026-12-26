@@ -1,0 +1,27 @@
+import { expect, type Page } from '@playwright/test';
+
+/** Fails the test on any uncaught error or console error. */
+export function watch(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  return errors;
+}
+export async function start(page: Page, settings: Record<string, unknown> = {}) {
+  await page.addInitScript((s) => {
+    if (!localStorage.getItem('browseros.settings'))
+      localStorage.setItem(
+        'browseros.settings',
+        JSON.stringify({ onboarded: true, motion: 'reduced', ...s }),
+      );
+  }, settings);
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
+}
+export async function open(page: Page, name: string) {
+  await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
+  await page.keyboard.press('Control+k');
+  await page.getByRole('combobox').fill(name);
+  await page.getByRole('listbox', { name: 'Results' }).getByRole('option').first().click();
+}
+export const win = (page: Page, app: string) => page.locator(`.win[data-app="${app}"]`).last();

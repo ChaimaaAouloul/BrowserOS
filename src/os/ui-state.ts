@@ -23,9 +23,34 @@ interface MenuState {
 
 /* ---------- Dialogs ---------- */
 export type DialogSpec =
-  | { id: string; kind: 'confirm'; title: string; body?: string; ok: string; cancel?: string; danger?: boolean; extra?: string; done: (v: unknown) => void }
-  | { id: string; kind: 'prompt'; title: string; body?: string; value: string; ok: string; done: (v: unknown) => void }
-  | { id: string; kind: 'open'; title: string; accept?: string[]; multiple?: boolean; done: (v: unknown) => void }
+  | {
+      id: string;
+      kind: 'confirm';
+      title: string;
+      body?: string;
+      ok: string;
+      cancel?: string;
+      danger?: boolean;
+      extra?: string;
+      done: (v: unknown) => void;
+    }
+  | {
+      id: string;
+      kind: 'prompt';
+      title: string;
+      body?: string;
+      value: string;
+      ok: string;
+      done: (v: unknown) => void;
+    }
+  | {
+      id: string;
+      kind: 'open';
+      title: string;
+      accept?: string[];
+      multiple?: boolean;
+      done: (v: unknown) => void;
+    }
   | { id: string; kind: 'save'; title: string; name: string; folderId: string; done: (v: unknown) => void };
 
 /* ---------- Notifications ---------- */
@@ -49,7 +74,14 @@ interface Ui {
   panel: 'launcher' | 'search' | 'quick' | 'notices' | 'overview' | null;
   dnd: boolean;
 }
-export const useUi = create<Ui>(() => ({ menu: null, dialogs: [], toasts: [], notices: [], panel: null, dnd: false }));
+export const useUi = create<Ui>(() => ({
+  menu: null,
+  dialogs: [],
+  toasts: [],
+  notices: [],
+  panel: null,
+  dnd: false,
+}));
 const set = useUi.setState;
 
 export const openMenu = (x: number, y: number, items: MenuItem[]) => set({ menu: { x, y, items } });
@@ -69,8 +101,14 @@ function ask<T>(spec: WithoutPlumbing<DialogSpec>): Promise<T> {
   });
 }
 /** Resolves true, false, or "extra" when the optional third button is pressed. */
-export const askConfirm = (o: { title: string; body?: string; ok?: string; cancel?: string; danger?: boolean; extra?: string }) =>
-  ask<boolean | 'extra'>({ kind: 'confirm', ...o, ok: o.ok ?? 'OK' });
+export const askConfirm = (o: {
+  title: string;
+  body?: string;
+  ok?: string;
+  cancel?: string;
+  danger?: boolean;
+  extra?: string;
+}) => ask<boolean | 'extra'>({ kind: 'confirm', ...o, ok: o.ok ?? 'OK' });
 export const askText = (o: { title: string; body?: string; value?: string; ok?: string }) =>
   ask<string | null>({ kind: 'prompt', ...o, value: o.value ?? '', ok: o.ok ?? 'OK' });
 /** Pick files from BrowserOS storage (or import from the device). Resolves file ids. */
@@ -89,7 +127,9 @@ export function notify(n: Omit<Notice, 'id' | 'time'>): void {
 }
 export const toast = (title: string, o: Partial<Notice> = {}) => notify({ title, transient: true, ...o });
 export const toastError = (e: unknown) =>
-  toast(e instanceof Error && e.message ? e.message : 'Something went wrong. Please try again.', { tone: 'error' });
+  toast(e instanceof Error && e.message ? e.message : 'Something went wrong. Please try again.', {
+    tone: 'error',
+  });
 export const dismissToast = (id: string) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }));
 export const clearNotices = () => set({ notices: [] });
 export const removeNotice = (id: string) => set((s) => ({ notices: s.notices.filter((n) => n.id !== id) }));

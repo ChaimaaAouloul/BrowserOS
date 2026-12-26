@@ -11,12 +11,33 @@ export function audio(): AudioContext {
 type Cue = 'open' | 'close' | 'notify' | 'error' | 'trash' | 'win' | 'tap';
 // [frequency Hz, start s, length s, gain]
 const CUES: Record<Cue, [number, number, number, number][]> = {
-  open: [[523, 0, 0.09, 0.5], [784, 0.05, 0.14, 0.5]],
-  close: [[659, 0, 0.08, 0.4], [440, 0.05, 0.12, 0.4]],
-  notify: [[880, 0, 0.16, 0.5], [1175, 0.11, 0.3, 0.45]],
-  error: [[220, 0, 0.12, 0.6], [196, 0.13, 0.2, 0.6]],
-  trash: [[330, 0, 0.05, 0.4], [247, 0.04, 0.07, 0.4], [185, 0.09, 0.09, 0.4]],
-  win: [[523, 0, 0.12, 0.5], [659, 0.1, 0.12, 0.5], [784, 0.2, 0.12, 0.5], [1047, 0.3, 0.4, 0.5]],
+  open: [
+    [523, 0, 0.09, 0.5],
+    [784, 0.05, 0.14, 0.5],
+  ],
+  close: [
+    [659, 0, 0.08, 0.4],
+    [440, 0.05, 0.12, 0.4],
+  ],
+  notify: [
+    [880, 0, 0.16, 0.5],
+    [1175, 0.11, 0.3, 0.45],
+  ],
+  error: [
+    [220, 0, 0.12, 0.6],
+    [196, 0.13, 0.2, 0.6],
+  ],
+  trash: [
+    [330, 0, 0.05, 0.4],
+    [247, 0.04, 0.07, 0.4],
+    [185, 0.09, 0.09, 0.4],
+  ],
+  win: [
+    [523, 0, 0.12, 0.5],
+    [659, 0.1, 0.12, 0.5],
+    [784, 0.2, 0.12, 0.5],
+    [1047, 0.3, 0.4, 0.5],
+  ],
   tap: [[700, 0, 0.03, 0.3]],
 };
 
@@ -25,7 +46,9 @@ export function play(cue: Cue): void {
   if (!s.sounds || s.volume === 0) return;
   try {
     const a = audio();
-    const retro = document.documentElement.dataset.chrome === 'bevel' || document.documentElement.dataset.chrome === 'pixel';
+    const retro =
+      document.documentElement.dataset.chrome === 'bevel' ||
+      document.documentElement.dataset.chrome === 'pixel';
     for (const [f, at, len, g] of CUES[cue]) {
       const o = a.createOscillator();
       const v = a.createGain();

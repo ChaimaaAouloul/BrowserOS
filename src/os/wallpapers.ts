@@ -12,7 +12,16 @@ export const hex = (c: string): RGB => {
 };
 export const mix = (a: string, b: string, t: number): string => {
   const [x, y] = [hex(a), hex(b)];
-  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * clamp(t, 0, 1)).toString(16).padStart(2, '0')).join('');
+  return (
+    '#' +
+    x
+      .map((v, i) =>
+        Math.round(v + (y[i] - v) * clamp(t, 0, 1))
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('')
+  );
 };
 export const alpha = (c: string, a: number) => `rgb(${hex(c).join(' ')} / ${a})`;
 
@@ -123,18 +132,30 @@ const HOURS: [number, Light][] = [
   [7, { sky: ['#5f94a8', '#b4cdc6', '#f8d3a6'], far: '#9cb8b5', near: '#11333a', sun: '#fff1cf', star: 0 }],
   [11, { sky: ['#4f9dbb', '#9ccdd6', '#e8f1e4'], far: '#9cc4c9', near: '#12444a', sun: '#fffbe8', star: 0 }],
   [16, { sky: ['#4a90ad', '#a5cdce', '#f6e7c4'], far: '#98bcbc', near: '#103c42', sun: '#fff6da', star: 0 }],
-  [18.5, { sky: ['#33536f', '#b77f76', '#f7b374'], far: '#a1807d', near: '#0f262e', sun: '#ffdf9f', star: 0.05 }],
-  [20.5, { sky: ['#162a42', '#3c5670', '#a97a72'], far: '#4e6476', near: '#0a1920', sun: '#f5e3c6', star: 0.6 }],
+  [
+    18.5,
+    { sky: ['#33536f', '#b77f76', '#f7b374'], far: '#a1807d', near: '#0f262e', sun: '#ffdf9f', star: 0.05 },
+  ],
+  [
+    20.5,
+    { sky: ['#162a42', '#3c5670', '#a97a72'], far: '#4e6476', near: '#0a1920', sun: '#f5e3c6', star: 0.6 },
+  ],
   [24, { sky: ['#0a1524', '#12283a', '#1f4150'], far: '#24485a', near: '#071219', sun: '#e9eee6', star: 1 }],
 ];
 export function lightAt(hour: number): Light {
-  const i = Math.max(1, HOURS.findIndex(([h]) => h > hour));
+  const i = Math.max(
+    1,
+    HOURS.findIndex(([h]) => h > hour),
+  );
   const [h0, a] = HOURS[i - 1];
   const [h1, b] = HOURS[i];
   const t = (hour - h0) / (h1 - h0);
   return {
-    sky: a.sky.map((s, k) => mix(s, b.sky[k], t)), far: mix(a.far, b.far, t), near: mix(a.near, b.near, t),
-    sun: mix(a.sun, b.sun, t), star: a.star + (b.star - a.star) * t,
+    sky: a.sky.map((s, k) => mix(s, b.sky[k], t)),
+    far: mix(a.far, b.far, t),
+    near: mix(a.near, b.near, t),
+    sun: mix(a.sun, b.sun, t),
+    star: a.star + (b.star - a.star) * t,
   };
 }
 function valley(c: Ctx, w: number, h: number, hour: number) {
@@ -169,7 +190,13 @@ function valley(c: Ctx, w: number, h: number, hour: number) {
     const freq = (0.0021 + t * 0.0016) / u;
     const top = mix(L.far, L.near, t ** 1.25);
     const y = (x: number) => base - amp * (Math.abs(fbm(n, x * freq + i * 9, 6) - 0.5) * -1.6 + 0.42);
-    ridge(c, w, h, y, vgrad(c, base - amp * 0.5, base + h * 0.16, [top, mix(top, L.sky[2], 0.42 * (1 - t * 0.6))]));
+    ridge(
+      c,
+      w,
+      h,
+      y,
+      vgrad(c, base - amp * 0.5, base + h * 0.16, [top, mix(top, L.sky[2], 0.42 * (1 - t * 0.6))]),
+    );
     if (i === 1 || i === 2) {
       // Lit snow on the higher slopes, broken up by noise.
       const r = rng(90 + i);
@@ -217,7 +244,8 @@ function valley(c: Ctx, w: number, h: number, hour: number) {
   }
   // Near shore with pines.
   const n = noise1(77);
-  const shore = (x: number) => h * 0.9 - fbm(n, (x * 0.0024) / u, 4) * h * 0.13 + Math.abs(x / w - 0.52) * -h * 0.1;
+  const shore = (x: number) =>
+    h * 0.9 - fbm(n, (x * 0.0024) / u, 4) * h * 0.13 + Math.abs(x / w - 0.52) * -h * 0.1;
   ridge(c, w, h, shore, vgrad(c, h * 0.76, h, [mix(L.near, L.far, 0.12), L.near]));
   const r = rng(21);
   c.fillStyle = mix(L.near, L.far, 0.05);
@@ -230,7 +258,17 @@ function valley(c: Ctx, w: number, h: number, hour: number) {
   grain(c, w, h);
 }
 
-function ridges(palette: { sky: string[]; far: string; near: string; seed: number; n: number; round?: boolean; trees?: boolean; fog?: string; sun?: [number, number, number, string] }) {
+function ridges(palette: {
+  sky: string[];
+  far: string;
+  near: string;
+  seed: number;
+  n: number;
+  round?: boolean;
+  trees?: boolean;
+  fog?: string;
+  sun?: [number, number, number, string];
+}) {
   return (c: Ctx, w: number, h: number) => {
     const u = Math.max(w / 1600, h / 1000);
     fill(c, w, h, vgrad(c, 0, h * 0.8, palette.sky));
@@ -246,15 +284,26 @@ function ridges(palette: { sky: string[]; far: string; near: string; seed: numbe
       const n = noise1(palette.seed + i * 13);
       const base = h * (0.42 + t * 0.5);
       const f = (palette.round ? 0.0011 : 0.0024) / u;
-      const y = (x: number) => base - (fbm(n, x * f + i * 5, palette.round ? 2 : 5) - 0.35) * h * (palette.round ? 0.42 : 0.3);
+      const y = (x: number) =>
+        base - (fbm(n, x * f + i * 5, palette.round ? 2 : 5) - 0.35) * h * (palette.round ? 0.42 : 0.3);
       const col = mix(palette.far, palette.near, t);
       if (palette.trees) {
         c.fillStyle = col;
         const r = rng(palette.seed * 3 + i);
         const s = (26 + t * 210) * u;
-        for (let x = -s; x < w + s; x += s * (0.12 + r() * 0.2)) pine(c, x, y(x) + s * 0.25, s * (0.7 + r() * 0.6));
+        for (let x = -s; x < w + s; x += s * (0.12 + r() * 0.2))
+          pine(c, x, y(x) + s * 0.25, s * (0.7 + r() * 0.6));
       }
-      ridge(c, w, h, y, vgrad(c, base - h * 0.1, base + h * 0.24, [col, mix(col, palette.fog ?? palette.sky[palette.sky.length - 1], 0.5 * (1 - t))]));
+      ridge(
+        c,
+        w,
+        h,
+        y,
+        vgrad(c, base - h * 0.1, base + h * 0.24, [
+          col,
+          mix(col, palette.fog ?? palette.sky[palette.sky.length - 1], 0.5 * (1 - t)),
+        ]),
+      );
     }
     grain(c, w, h);
   };
@@ -276,7 +325,10 @@ function lagoon(c: Ctx, w: number, h: number) {
       const X = x * k;
       const Y = y * k;
       const q = n(X + 3, Y + 1) * 1.6;
-      let v = n(X + q, Y + n(X + 9, Y + 5) * 1.6) * 0.62 + n(X * 2.3 + q, Y * 2.3) * 0.24 + n(X * 5, Y * 5 + q) * 0.1;
+      let v =
+        n(X + q, Y + n(X + 9, Y + 5) * 1.6) * 0.62 +
+        n(X * 2.3 + q, Y * 2.3) * 0.24 +
+        n(X * 5, Y * 5 + q) * 0.1;
       v = clamp((v + (y / small.height - 0.5) * 0.55 - 0.16) * 1.35, 0, 0.999) * (R.length - 1);
       const i = Math.floor(v);
       const f = v - i;
@@ -299,7 +351,11 @@ function contour(bg: string, ink: string, seed = 4) {
     const cols = Math.ceil(w / step) + 1;
     const rows = Math.ceil(h / step) + 1;
     const f = Array.from({ length: rows }, (_, y) =>
-      Array.from({ length: cols }, (_, x) => n(x * step * k, y * step * k) * 0.75 + n(x * step * k * 2.1 + 40, y * step * k * 2.1) * 0.25),
+      Array.from(
+        { length: cols },
+        (_, x) =>
+          n(x * step * k, y * step * k) * 0.75 + n(x * step * k * 2.1 + 40, y * step * k * 2.1) * 0.25,
+      ),
     );
     c.strokeStyle = ink;
     const u = Math.max(w, h) / 1600;
@@ -412,7 +468,10 @@ function city(c: Ctx, w: number, h: number) {
       for (let yy = y + g; yy < h; yy += g * 1.5)
         for (let xx = x + g * 0.7; xx < x + bw - g; xx += g * 1.25)
           if (r() < 0.16) {
-            c.fillStyle = alpha(r() < 0.72 ? '#f5e642' : r() < 0.6 ? '#7fd6d0' : '#f27a5e', 0.18 + r() * 0.6 * (0.4 + t));
+            c.fillStyle = alpha(
+              r() < 0.72 ? '#f5e642' : r() < 0.6 ? '#7fd6d0' : '#f27a5e',
+              0.18 + r() * 0.6 * (0.4 + t),
+            );
             c.fillRect(xx, yy, g * 0.62, g * 0.7);
           }
       if (L > 1 && r() < 0.3) {
@@ -421,7 +480,8 @@ function city(c: Ctx, w: number, h: number) {
         const sh = (50 + r() * 80) * u;
         c.fillRect(x + bw - sw - 3, y + 30 * u, sw, sh);
         c.fillStyle = '#0b0c11';
-        for (let k = 8 * u; k < sh - 6 * u; k += 13 * u) c.fillRect(x + bw - sw - 3 + sw * 0.25, y + 30 * u + k, sw * 0.5, 6 * u);
+        for (let k = 8 * u; k < sh - 6 * u; k += 13 * u)
+          c.fillRect(x + bw - sw - 3 + sw * 0.25, y + 30 * u + k, sw * 0.5, 6 * u);
       }
       x += bw + r() * 6 * u;
     }
@@ -462,7 +522,11 @@ function neonSigns(c: Ctx, w: number, h: number) {
   glowAt(w * 0.68, h * 0.4, 600 * u, '#ff8a3c', 0.17);
   const tube = (col: string, path: () => void) => {
     c.lineCap = c.lineJoin = 'round';
-    for (const [lw, a] of [[26, 0.07], [16, 0.12], [8, 1]] as const) {
+    for (const [lw, a] of [
+      [26, 0.07],
+      [16, 0.12],
+      [8, 1],
+    ] as const) {
       c.strokeStyle = alpha(col, a);
       c.lineWidth = lw * u;
       c.beginPath();
@@ -492,7 +556,14 @@ function neonSigns(c: Ctx, w: number, h: number) {
   tube('#f4f6fb', () => {
     for (const d of [-46, -4, 38]) {
       c.moveTo(cx0 + d * u, cy0 - 62 * u);
-      c.bezierCurveTo(cx0 + (d - 26) * u, cy0 - 96 * u, cx0 + (d + 26) * u, cy0 - 112 * u, cx0 + d * u, cy0 - 150 * u);
+      c.bezierCurveTo(
+        cx0 + (d - 26) * u,
+        cy0 - 96 * u,
+        cx0 + (d + 26) * u,
+        cy0 - 112 * u,
+        cx0 + d * u,
+        cy0 - 150 * u,
+      );
     }
   });
   const sx = w * 0.68;
@@ -540,9 +611,16 @@ function pixelValley(c: Ctx, w: number, h: number) {
     g.fillStyle = '#c9dfd2';
     g.fillRect(x + 1, y + 3, 18 * k - 2, 1);
   };
-  for (let i = 0; i < 7; i++) cloud(Math.floor(r() * W), Math.floor(H * (0.08 + r() * 0.24)), 1 + Math.floor(r() * 2));
+  for (let i = 0; i < 7; i++)
+    cloud(Math.floor(r() * W), Math.floor(H * (0.08 + r() * 0.24)), 1 + Math.floor(r() * 2));
   g.fillStyle = '#f6c453';
-  for (let y = -8; y <= 8; y++) g.fillRect(Math.floor(W * 0.74) - Math.floor(Math.sqrt(66 - Math.min(66, y * y))), Math.floor(H * 0.24) + y, 2 * Math.floor(Math.sqrt(66 - Math.min(66, y * y))), 1);
+  for (let y = -8; y <= 8; y++)
+    g.fillRect(
+      Math.floor(W * 0.74) - Math.floor(Math.sqrt(66 - Math.min(66, y * y))),
+      Math.floor(H * 0.24) + y,
+      2 * Math.floor(Math.sqrt(66 - Math.min(66, y * y))),
+      1,
+    );
   const hill = (seed: number, base: number, amp: number, f: number, cols: string[]) => {
     const n = noise1(seed);
     const top: number[] = [];
@@ -611,7 +689,8 @@ function windowSeat(c: Ctx, w: number, h: number) {
     c.fillStyle = ['#9db0b2', '#7f9a93', '#5f7f74'][L];
     c.beginPath();
     c.moveTo(x0, y0 + wh);
-    for (let x = 0; x <= ww; x += 4) c.lineTo(x0 + x, y0 + wh * (0.62 + L * 0.13) - fbm(n, (x / ww) * (3 + L), 3) * wh * 0.28);
+    for (let x = 0; x <= ww; x += 4)
+      c.lineTo(x0 + x, y0 + wh * (0.62 + L * 0.13) - fbm(n, (x / ww) * (3 + L), 3) * wh * 0.28);
     c.lineTo(x0 + ww, y0 + wh);
     c.fill();
   }
@@ -680,7 +759,11 @@ function windowSeat(c: Ctx, w: number, h: number) {
     c.fill();
   };
   pot(x0 + 120 * u);
-  [['#7d8fa6', 190, 26], ['#e3b04b', 164, 22], ['#a84f64', 176, 28]].reduce((y, [col, bw, bh]) => {
+  [
+    ['#7d8fa6', 190, 26],
+    ['#e3b04b', 164, 22],
+    ['#a84f64', 176, 28],
+  ].reduce((y, [col, bw, bh]) => {
     c.fillStyle = col as string;
     c.fillRect(x0 + ww - 300 * u, y - (bh as number) * u, (bw as number) * u, (bh as number) * u);
     c.fillStyle = 'rgb(255 255 255 / .5)';
@@ -760,7 +843,12 @@ function phosphor(c: Ctx, w: number, h: number) {
   for (let y = 40 * u; y < h; y += 22 * u)
     for (const x of [30 * u, w - 190 * u]) {
       let s = '';
-      for (let i = 0; i < 4; i++) s += Math.floor(r() * 65536).toString(16).padStart(4, '0').toUpperCase() + ' ';
+      for (let i = 0; i < 4; i++)
+        s +=
+          Math.floor(r() * 65536)
+            .toString(16)
+            .padStart(4, '0')
+            .toUpperCase() + ' ';
       c.fillText(s, x, y);
     }
   c.fillStyle = 'rgb(0 0 0 / .3)';
@@ -836,7 +924,11 @@ function koi(c: Ctx, w: number, h: number) {
       }
       if (!shadow) {
         c.fillStyle = spot;
-        for (const [px, py, pr] of [[56, -4, 17], [6, 5, 20], [-38, -2, 10]]) {
+        for (const [px, py, pr] of [
+          [56, -4, 17],
+          [6, 5, 20],
+          [-38, -2, 10],
+        ]) {
           c.beginPath();
           c.ellipse(px, py, pr * 1.2, pr * 0.8, 0.3, 0, 7);
           c.fill();
@@ -879,7 +971,14 @@ function koi(c: Ctx, w: number, h: number) {
     }
     c.restore();
   };
-  for (const [x, y, R, a] of [[0.05, 0.12, 120, 1], [0.13, 0.27, 70, 3], [0.93, 0.86, 150, 4], [0.82, 0.95, 90, 0.4], [0.97, 0.62, 74, 2], [0.45, 0.04, 80, 5]])
+  for (const [x, y, R, a] of [
+    [0.05, 0.12, 120, 1],
+    [0.13, 0.27, 70, 3],
+    [0.93, 0.86, 150, 4],
+    [0.82, 0.95, 90, 0.4],
+    [0.97, 0.62, 74, 2],
+    [0.45, 0.04, 80, 5],
+  ])
     pad(x * w, y * h, R * u, a);
   grain(c, w, h, 5);
 }
@@ -937,8 +1036,32 @@ export const WALLPAPERS: WallpaperDef[] = [
   { id: 'ridgeline-night', name: 'Ridgeline, night', draw: (c, w, h) => valley(c, w, h, 0.5) },
   { id: 'lagoon', name: 'Lagoon', draw: lagoon },
   { id: 'koi', name: 'Koi pond', draw: koi },
-  { id: 'forest', name: 'Morning forest', draw: ridges({ sky: ['#c9d6b8', '#e6ead0', '#f3f0d8'], far: '#b7c8a4', near: '#1f3a22', seed: 23, n: 6, trees: true, fog: '#e6ead0' }) },
-  { id: 'dunes', name: 'Dunes', draw: ridges({ sky: ['#7fb0b0', '#e9dcb4', '#f6d9a0'], far: '#e8c48a', near: '#9c5a2e', seed: 71, n: 5, round: true, sun: [0.7, 0.24, 46, '#fff4d8'] }) },
+  {
+    id: 'forest',
+    name: 'Morning forest',
+    draw: ridges({
+      sky: ['#c9d6b8', '#e6ead0', '#f3f0d8'],
+      far: '#b7c8a4',
+      near: '#1f3a22',
+      seed: 23,
+      n: 6,
+      trees: true,
+      fog: '#e6ead0',
+    }),
+  },
+  {
+    id: 'dunes',
+    name: 'Dunes',
+    draw: ridges({
+      sky: ['#7fb0b0', '#e9dcb4', '#f6d9a0'],
+      far: '#e8c48a',
+      near: '#9c5a2e',
+      seed: 71,
+      n: 5,
+      round: true,
+      sun: [0.7, 0.24, 46, '#fff4d8'],
+    }),
+  },
   { id: 'orbit', name: 'Orbit', draw: orbit },
   { id: 'window-seat', name: 'Window seat', draw: windowSeat },
   { id: 'meadow', name: 'Meadow', draw: meadow },
@@ -966,7 +1089,12 @@ export const STUDIO_STYLES = [
   { id: 'facets', name: 'Facets' },
   { id: 'sunset', name: 'Sun stripes' },
 ] as const;
-export function drawStudio(c: Ctx, w: number, h: number, p: { style: string; colors: string[]; seed: number; detail: number }) {
+export function drawStudio(
+  c: Ctx,
+  w: number,
+  h: number,
+  p: { style: string; colors: string[]; seed: number; detail: number },
+) {
   const { colors: C, detail } = p;
   const r = rng(p.seed);
   const u = Math.max(w / 1600, h / 1000);
@@ -983,7 +1111,9 @@ export function drawStudio(c: Ctx, w: number, h: number, p: { style: string; col
       const ph = r() * 7;
       const y = (x: number) =>
         (i / (n + 1)) * h * 1.02 +
-        (p.style === 'waves' ? Math.sin(x / (170 * u) + ph) * 26 * u + Math.sin(x / (390 * u) + ph * 2) * 34 * u : -(fbm(no, x / (420 * u), 4) - 0.45) * 260 * u);
+        (p.style === 'waves'
+          ? Math.sin(x / (170 * u) + ph) * 26 * u + Math.sin(x / (390 * u) + ph * 2) * 34 * u
+          : -(fbm(no, x / (420 * u), 4) - 0.45) * 260 * u);
       ridge(c, w, h, y, ramp(i / n));
     }
   } else if (p.style === 'marble') {
@@ -1016,7 +1146,13 @@ export function drawStudio(c: Ctx, w: number, h: number, p: { style: string; col
         c.beginPath();
         const q = Math.floor(r() * 4);
         c.moveTo(x + (q === 1 || q === 2 ? s : 0), y + (q > 1 ? s : 0));
-        c.arc(x + (q === 1 || q === 2 ? s : 0), y + (q > 1 ? s : 0), s, (q * Math.PI) / 2, ((q + 1) * Math.PI) / 2);
+        c.arc(
+          x + (q === 1 || q === 2 ? s : 0),
+          y + (q > 1 ? s : 0),
+          s,
+          (q * Math.PI) / 2,
+          ((q + 1) * Math.PI) / 2,
+        );
         c.fill();
       }
   } else if (p.style === 'bubbles') {
@@ -1053,11 +1189,17 @@ export function drawStudio(c: Ctx, w: number, h: number, p: { style: string; col
     const cols = Math.ceil(w / s) + 2;
     const rows = Math.ceil(h / s) + 2;
     const pt = Array.from({ length: rows + 1 }, (_, y) =>
-      Array.from({ length: cols + 1 }, (_, x) => [(x - 0.5 + (r() - 0.5) * 0.7) * s, (y - 0.5 + (r() - 0.5) * 0.7) * s]),
+      Array.from({ length: cols + 1 }, (_, x) => [
+        (x - 0.5 + (r() - 0.5) * 0.7) * s,
+        (y - 0.5 + (r() - 0.5) * 0.7) * s,
+      ]),
     );
     for (let y = 0; y < rows; y++)
       for (let x = 0; x < cols; x++)
-        for (const t of [[pt[y][x], pt[y][x + 1], pt[y + 1][x]], [pt[y][x + 1], pt[y + 1][x + 1], pt[y + 1][x]]]) {
+        for (const t of [
+          [pt[y][x], pt[y][x + 1], pt[y + 1][x]],
+          [pt[y][x + 1], pt[y + 1][x + 1], pt[y + 1][x]],
+        ]) {
           c.fillStyle = c.strokeStyle = ramp((y / rows) * 0.75 + r() * 0.25);
           c.beginPath();
           t.forEach(([a, b], i) => (i ? c.lineTo(a, b) : c.moveTo(a, b)));
@@ -1104,8 +1246,15 @@ export function useThumb(p: Wallpaper, w = 320, h = 200): string | null {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     let on = true;
-    if (!thumbs.has(key)) thumbs.set(key, renderWallpaper(JSON.parse(key)[0], w, h, 9).then((b) => URL.createObjectURL(b)));
-    thumbs.get(key)!.then((u) => on && setUrl(u), () => on && setUrl(null));
+    if (!thumbs.has(key))
+      thumbs.set(
+        key,
+        renderWallpaper(JSON.parse(key)[0], w, h, 9).then((b) => URL.createObjectURL(b)),
+      );
+    thumbs.get(key)!.then(
+      (u) => on && setUrl(u),
+      () => on && setUrl(null),
+    );
     return () => {
       on = false;
     };

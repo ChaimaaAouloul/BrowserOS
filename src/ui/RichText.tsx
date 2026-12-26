@@ -1,0 +1,264 @@
+import DOMPurify from 'dompurify';
+import {
+  Bold,
+  Heading1,
+  Heading2,
+  Highlighter,
+  Image as ImageIcon,
+  Italic,
+  Link2,
+  List,
+  ListOrdered,
+  Quote,
+  RemoveFormatting,
+  Strikethrough,
+  Underline,
+} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { askText, canvasBlob, cx, fs, loadImage, pickOne, toastError } from '@/os/sdk';
+import { Button, Divider, Toolbar } from '@/ui';
+
+/** Strip scripts, styles that could escape the page, event handlers and remote content. */
+export function sanitizeHtml(html: string): string {
+  return DOMPurify.sanitize(html, {
+    ALLOWED_TAGS: [
+      'p',
+      'div',
+      'br',
+      'b',
+      'strong',
+      'i',
+      'em',
+      'u',
+      's',
+      'strike',
+      'mark',
+      'h1',
+      'h2',
+      'h3',
+      'ul',
+      'ol',
+      'li',
+      'blockquote',
+      'a',
+      'img',
+      'span',
+      'font',
+      'pre',
+      'code',
+      'hr',
+      'table',
+      'thead',
+      'tbody',
+      'tr',
+      'td',
+      'th',
+      'sub',
+      'sup',
+    ],
+    ALLOWED_ATTR: ['href', 'src', 'alt', 'style', 'align', 'size', 'colspan', 'rowspan'],
+    ALLOWED_URI_REGEXP: /^(?:https?:|mailto:|data:image\/(?:png|jpeg|gif|webp);)/i,
+  });
+}
+if (DOMPurify.isSupported)
+  DOMPurify.addHook('afterSanitizeAttributes', (n) => {
+    const el = n as HTMLElement;
+    // Remote images would tell their server that the note was opened.
+    if (el.tagName === 'IMG' && !el.getAttribute('src')?.startsWith('data:')) el.remove();
+    if (el.tagName === 'A') {
+      el.setAttribute('rel', 'noopener noreferrer');
+      el.setAttribute('target', '_blank');
+    }
+    if (el.hasAttribute?.('style')) {
+      const keep = [
+        'text-align',
+        'background-color',
+        'color',
+        'font-size',
+        'font-weight',
+        'font-style',
+        'text-decoration',
+      ]
+        .map((p) => [p, el.style.getPropertyValue(p)])
+        .filter(([, v]) => v && !/url|expression/i.test(v));
+      keep.length
+        ? el.setAttribute('style', keep.map(([p, v]) => `${p}:${v}`).join(';'))
+        : el.removeAttribute('style');
+    }
+  });
+export const htmlToText = (html: string) => {
+  const d = new DOMParser().parseFromString(
+    html.replace(/<(br|\/p|\/div|\/li|\/h\d)>/gi, '$&\n'),
+    'text/html',
+  );
+  return (d.body.textContent ?? '').replace(/\n{3,}/g, '\n\n').trim();
+};
+
+/** Shrink a picture so an embedded data URL stays reasonable. */
+async function embed(blob: Blob): Promise<string> {
+  const img = await loadImage(blob);
+  const k = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, img.naturalWidth * k);
+  c.height = Math.max(1, img.naturalHeight * k);
+  c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+  const b = await canvasBlob(c, blob.type === 'image/png' ? 'image/png' : 'image/jpeg', 0.86);
+  return new Promise((ok) => {
+    const r = new FileReader();
+    r.onload = () => ok(String(r.result));
+    r.readAsDataURL(b);
+  });
+}
+
+export function RichText({
+  docKey,
+  html,
+  onChange,
+  label,
+  className,
+  extra,
+  paper,
+}: {
+  /** Changing this loads `html` into the editor again. */
+  docKey: string;
+  html: string;
+  onChange: (html: string) => void;
+  label: string;
+  className?: string;
+  extra?: React.ReactNode;
+  paper?: boolean;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const range = useRef<Range | null>(null);
+  const [on, setOn] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    ref.current!.innerHTML = sanitizeHtml(html);
+    // Only reload when switching documents: typing must not reset the caret.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [docKey]);
+  useEffect(() => {
+    const f = () => {
+      const s = getSelection();
+      if (!s?.rangeCount || !ref.current?.contains(s.anchorNode)) return;
+      range.current = s.getRangeAt(0).cloneRange();
+      setOn(
+        Object.fromEntries(
+          ['bold', 'italic', 'underline', 'strikeThrough', 'insertUnorderedList', 'insertOrderedList'].map(
+            (c) => [c, document.queryCommandState(c)],
+          ),
+        ),
+      );
+    };
+    document.addEventListener('selectionchange', f);
+    return () => document.removeEventListener('selectionchange', f);
+  }, []);
+  const emit = () => onChange(ref.current!.innerHTML);
+  const cmd = (c: string, v?: string) => {
+    ref.current!.focus();
+    if (range.current) {
+      const s = getSelection()!;
+      s.removeAllRanges();
+      s.addRange(range.current);
+    }
+    document.execCommand('styleWithCSS', false, 'true');
+    document.execCommand(c, false, v);
+    emit();
+  };
+  const block = (tag: string) =>
+    cmd('formatBlock', document.queryCommandValue('formatBlock').toLowerCase() === tag ? 'p' : tag);
+  const b = (c: string, name: string, Icon: typeof Bold) => (
+    <Button
+      key={c}
+      tone="ghost"
+      aria-label={name}
+      pressed={!!on[c]}
+      icon={<Icon size={16} />}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={() => cmd(c)}
+    />
+  );
+  const act = (name: string, Icon: typeof Bold, run: () => void) => (
+    <Button
+      tone="ghost"
+      aria-label={name}
+      icon={<Icon size={16} />}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={run}
+    />
+  );
+  const addImage = async () => {
+    const f = await pickOne(['image/'], 'Insert a picture');
+    if (!f) return;
+    try {
+      cmd('insertHTML', `<img src="${await embed(await fs.readBlob(f.id))}" alt="">`);
+    } catch (e) {
+      toastError(e);
+    }
+  };
+  return (
+    <>
+      <Toolbar label="Formatting">
+        {extra}
+        {act('Large heading', Heading1, () => block('h1'))}
+        {act('Heading', Heading2, () => block('h2'))}
+        <Divider />
+        {b('bold', 'Bold', Bold)}
+        {b('italic', 'Italic', Italic)}
+        {b('underline', 'Underline', Underline)}
+        {b('strikeThrough', 'Strikethrough', Strikethrough)}
+        {act('Highlight', Highlighter, () => cmd('hiliteColor', '#fbe38a'))}
+        <Divider />
+        {b('insertUnorderedList', 'Bulleted list', List)}
+        {b('insertOrderedList', 'Numbered list', ListOrdered)}
+        {act('Quote', Quote, () => block('blockquote'))}
+        <Divider />
+        {act('Link', Link2, async () => {
+          const u = await askText({ title: 'Link address', value: 'https://', ok: 'Add link' });
+          if (u && /^(https?:\/\/|mailto:)\S+$/i.test(u)) cmd('createLink', u);
+          else if (u) toastError(new Error('Links must start with https://, http:// or mailto:'));
+        })}
+        {act('Insert picture', ImageIcon, () => void addImage())}
+        {act('Clear formatting', RemoveFormatting, () => (cmd('removeFormat'), cmd('formatBlock', 'p')))}
+      </Toolbar>
+      <div
+        tabIndex={-1}
+        className={cx('min-h-0 flex-1 overflow-y-auto outline-none', paper && 'bg-raised @2xl:p-6')}
+      >
+        <div
+          ref={ref}
+          role="textbox"
+          aria-multiline="true"
+          aria-label={label}
+          tabIndex={0}
+          contentEditable
+          suppressContentEditableWarning
+          spellCheck
+          className={cx(
+            'prose-os min-h-full outline-none [&_mark]:text-[#222] [&_span[style*=background]]:text-[#222]',
+            className,
+          )}
+          onInput={emit}
+          onKeyDown={(e) => {
+            if (e.key === 'Tab') {
+              e.preventDefault();
+              cmd(e.shiftKey ? 'outdent' : 'indent');
+            }
+          }}
+          onClick={(e) => {
+            const a = (e.target as HTMLElement).closest('a');
+            if (a && (e.ctrlKey || e.metaKey)) window.open(a.href, '_blank', 'noopener');
+          }}
+          onPaste={(e) => {
+            const pic = [...e.clipboardData.files].find((f) => f.type.startsWith('image/'));
+            e.preventDefault();
+            if (pic)
+              return void embed(pic).then((u) => cmd('insertHTML', `<img src="${u}" alt="">`), toastError);
+            const h = e.clipboardData.getData('text/html');
+            if (h) document.execCommand('insertHTML', false, sanitizeHtml(h));
+            else document.execCommand('insertText', false, e.clipboardData.getData('text/plain'));
+          }}
+        />
+      </div>
+    </>
+  );
+}

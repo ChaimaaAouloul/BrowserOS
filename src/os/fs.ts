@@ -34,19 +34,28 @@ const isSystem = (id: string) => id === ROOT || id === TRASH || id in FOLDERS;
 export class FsError extends Error {}
 
 /** All metadata lives in memory so listings are synchronous; file contents are read from IndexedDB on demand. */
-export const useFs = create<{ nodes: Record<string, FsNode>; ready: boolean }>(() => ({ nodes: {}, ready: false }));
+export const useFs = create<{ nodes: Record<string, FsNode>; ready: boolean }>(() => ({
+  nodes: {},
+  ready: false,
+}));
 const nodes = () => useFs.getState().nodes;
 
 let channel: BroadcastChannel | null = null;
 
 function describe(e: unknown): FsError {
   if (e instanceof DOMException && e.name === 'QuotaExceededError')
-    return new FsError('Your browser has no storage space left for BrowserOS. Delete some files and empty the Trash.');
+    return new FsError(
+      'Your browser has no storage space left for BrowserOS. Delete some files and empty the Trash.',
+    );
   return new FsError('The browser refused to save this change. Your previous files are intact.');
 }
 
 /** Persist first, then publish: the interface never shows something that was not stored. */
-async function commit(changed: FsNode[], removed: string[] = [], blobs: [string, Blob][] = []): Promise<void> {
+async function commit(
+  changed: FsNode[],
+  removed: string[] = [],
+  blobs: [string, Blob][] = [],
+): Promise<void> {
   try {
     await db.write([
       ...changed.map((n): db.Op => ({ store: 'nodes', put: [n.id, n] })),
@@ -72,7 +81,8 @@ export async function initFs(): Promise<boolean> {
   const now = Date.now();
   const missing: FsNode[] = [];
   const need = (id: string, name: string, parentId: string | null) => {
-    if (!map[id]) missing.push({ id, parentId, name, kind: 'dir', mime: '', size: 0, created: now, modified: now });
+    if (!map[id])
+      missing.push({ id, parentId, name, kind: 'dir', mime: '', size: 0, created: now, modified: now });
   };
   need(ROOT, 'Home', null);
   for (const [id, name] of Object.entries(FOLDERS)) need(id, name, ROOT);
@@ -113,7 +123,11 @@ export function pathOf(id: string, from = nodes()): FsNode[] {
   return out;
 }
 export const pathString = (id: string) =>
-  '/' + pathOf(id).filter((n) => n.id !== ROOT).map((n) => n.name).join('/');
+  '/' +
+  pathOf(id)
+    .filter((n) => n.id !== ROOT)
+    .map((n) => n.name)
+    .join('/');
 
 export const isTrashed = (id: string, from = nodes()) => pathOf(id, from)[0]?.id === TRASH;
 
@@ -162,7 +176,14 @@ export async function createFolder(parentId: string, name = 'New folder'): Promi
   mustDir(parentId);
   const now = Date.now();
   const n: FsNode = {
-    id: uid(), parentId, name: uniqueName(parentId, cleanName(name)), kind: 'dir', mime: '', size: 0, created: now, modified: now,
+    id: uid(),
+    parentId,
+    name: uniqueName(parentId, cleanName(name)),
+    kind: 'dir',
+    mime: '',
+    size: 0,
+    created: now,
+    modified: now,
   };
   await commit([n]);
   return n;
@@ -175,8 +196,14 @@ export async function createFile(parentId: string, name: string, data: Blob | st
   const blob = typeof data === 'string' ? new Blob([data], { type: mimeOf(clean, 'text/plain') }) : data;
   const now = Date.now();
   const n: FsNode = {
-    id: uid(), parentId, name: clean, kind: 'file', mime: mimeOf(clean, blob.type.split(';')[0] || undefined),
-    size: blob.size, created: now, modified: now,
+    id: uid(),
+    parentId,
+    name: clean,
+    kind: 'file',
+    mime: mimeOf(clean, blob.type.split(';')[0] || undefined),
+    size: blob.size,
+    created: now,
+    modified: now,
   };
   await commit([n], [], [[n.id, blob]]);
   return n;
@@ -203,7 +230,9 @@ export async function rename(id: string, name: string): Promise<void> {
   if (isSystem(id)) throw new FsError('Built-in folders cannot be renamed.');
   const n = must(id);
   const clean = uniqueName(n.parentId!, cleanName(name), id);
-  await commit([{ ...n, name: clean, mime: n.kind === 'file' ? mimeOf(clean, n.mime) : '', modified: Date.now() }]);
+  await commit([
+    { ...n, name: clean, mime: n.kind === 'file' ? mimeOf(clean, n.mime) : '', modified: Date.now() },
+  ]);
 }
 
 export async function move(ids: string[], parentId: string): Promise<void> {
@@ -234,7 +263,8 @@ export async function copy(ids: string[], parentId: string): Promise<FsNode[]> {
       ...below.map((n) => ({ ...n, id: map.get(n.id)!, parentId: map.get(n.parentId!)!, created: now })),
     ].map(({ trashedFrom: _, ...n }) => n);
     const blobs: [string, Blob][] = [];
-    for (const n of [src, ...below]) if (n.kind === 'file') blobs.push([map.get(n.id)!, await readBlob(n.id)]);
+    for (const n of [src, ...below])
+      if (n.kind === 'file') blobs.push([map.get(n.id)!, await readBlob(n.id)]);
     await commit(copies, [], blobs);
     made.push(copies[0]);
   }
@@ -247,7 +277,13 @@ export async function trash(ids: string[]): Promise<void> {
     const n = must(id);
     if (isTrashed(id)) continue;
     await commit([
-      { ...n, parentId: TRASH, trashedFrom: n.parentId!, name: uniqueName(TRASH, n.name), modified: Date.now() },
+      {
+        ...n,
+        parentId: TRASH,
+        trashedFrom: n.parentId!,
+        name: uniqueName(TRASH, n.name),
+        modified: Date.now(),
+      },
     ]);
   }
 }
@@ -256,7 +292,8 @@ export async function trash(ids: string[]): Promise<void> {
 export async function restore(ids: string[]): Promise<void> {
   for (const id of ids) {
     const n = must(id);
-    const home = n.trashedFrom && nodes()[n.trashedFrom] && !isTrashed(n.trashedFrom) ? n.trashedFrom : 'documents';
+    const home =
+      n.trashedFrom && nodes()[n.trashedFrom] && !isTrashed(n.trashedFrom) ? n.trashedFrom : 'documents';
     const { trashedFrom: _, ...rest } = n;
     await commit([{ ...rest, parentId: home, name: uniqueName(home, n.name) }]);
   }
@@ -264,7 +301,10 @@ export async function restore(ids: string[]): Promise<void> {
 
 export async function deleteForever(ids: string[]): Promise<void> {
   for (const id of ids) if (isSystem(id)) throw new FsError('Built-in folders cannot be deleted.');
-  await commit([], ids.flatMap((id) => [id, ...descendants(id).map((n) => n.id)]));
+  await commit(
+    [],
+    ids.flatMap((id) => [id, ...descendants(id).map((n) => n.id)]),
+  );
 }
 export const emptyTrash = () => deleteForever(listDir(TRASH).map((n) => n.id));
 
@@ -273,7 +313,9 @@ export function search(query: string, limit = 50, within?: string): FsNode[] {
   if (!words.length) return [];
   const all = nodes();
   return Object.values(all)
-    .filter((n) => n.parentId && words.every((w) => n.name.toLowerCase().includes(w)) && !isTrashed(n.id, all))
+    .filter(
+      (n) => n.parentId && words.every((w) => n.name.toLowerCase().includes(w)) && !isTrashed(n.id, all),
+    )
     .filter((n) => !within || within === ROOT || pathOf(n.id, all).some((p) => p.id === within))
     .sort((a, b) => b.modified - a.modified)
     .slice(0, limit);

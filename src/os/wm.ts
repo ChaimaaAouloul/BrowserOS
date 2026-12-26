@@ -42,7 +42,13 @@ interface WmState {
 
 const KEY = 'browseros.session';
 const FRESH: WmState = {
-  wins: [], desk: 0, z: 1, area: { x: 0, y: 0, w: 1280, h: 720 }, mobile: false, geometry: {}, recent: [],
+  wins: [],
+  desk: 0,
+  z: 1,
+  area: { x: 0, y: 0, w: 1280, h: 720 },
+  mobile: false,
+  geometry: {},
+  recent: [],
 };
 
 export const useWm = create<WmState>(() => FRESH);
@@ -56,7 +62,8 @@ export function setCloseGuard(id: string, guard: (() => boolean | Promise<boolea
 }
 export const hasGuards = () => guards.size > 0;
 
-const patch = (id: string, p: Partial<Win>) => set((s) => ({ wins: s.wins.map((w) => (w.id === id ? { ...w, ...p } : w)) }));
+const patch = (id: string, p: Partial<Win>) =>
+  set((s) => ({ wins: s.wins.map((w) => (w.id === id ? { ...w, ...p } : w)) }));
 
 /** Keep the title bar reachable whatever happens to the viewport. */
 export function fit(r: Rect, area: Rect): Rect {
@@ -76,7 +83,12 @@ export function snapRect(snap: Snap, a: Rect): Rect {
   const right = snap === 'right' || snap === 'tr' || snap === 'br';
   const quarter = snap !== 'left' && snap !== 'right';
   const low = snap === 'bl' || snap === 'br';
-  return { x: a.x + (right ? hw : 0), y: a.y + (low ? hh : 0), w: right ? a.w - hw : hw, h: quarter ? (low ? a.h - hh : hh) : a.h };
+  return {
+    x: a.x + (right ? hw : 0),
+    y: a.y + (low ? hh : 0),
+    w: right ? a.w - hw : hw,
+    h: quarter ? (low ? a.h - hh : hh) : a.h,
+  };
 }
 export const rectOf = (w: Win, area: Rect): Rect => (w.max ? area : w.snap ? snapRect(w.snap, area) : w);
 
@@ -100,7 +112,7 @@ export function openWindow(
   const s = st();
   const recent = [app.id, ...s.recent.filter((x) => x !== app.id)].slice(0, 12);
   const same = s.wins.filter((w) => w.appId === app.id);
-  const target = Object.keys(params).length ? params.fileId ?? params.folderId ?? params.tab : undefined;
+  const target = Object.keys(params).length ? (params.fileId ?? params.folderId ?? params.tab) : undefined;
   const existing =
     same.find((w) => target && (w.params.fileId ?? w.params.folderId ?? w.params.tab) === target) ??
     (app.single ? same[0] : undefined);
@@ -120,8 +132,20 @@ export function openWindow(
   x = clamp(x, a.x + 8, Math.max(a.x + 8, a.x + a.w - w - 8));
   y = clamp(y, a.y + 8, Math.max(a.y + 8, a.y + a.h - h - 8));
   const win: Win = {
-    id: uid(), appId: app.id, title: app.name, x: Math.round(x), y: Math.round(y), w, h, z: s.z + 1, desk: s.desk,
-    min: false, max: false, full: false, snap: null, params,
+    id: uid(),
+    appId: app.id,
+    title: app.name,
+    x: Math.round(x),
+    y: Math.round(y),
+    w,
+    h,
+    z: s.z + 1,
+    desk: s.desk,
+    min: false,
+    max: false,
+    full: false,
+    snap: null,
+    params,
   };
   set({ wins: [...s.wins, win], z: s.z + 1, recent });
   return win.id;
@@ -132,7 +156,11 @@ export function focusWindow(id: string): void {
   const w = s.wins.find((x) => x.id === id);
   if (!w) return;
   if (w.z === s.z && !w.min && w.desk === s.desk) return;
-  set({ z: s.z + 1, desk: w.desk, wins: s.wins.map((x) => (x.id === id ? { ...x, z: s.z + 1, min: false } : x)) });
+  set({
+    z: s.z + 1,
+    desk: w.desk,
+    wins: s.wins.map((x) => (x.id === id ? { ...x, z: s.z + 1, min: false } : x)),
+  });
 }
 
 export async function closeWindow(id: string): Promise<boolean> {
@@ -140,7 +168,11 @@ export async function closeWindow(id: string): Promise<boolean> {
   if (g && !(await g())) return false;
   guards.delete(id);
   const w = st().wins.find((x) => x.id === id);
-  if (w) set((s) => ({ wins: s.wins.filter((x) => x.id !== id), geometry: { ...s.geometry, [w.appId]: { x: w.x, y: w.y, w: w.w, h: w.h } } }));
+  if (w)
+    set((s) => ({
+      wins: s.wins.filter((x) => x.id !== id),
+      geometry: { ...s.geometry, [w.appId]: { x: w.x, y: w.y, w: w.w, h: w.h } },
+    }));
   return true;
 }
 export async function closeAll(appId?: string): Promise<void> {
@@ -167,7 +199,9 @@ export const toggleFull = (id: string, on?: boolean) => {
   if (w) patch(id, { full: on ?? !w.full });
 };
 export function toggleFromBar(appId: string): 'open' | 'done' {
-  const mine = st().wins.filter((w) => w.appId === appId).sort((a, b) => b.z - a.z);
+  const mine = st()
+    .wins.filter((w) => w.appId === appId)
+    .sort((a, b) => b.z - a.z);
   if (!mine.length) return 'open';
   const active = activeWindow();
   if (active?.appId === appId) {
@@ -177,7 +211,9 @@ export function toggleFromBar(appId: string): 'open' | 'done' {
   return 'done';
 }
 export function cycle(dir = 1): void {
-  const list = st().wins.filter((w) => w.desk === st().desk).sort((a, b) => a.id.localeCompare(b.id));
+  const list = st()
+    .wins.filter((w) => w.desk === st().desk)
+    .sort((a, b) => a.id.localeCompare(b.id));
   if (!list.length) return;
   const i = list.findIndex((w) => w.id === activeWindow()?.id);
   focusWindow(list[(i + dir + list.length) % list.length].id);
@@ -207,10 +243,22 @@ export function tile(): void {
       const r = Math.floor(i / cols);
       const inRow = r === rows - 1 ? list.length - cols * (rows - 1) : cols;
       const cw = w / inRow;
-      return [win.id, { x: Math.round(x + (i % cols) * cw), y: Math.round(y + (r * h) / rows), w: Math.floor(cw), h: Math.floor(h / rows) }];
+      return [
+        win.id,
+        {
+          x: Math.round(x + (i % cols) * cw),
+          y: Math.round(y + (r * h) / rows),
+          w: Math.floor(cw),
+          h: Math.floor(h / rows),
+        },
+      ];
     }),
   );
-  set({ wins: s.wins.map((win) => (spots.has(win.id) ? { ...win, ...spots.get(win.id)!, max: false, snap: null } : win)) });
+  set({
+    wins: s.wins.map((win) =>
+      spots.has(win.id) ? { ...win, ...spots.get(win.id)!, max: false, snap: null } : win,
+    ),
+  });
 }
 
 export function setArea(area: Rect, mobile: boolean): void {
@@ -227,7 +275,10 @@ export function setArea(area: Rect, mobile: boolean): void {
 export function saveSession(): void {
   const { wins, desk, z, geometry, recent } = st();
   try {
-    localStorage.setItem(KEY, JSON.stringify({ wins: wins.map((w) => ({ ...w, full: false })), desk, z, geometry, recent }));
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({ wins: wins.map((w) => ({ ...w, full: false })), desk, z, geometry, recent }),
+    );
   } catch {
     /* Storage blocked: the session is simply not remembered. */
   }
@@ -236,7 +287,9 @@ export function restoreSession(known: (id: string) => boolean, reopen: boolean):
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? 'null');
     if (!s) return;
-    const wins: Win[] = (Array.isArray(s.wins) ? s.wins : []).filter((w: Win) => known(w.appId) && [w.x, w.y, w.w, w.h, w.z].every(Number.isFinite));
+    const wins: Win[] = (Array.isArray(s.wins) ? s.wins : []).filter(
+      (w: Win) => known(w.appId) && [w.x, w.y, w.w, w.h, w.z].every(Number.isFinite),
+    );
     set({
       wins: reopen ? wins : [],
       desk: clamp(Number(s.desk) || 0, 0, DESKS - 1),

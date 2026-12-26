@@ -1,14 +1,7 @@
 import type { ComponentType } from 'react';
 
 export type Category =
-  | 'Productivity'
-  | 'Utilities'
-  | 'Creativity'
-  | 'Games'
-  | 'Education'
-  | 'Lifestyle'
-  | 'Media'
-  | 'System';
+  'Productivity' | 'Utilities' | 'Creativity' | 'Games' | 'Education' | 'Lifestyle' | 'Media' | 'System';
 
 export type Permission = 'microphone' | 'camera' | 'screen' | 'notifications' | 'clipboard';
 

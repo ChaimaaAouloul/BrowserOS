@@ -1,5 +1,14 @@
 # Progress
 
+## 2026-12-26 11:24 CET — desktop shell and first 20 apps
+
+- Working: windows (drag, resize, snap, maximize, minimize), dock and taskbar, launcher, search, notifications, widgets, 16 themes, first-visit setup, mobile home screen.
+- Apps: Notes, Documents, Calendar, Tasks, Calculator, Clock, Files, Trash, Editor, Paint, Snake, 2048, Music, Settings, Themes, App Store, Backup, Achievements, Help, About.
+- Fixed after the first end-to-end run: accessible lists in Notes and Music, keyboard access to the document editor, implicit submit buttons.
+- Tests: 62 unit tests and 31 end-to-end tests pass locally (desktop and mobile Chromium).
+- Not verified yet: offline mode, the deployed site, browsers other than Chromium.
+- Next: GitHub Pages, then the remaining productivity apps.
+
 ## 2026-12-26 10:55 CET — foundations
 
 - Session started at 10:46 CET. Phase: architecture and desktop engine.

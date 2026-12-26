@@ -58,7 +58,11 @@ export function downloadBlob(blob: Blob, name: string): void {
 
 export const canvasBlob = (c: HTMLCanvasElement, type = 'image/png', quality?: number) =>
   new Promise<Blob>((ok, no) =>
-    c.toBlob((b) => (b ? ok(b) : no(new Error('This image is too large for the browser to export'))), type, quality),
+    c.toBlob(
+      (b) => (b ? ok(b) : no(new Error('This image is too large for the browser to export'))),
+      type,
+      quality,
+    ),
   );
 
 export async function loadImage(src: Blob | string): Promise<HTMLImageElement> {

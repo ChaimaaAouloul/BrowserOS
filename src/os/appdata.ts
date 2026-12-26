@@ -46,7 +46,8 @@ export async function flush(): Promise<void> {
   }
 }
 
-export const getAppData = <T>(key: string, initial: T): T => (cache.has(key) ? (cache.get(key) as T) : initial);
+export const getAppData = <T>(key: string, initial: T): T =>
+  cache.has(key) ? (cache.get(key) as T) : initial;
 
 export function setAppData<T>(key: string, value: T): void {
   cache.set(key, value);
