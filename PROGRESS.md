@@ -1,5 +1,13 @@
 # Progress
 
+## 2026-12-26 11:59 CET — creative apps
+
+- Added 9 creative apps: Photo Editor, Pixel Art, Flipbook, Poster Designer, Collage, Wallpaper Studio, Piano, Drum Machine, Music Studio. 47 apps in total.
+- New shared code: GIF writer, small synthesizers, WAV export, step sequencer clock.
+- GIF files are checked with an independent decoder in the unit tests, and opened by the browser in the end-to-end tests.
+- Fixed: side panels were cut off on the right in several apps.
+- Next: games.
+
 ## 2026-12-26 11:46 CET — utilities
 
 - Added 10 utilities: PDF (read, annotate, sign, merge, reorder), Image Converter, QR Codes, Archive, Passwords, Units, Text Tools, Colours, Screen Recorder, Voice Recorder. 38 apps in total.

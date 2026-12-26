@@ -64,7 +64,7 @@ export default function TextTools() {
           </Button>
         </div>
       </div>
-      <div className="grid flex-none content-start gap-4 overflow-y-auto border-line bg-sunken p-4 @max-2xl:max-h-[55%] @max-2xl:border-t @2xl:w-72 @2xl:border-l">
+      <div className="grid flex-none grid-cols-1 content-start gap-4 overflow-y-auto border-line bg-sunken p-4 @max-2xl:max-h-[55%] @max-2xl:border-t @2xl:w-72 @2xl:border-l">
         <Segmented label="Tools" value={group} onChange={setGroup} options={Object.keys(OPS)} />
         <div className="flex flex-wrap gap-1.5">
           {Object.entries(OPS[group]).map(([name, f]) => (

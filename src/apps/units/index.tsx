@@ -53,12 +53,12 @@ export default function Units() {
         ))}
       </nav>
       <div className="min-h-0 min-w-0 flex-1 overflow-y-auto p-5">
-        <div className="grid items-end gap-3 @xl:grid-cols-[1fr_auto_1fr]">
-          <div className="grid gap-3">
+        <div className="grid items-end gap-3 @xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+          <div className="grid min-w-0 gap-3 [&_select]:min-w-0">
             <input
               aria-label="Value"
               inputMode="decimal"
-              className="field h-14 text-2xl! font-semibold tabular-nums"
+              className="field h-14 min-w-0 text-2xl! font-semibold tabular-nums"
               value={text}
               onChange={(e) => setText(e.target.value)}
             />
@@ -70,7 +70,7 @@ export default function Units() {
             icon={<ArrowDownUp size={16} className="@xl:rotate-90" />}
             onClick={() => set(to, from)}
           />
-          <div className="grid gap-3">
+          <div className="grid min-w-0 gap-3 [&_select]:min-w-0">
             <button
               type="button"
               aria-live="polite"

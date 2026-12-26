@@ -1,7 +1,7 @@
 /**
  * Everything an app may use. Apps import from here and from "@/ui", nothing else in src/os.
  */
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flush } from './appdata';
 import * as fsApi from './fs';
 import { useFs, type FsNode } from './fs';
@@ -318,8 +318,11 @@ export function useCanvasSize(ref: React.RefObject<HTMLCanvasElement | null>): {
   dpr: number;
 } {
   const [size, set] = useState({ w: 0, h: 0, dpr: 1 });
+  const [box, setBox] = useState<HTMLElement | null>(null);
+  // Checked after every render: the canvas may only appear once there is something to show.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => setBox(ref.current?.parentElement ?? null));
   useEffect(() => {
-    const box = ref.current?.parentElement;
     if (!box) return;
     const o = new ResizeObserver(() => {
       const dpr = Math.min(2, devicePixelRatio || 1);
@@ -327,7 +330,7 @@ export function useCanvasSize(ref: React.RefObject<HTMLCanvasElement | null>): {
     });
     o.observe(box);
     return () => o.disconnect();
-  }, [ref]);
+  }, [box]);
   return size;
 }
 
