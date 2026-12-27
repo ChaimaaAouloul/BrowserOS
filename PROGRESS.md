@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-27 17:44 CET — Books
+
+- E-book Reader: search in the whole book with the words around each place, covers and authors on the shelf, and Arabic books turn their pages from right to left (keys, swipes and arrows too)
+- Translation check made stricter: it also catches short texts such as "3 places"; the few that were missing are translated
+
 ## 2026-12-27 17:37 CET — Music
 
 - Music reads the title, artist, album and cover inside MP3 (ID3 2.2 to 2.4), FLAC and M4A files; checked with files made by ffmpeg, in French and Arabic, and with files that are cut off

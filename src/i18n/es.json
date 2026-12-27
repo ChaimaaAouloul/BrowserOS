@@ -4055,5 +4055,19 @@
   "Take off this playlist": "Quitar de esta lista",
   "This list is empty. Add music to it with the button at the end of a title.": "Esta lista está vacía. Añade música con el botón al final de cada título.",
   "Title, artist or album": "Título, artista o álbum",
-  "Favourite: {0}": "Favorito: {0}"
+  "Favourite: {0}": "Favorito: {0}",
+  "Not found in this book.": "No se encuentra en este libro.",
+  "Search in this book": "Buscar en este libro",
+  "Search the whole book.": "Busca en todo el libro.",
+  "The first 200 places": "Los primeros 200 resultados",
+  "Words to find": "Palabras que buscar",
+  "1 place": "1 resultado",
+  "{0} places": "{0} resultados",
+  "Playlist": "Lista de reproducción",
+  "Wide": "Ancho",
+  "Tall": "Alto",
+  "Concert": "Concierto",
+  "Workshop": "Taller",
+  "Sale": "Rebajas",
+  "Birthday": "Cumpleaños"
 }

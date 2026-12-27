@@ -7,7 +7,7 @@ import { phaseAt } from '@/apps/breathing';
 import { daysTo } from '@/lib/countdown';
 import { pickIndex } from '@/apps/decision-wheel';
 import { srtToVtt } from '@/apps/video/subs';
-import { readEpub, readText, resolve } from '@/lib/epub';
+import { bookDir, readEpub, readText, resolve, searchBook } from '@/lib/epub';
 import { parseAmount, scale, stepMinutes } from '@/lib/recipes';
 import { addTo, firstList } from '@/lib/shopping';
 import { nextDue, readRepeat, tick } from '@/lib/tasks';
@@ -123,6 +123,20 @@ describe('books', () => {
   it('resolves paths inside the book', () => {
     expect(resolve('OEBPS/text/one.xhtml', '../i/a%20b.png#x')).toBe('OEBPS/i/a b.png');
     expect(resolve('a/b.html', '../../../etc/x')).toBe('etc/x');
+  });
+  it('finds words across chapters and formatting', () => {
+    const b = readEpub(book('<p>The <b>old</b> tide</p><p>and OLD tide, old tide</p>'));
+    expect(searchBook(b, 'old tide').map((h) => [h.ch, h.k, h.word, h.after])).toEqual([
+      [0, 0, 'old tide', ''],
+      [0, 1, 'OLD tide', ', old tide'],
+      [0, 2, 'old tide', ''],
+    ]);
+    expect(searchBook(b, 'End')[0].ch).toBe(1);
+    expect(searchBook(b, '  ')).toEqual([]);
+  });
+  it('knows which way the pages turn', () => {
+    expect(bookDir(readText('a.txt', 'الفصل الأول\n\nكان يا ما كان في قديم الزمان (once)'))).toBe('rtl');
+    expect(bookDir(readText('a.txt', 'He said سلام and left the room'))).toBe('ltr');
   });
   it('splits plain text at chapter lines', () => {
     const b = readText('x.txt', 'Intro <b>\n\nCHAPTER I\n\nOne\ntwo\n\nChapter 2. Road\n\nThree');

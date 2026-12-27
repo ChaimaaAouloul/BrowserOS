@@ -37,7 +37,10 @@ describe('translation', () => {
       const missing = [...allKeys()]
         .filter(
           ([k, file]) =>
-            file !== 'countries' && !(k in d) && /^(\{\d\})?\p{Lu}[^<>#:;/]*? \p{Ll}{2,}/u.test(k),
+            file !== 'countries' &&
+            !(k in d) &&
+            // A sentence, or a number with a word: "3 places".
+            (/^(\{\d\})?\p{Lu}[^<>#:;/]*? \p{Ll}{2,}/u.test(k) || /^(\{\d\}|\d+) \p{Ll}{4,}s?$/u.test(k)),
         )
         .map(([k, file]) => `${file}: ${k}`)
         .filter((k) => !/Lorem ipsum|sans-serif|Pixel art|Drum and bass/.test(k));

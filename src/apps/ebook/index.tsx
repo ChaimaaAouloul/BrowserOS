@@ -1,8 +1,9 @@
 import { dir } from '@/i18n';
-import { ALargeSmall, Bookmark, ChevronLeft, ChevronRight, List, Upload } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ALargeSmall, Bookmark, ChevronLeft, ChevronRight, List, Search, Upload } from 'lucide-react';
+import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { clamp, cx, fs, toast, toastError, useAppData, useFilesOf, useKeys, useWindow } from '@/os/sdk';
-import { readEpub, readText, type Book } from '@/lib/epub';
+import { bookDir, readEpub, readText, searchBook, type Book, type Hit } from '@/lib/epub';
+import { rangesOf } from '@/lib/find';
 import { renderMarkdown } from '@/lib/markdown';
 import { Button, Empty, Loading, Segmented, Slider } from '@/ui';
 import { SAMPLE } from './sample';
@@ -19,6 +20,28 @@ interface Place {
   /** Share of the chapter already read, so it survives another text size. */
   at: number;
   total: number;
+}
+interface Info {
+  title: string;
+  author: string;
+  /** A small picture, kept as text. */
+  cover?: string;
+}
+async function infoOf(id: string): Promise<Info> {
+  const book = readEpub(new Uint8Array(await (await fs.readBlob(id)).arrayBuffer()));
+  book.urls.forEach((u) => URL.revokeObjectURL(u));
+  let cover: string | undefined;
+  if (book.cover) {
+    const pic = await createImageBitmap(book.cover).catch(() => null);
+    if (pic) {
+      const c = document.createElement('canvas');
+      c.width = 240;
+      c.height = Math.min(400, Math.round((240 * pic.height) / pic.width));
+      c.getContext('2d')!.drawImage(pic, 0, 0, c.width, c.height);
+      cover = c.toDataURL('image/jpeg', 0.75);
+    }
+  }
+  return { title: book.title, author: book.author, cover };
 }
 const SPINES = ['#1f5a5e', '#8d3f33', '#5a5a86', '#7a6a2f', '#3f6a48', '#7c4a63'];
 async function open(id: string): Promise<Book> {
@@ -45,7 +68,14 @@ function Reader({ id, onClose }: { id: string; onClose: () => void }) {
   const [ch, setCh] = useState(places[id]?.ch ?? 0);
   const [page, setPage] = useState(0);
   const [pages, setPages] = useState(1);
-  const [panel, setPanel] = useState<'toc' | 'look' | null>(null);
+  const [panel, setPanel] = useState<'toc' | 'look' | 'find' | null>(null);
+  const [q, setQ] = useState('');
+  const asked = useDeferredValue(q);
+  const hits = useMemo(() => (book ? searchBook(book, asked) : []), [book, asked]);
+  /** The match to show, until a page is turned. */
+  const [seek, setSeek] = useState<(Hit & { q: string }) | null>(null);
+  const flowDir = useMemo(() => (book ? bookDir(book) : 'ltr'), [book]);
+  const rtl = flowDir === 'rtl';
   const [box, setBox] = useState({ w: 0, h: 0 });
   const frame = useRef<HTMLDivElement>(null);
   const flow = useRef<HTMLDivElement>(null);
@@ -91,10 +121,35 @@ function Reader({ id, onClose }: { id: string; onClose: () => void }) {
     setPages(n);
     setPage(Math.min(n - 1, Math.floor(want.current * n + 0.0001)));
   }, [book, ch, box, look, cols]);
+  useLayoutEffect(() => {
+    const el = flow.current;
+    if (!seek || seek.ch !== ch || !el || !box.w) return;
+    const all = rangesOf(el, seek.q);
+    const r = all[seek.k];
+    if (!r) return;
+    const [here, word] = [el.getBoundingClientRect(), r.getBoundingClientRect()];
+    // Windows may be drawn smaller while they open, so the size on screen is compared.
+    const step = ((box.w + gap) * here.width) / el.offsetWidth;
+    const p = clamp(
+      Math.floor((rtl ? here.right - word.right : word.left - here.left) / step + 0.01),
+      0,
+      pages - 1,
+    );
+    want.current = p / pages;
+    setPage(p);
+    if (typeof Highlight === 'undefined') return;
+    CSS.highlights.set('find', new Highlight(...all));
+    CSS.highlights.set('find-now', new Highlight(r));
+    return () => {
+      CSS.highlights.delete('find');
+      CSS.highlights.delete('find-now');
+    };
+  }, [seek, ch, pages, box, look, rtl]);
   // Pictures change the length of a chapter when they arrive.
   const relayout = () => setBox((b) => ({ ...b }));
   const go = (c: number, p: number, n = pages) => {
     want.current = p / n;
+    setSeek(null);
     setPlaces({ ...places, [id]: { ch: c, at: p / n, total: book!.chapters.length } });
     setPage(p);
     setCh(c);
@@ -110,8 +165,8 @@ function Reader({ id, onClose }: { id: string; onClose: () => void }) {
   };
   useKeys((e) => {
     if ((e.target as HTMLElement).tagName === 'INPUT') return;
-    if (e.key === 'ArrowRight' || e.key === 'PageDown') turn(1);
-    if (e.key === 'ArrowLeft' || e.key === 'PageUp') turn(-1);
+    if (e.key === (rtl ? 'ArrowLeft' : 'ArrowRight') || e.key === 'PageDown') turn(1);
+    if (e.key === (rtl ? 'ArrowRight' : 'ArrowLeft') || e.key === 'PageUp') turn(-1);
     if (e.key === 'Escape') setPanel(null);
   });
   const touch = useRef<number | null>(null);
@@ -128,6 +183,13 @@ function Reader({ id, onClose }: { id: string; onClose: () => void }) {
           Library
         </Button>
         <p className="min-w-0 flex-1 truncate text-center text-sm">{book.chapters[ch].title}</p>
+        <Button
+          tone="ghost"
+          icon={<Search size={17} />}
+          aria-label="Search in this book"
+          aria-expanded={panel === 'find'}
+          onClick={() => setPanel(panel === 'find' ? null : 'find')}
+        />
         <Button
           tone="ghost"
           icon={<List size={17} />}
@@ -160,12 +222,13 @@ function Reader({ id, onClose }: { id: string; onClose: () => void }) {
           onPointerUp={(e) => {
             const d = touch.current === null ? 0 : e.clientX - touch.current;
             touch.current = null;
-            if (Math.abs(d) > 45) turn(d < 0 ? 1 : -1);
+            if (Math.abs(d) > 45) turn(d < 0 === rtl ? -1 : 1);
           }}
         >
           <div
             ref={flow}
             className="book-text h-full"
+            dir={flowDir}
             tabIndex={0}
             role="document"
             aria-label={`${book.chapters[ch].title}, page ${page + 1} of ${pages}`}
@@ -174,7 +237,7 @@ function Reader({ id, onClose }: { id: string; onClose: () => void }) {
               columnGap: gap,
               fontSize: look.size,
               fontFamily: look.serif ? 'Georgia, "Iowan Old Style", "Noto Serif", serif' : 'inherit',
-              transform: `translateX(${-page * (box.w + gap)}px)`,
+              transform: `translateX(${(rtl ? 1 : -1) * page * (box.w + gap)}px)`,
             }}
             onLoadCapture={relayout}
             onClick={(e) => {
@@ -187,16 +250,16 @@ function Reader({ id, onClose }: { id: string; onClose: () => void }) {
           />
         </div>
         <button
-          aria-label="Previous page"
+          aria-label={rtl ? 'Next page' : 'Previous page'}
           className="absolute inset-y-0 left-0 grid w-6 place-items-center opacity-50 hover:opacity-100 @2xl:w-14"
-          onClick={() => turn(-1)}
+          onClick={() => turn(rtl ? 1 : -1)}
         >
           <ChevronLeft size={22} />
         </button>
         <button
-          aria-label="Next page"
+          aria-label={rtl ? 'Previous page' : 'Next page'}
           className="absolute inset-y-0 right-0 grid w-6 place-items-center opacity-50 hover:opacity-100 @2xl:w-14"
-          onClick={() => turn(1)}
+          onClick={() => turn(rtl ? -1 : 1)}
         >
           <ChevronRight size={22} />
         </button>
@@ -205,7 +268,51 @@ function Reader({ id, onClose }: { id: string; onClose: () => void }) {
             dir={dir}
             className="anim-pop absolute top-1 right-2 z-10 flex max-h-[90%] w-72 flex-col overflow-y-auto rounded-ui border border-line bg-surface p-3 text-fg shadow-pop"
           >
-            {panel === 'toc' ? (
+            {panel === 'find' ? (
+              <>
+                <input
+                  type="search"
+                  className="field flex-none"
+                  autoFocus
+                  aria-label="Words to find"
+                  placeholder="Words to find"
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                />
+                <p className="px-2 py-1.5 text-xs text-muted" role="status">
+                  {!asked.trim()
+                    ? 'Search the whole book.'
+                    : hits.length === 0
+                      ? 'Not found in this book.'
+                      : hits.length === 200
+                        ? 'The first 200 places'
+                        : hits.length === 1
+                          ? '1 place'
+                          : `${hits.length} places`}
+                </p>
+                {hits.map((h, i) => (
+                  <button
+                    key={i}
+                    dir="auto"
+                    className="rounded-ui px-2 py-1.5 text-start text-sm hover:bg-tint"
+                    onClick={() => {
+                      go(h.ch, 0, 1);
+                      setSeek({ ...h, q: asked });
+                      setPanel(null);
+                    }}
+                  >
+                    {(!i || hits[i - 1].ch !== h.ch) && (
+                      <span className="block text-xs font-semibold text-muted">
+                        {book.chapters[h.ch].title}
+                      </span>
+                    )}
+                    {h.before}
+                    <b>{h.word}</b>
+                    {h.after}
+                  </button>
+                ))}
+              </>
+            ) : panel === 'toc' ? (
               <>
                 {mine.length > 0 && (
                   <>
@@ -288,6 +395,26 @@ export default function Ebook() {
   const [places] = useAppData<Record<string, Place>>('ebook.places', {});
   const [id, setId] = useState<string | null>(win.params.fileId ?? null);
   const input = useRef<HTMLInputElement>(null);
+  const [infos, setInfos] = useAppData<Record<string, Info>>('ebook.info', {});
+  // Covers and titles of new books, one at a time.
+  const fresh = id ? undefined : files.find((f) => /\.epub$/i.test(f.name) && !infos[f.id]);
+  useEffect(() => {
+    if (!fresh) return;
+    let on = true;
+    void infoOf(fresh.id)
+      .catch(() => ({ title: fresh.name.replace(/\.\w+$/, ''), author: '' }))
+      .then((info) => {
+        if (on)
+          setInfos((all) => ({
+            ...Object.fromEntries(Object.entries(all).filter(([k]) => fs.getNode(k))),
+            [fresh.id]: info,
+          }));
+      });
+    return () => {
+      on = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one read per book
+  }, [fresh?.id]);
   useEffect(() => {
     if (win.params.fileId) setId(win.params.fileId);
   }, [win.params.fileId]);
@@ -327,17 +454,32 @@ export default function Ebook() {
                 onClick={() => setId(b.id)}
                 className="grid w-full gap-1.5 text-start transition-[translate] hover:-translate-y-0.5"
               >
-                <span
-                  className="flex aspect-3/4 flex-col justify-between rounded-[4px] border-s-8 border-black/25 p-3 text-white"
-                  style={{ background: SPINES[i % SPINES.length] }}
-                >
-                  <span className="line-clamp-5 leading-tight font-bold wrap-anywhere">
-                    {b.name.replace(/\.\w+$/, '')}
+                {infos[b.id]?.cover ? (
+                  <img
+                    src={infos[b.id].cover}
+                    alt=""
+                    className="aspect-3/4 w-full rounded-[4px] object-cover"
+                  />
+                ) : (
+                  <span
+                    className="flex aspect-3/4 flex-col justify-between rounded-[4px] border-s-8 border-black/25 p-3 text-white"
+                    style={{ background: SPINES[i % SPINES.length] }}
+                  >
+                    <span className="line-clamp-5 leading-tight font-bold wrap-anywhere">
+                      {infos[b.id]?.title ?? b.name.replace(/\.\w+$/, '')}
+                    </span>
+                    <span className="text-xs">
+                      {b.id === 'sample'
+                        ? SAMPLE.author
+                        : infos[b.id]?.author || b.name.split('.').pop()!.toUpperCase()}
+                    </span>
                   </span>
-                  <span className="text-xs">
-                    {b.id === 'sample' ? SAMPLE.author : b.name.split('.').pop()!.toUpperCase()}
+                )}
+                {infos[b.id]?.cover && (
+                  <span className="line-clamp-2 text-sm leading-tight font-semibold">
+                    {infos[b.id].title}
                   </span>
-                </span>
+                )}
                 <span className="text-sm text-muted">{share ? `${share}% read` : 'Not started'}</span>
               </button>
             </li>

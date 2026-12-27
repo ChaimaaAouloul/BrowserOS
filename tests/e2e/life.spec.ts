@@ -174,7 +174,43 @@ test('books: an EPUB opens, pages turn and the place is remembered', async ({ pa
   await w.getByRole('button', { name: 'Contents' }).click();
   await w.getByRole('button', { name: 'Two', exact: true }).click();
   await expect(w.getByText('The end of it.')).toBeInViewport();
+  await w.getByRole('button', { name: 'Search in this book' }).click();
+  await w.getByLabel('Words to find').fill('slowly and nobody');
+  await w
+    .getByRole('button', { name: /slowly and nobody/ })
+    .nth(100)
+    .click();
+  await expect(w.getByText(/^Page \d+ of/)).toBeVisible();
+  await expect(w.locator('.book-text p').nth(100)).toBeInViewport();
   expect(errors).toEqual([]);
+});
+
+test('books: an Arabic book turns its pages from right to left', async ({ page }) => {
+  await start(page, { widgets: [] });
+  await open(page, 'E-book Reader');
+  const w = win(page, 'ebook');
+  const text = Array.from({ length: 200 }, (_, i) => `الفقرة ${i} من قصة طويلة عن البحر والمدينة`).join(
+    '\n\n',
+  );
+  await w
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'bahr.txt', mimeType: 'text/plain', buffer: Buffer.from(text) });
+  await w.getByRole('button', { name: /bahr/ }).click();
+  await expect(w.locator('.book-text p').first()).toBeInViewport();
+  const [next, back] = [
+    w.getByRole('button', { name: 'Next page' }),
+    w.getByRole('button', { name: 'Previous page' }),
+  ];
+  expect((await next.boundingBox())!.x).toBeLessThan((await back.boundingBox())!.x);
+  await next.click();
+  await expect(w.getByText(/^Page 2 of/)).toBeVisible();
+  await expect(w.locator('.book-text p').first()).not.toBeInViewport();
+  await page.keyboard.press('ArrowLeft');
+  await expect(w.getByText(/^Page 3 of/)).toBeVisible();
+  await w.getByRole('button', { name: 'Search in this book' }).click();
+  await w.getByLabel('Words to find').fill('الفقرة 150');
+  await w.getByRole('button', { name: /الفقرة 150/ }).click();
+  await expect(w.locator('.book-text p').nth(150)).toBeInViewport();
 });
 
 test('widgets: habits tick in both places, countdown and sounds respond', async ({ page }) => {

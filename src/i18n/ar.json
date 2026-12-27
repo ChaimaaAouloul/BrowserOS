@@ -4339,5 +4339,13 @@
   "Take off this playlist": "إزالة من هذه القائمة",
   "This list is empty. Add music to it with the button at the end of a title.": "هذه القائمة فارغة. أضف إليها موسيقى بالزر الموجود في نهاية كل عنوان.",
   "Title, artist or album": "العنوان أو الفنان أو الألبوم",
-  "Favourite: {0}": "مفضل: {0}"
+  "Favourite: {0}": "مفضل: {0}",
+  "Not found in this book.": "غير موجود في هذا الكتاب.",
+  "Search in this book": "البحث في هذا الكتاب",
+  "Search the whole book.": "ابحث في الكتاب كله.",
+  "The first 200 places": "أول 200 موضع",
+  "Words to find": "الكلمات المطلوبة",
+  "1 place": "موضع واحد",
+  "{0} places": "عدد المواضع: {0}",
+  "Playlist": "قائمة التشغيل"
 }
