@@ -47,6 +47,17 @@ test('boards: add a card and drag it to the next column', async ({ page }) => {
     w.getByRole('region', { name: 'Doing' }).getByRole('button', { name: 'Ship it' }),
   ).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await card.click();
+  await w.getByLabel('Due').fill('2020-01-02');
+  await w.getByRole('button', { name: 'Add a step' }).click();
+  await page.keyboard.type('Pack');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Post');
+  await w.getByLabel('Step 1 is done').check();
+  await w.getByRole('button', { name: 'Save' }).click();
+  await expect(w.getByRole('button', { name: 'Ship it' })).toContainText('1/2');
+  await expect(w.getByRole('button', { name: 'Ship it' })).toContainText('Jan 2');
   expect(errors).toEqual([]);
 });
 

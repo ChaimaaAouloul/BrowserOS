@@ -1,15 +1,29 @@
 // i18n: list
 import { tr } from '@/i18n';
-import { ArrowLeft, ArrowRight, MoreHorizontal, Plus } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CalendarDays, ListChecks, MoreHorizontal, Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { askConfirm, askText, cx, deleteWithUndo, openMenu, uid, useAppData } from '@/os/sdk';
+import {
+  askConfirm,
+  askText,
+  cx,
+  dayKey,
+  deleteWithUndo,
+  fromDayKey,
+  openMenu,
+  uid,
+  useAppData,
+  useNow,
+} from '@/os/sdk';
 import { Button, Field, Sheet, Toolbar } from '@/ui';
+import { StepsField, type Step } from '@/ui/Steps';
 
 interface Card {
   id: string;
   title: string;
   note: string;
   color: string;
+  due?: string;
+  steps?: Step[];
 }
 interface Column {
   id: string;
@@ -52,6 +66,7 @@ export default function Kanban() {
   const start = useRef<{ id: string; x: number; y: number; w: number; ox: number; oy: number } | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const b = boards.find((x) => x.id === current) ?? boards[0];
+  const today = dayKey(useNow(60_000));
   const setCols = (f: (c: Column[]) => Column[]) =>
     setBoards((l) => l.map((x) => (x.id === b.id ? { ...x, columns: f(x.columns) } : x)));
   const patchCol = (id: string, p: Partial<Column>) =>
@@ -208,7 +223,7 @@ export default function Kanban() {
                     <button
                       type="button"
                       className="block w-full touch-pan-y rounded-ui border border-line bg-surface p-2.5 text-start text-sm shadow-sm hover:border-muted"
-                      style={k.color ? { borderLeft: `5px solid ${k.color}` } : undefined}
+                      style={k.color ? { borderInlineStart: `5px solid ${k.color}` } : undefined}
                       onClick={() => !start.current && setEdit({ col: c.id, card: k })}
                       onPointerDown={(e) => {
                         if (e.button) return;
@@ -258,6 +273,33 @@ export default function Kanban() {
                     >
                       <span className="block break-words">{k.title}</span>
                       {k.note && <span className="mt-1 line-clamp-2 block text-xs text-muted">{k.note}</span>}
+                      {(k.due || !!k.steps?.length) && (
+                        <span className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
+                          {k.due && (
+                            <span
+                              className={cx(
+                                'flex items-center gap-1',
+                                // Cards in the last column are finished.
+                                k.due < today && i < b.columns.length - 1 && 'font-semibold text-danger',
+                              )}
+                            >
+                              <CalendarDays size={13} />
+                              {k.due === today
+                                ? tr('Today')
+                                : fromDayKey(k.due).toLocaleDateString(undefined, {
+                                    day: 'numeric',
+                                    month: 'short',
+                                  })}
+                            </span>
+                          )}
+                          {!!k.steps?.length && (
+                            <span className="flex items-center gap-1 tabular-nums">
+                              <ListChecks size={13} />
+                              {`${k.steps.filter((x) => x.done).length}/${k.steps.length}`}
+                            </span>
+                          )}
+                        </span>
+                      )}
                     </button>
                   </li>
                 );
@@ -319,7 +361,7 @@ export default function Kanban() {
             left: drag.x - root.current.parentElement!.getBoundingClientRect().left,
             top: drag.y - root.current.parentElement!.getBoundingClientRect().top,
             width: drag.w,
-            borderLeft: dragged.color ? `5px solid ${dragged.color}` : undefined,
+            borderInlineStart: dragged.color ? `5px solid ${dragged.color}` : undefined,
           }}
         >
           {dragged.title}
@@ -349,10 +391,11 @@ export default function Kanban() {
                 tone="primary"
                 disabled={!edit.card.title.trim()}
                 onClick={() => {
+                  const next = { ...edit.card, steps: edit.card.steps?.filter((x) => x.text.trim()) };
                   setCols((l) =>
                     l.map((c) => ({
                       ...c,
-                      cards: c.cards.map((x) => (x.id === edit.card.id ? edit.card : x)),
+                      cards: c.cards.map((x) => (x.id === next.id ? next : x)),
                     })),
                   );
                   const from = b.columns.find((c) => c.cards.some((x) => x.id === edit.card.id))!;
@@ -372,6 +415,19 @@ export default function Kanban() {
               onChange={(e) => setEdit({ ...edit, card: { ...edit.card, title: e.target.value } })}
             />
           </Field>
+          <Field label="Due">
+            <input
+              type="date"
+              className="field"
+              value={edit.card.due ?? ''}
+              onChange={(e) => setEdit({ ...edit, card: { ...edit.card, due: e.target.value || undefined } })}
+            />
+          </Field>
+          <StepsField
+            ticks
+            steps={edit.card.steps}
+            onChange={(steps) => setEdit({ ...edit, card: { ...edit.card, steps } })}
+          />
           <Field label="Notes">
             <textarea
               className="field"

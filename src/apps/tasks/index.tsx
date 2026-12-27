@@ -1,6 +1,6 @@
 // i18n: list
 import { tr } from '@/i18n';
-import { ArrowLeft, CalendarDays, Flag, Inbox, ListPlus, Repeat2, Star, Trash2, X } from 'lucide-react';
+import { ArrowLeft, CalendarDays, Flag, Inbox, ListPlus, Repeat2, Star, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { Task } from '@/lib/data-types';
 import { readRepeat, tick, type Repeat } from '@/lib/tasks';
@@ -17,6 +17,7 @@ import {
   useAppData,
 } from '@/os/sdk';
 import { Button, Empty, Field, Sheet, Split } from '@/ui';
+import { StepsField } from '@/ui/Steps';
 
 const PRIO = ['None', 'Low', 'Medium', 'High'] as const;
 const REPEATS: { id: Repeat | ''; name: string }[] = [
@@ -383,44 +384,7 @@ export default function Tasks() {
               </select>
             </Field>
           </div>
-          <div className="grid gap-1 text-sm">
-            <span className="text-muted">Smaller steps</span>
-            {(edit.steps ?? []).map((s, i) => (
-              <div key={i} className="flex gap-1">
-                <input
-                  className="field min-w-0 flex-1"
-                  aria-label={`Step ${i + 1}`}
-                  autoFocus={!s.text}
-                  value={s.text}
-                  onChange={(e) =>
-                    setEdit({
-                      ...edit,
-                      steps: edit.steps!.map((x, k) => (k === i ? { ...x, text: e.target.value } : x)),
-                    })
-                  }
-                  onKeyDown={(e) => {
-                    if (e.key !== 'Enter' || !s.text.trim()) return;
-                    e.preventDefault();
-                    const steps = [...edit.steps!];
-                    steps.splice(i + 1, 0, { text: '', done: false });
-                    setEdit({ ...edit, steps });
-                  }}
-                />
-                <Button
-                  tone="ghost"
-                  aria-label={`Delete step ${i + 1}`}
-                  icon={<X size={15} />}
-                  onClick={() => setEdit({ ...edit, steps: edit.steps!.filter((_, k) => k !== i) })}
-                />
-              </div>
-            ))}
-            <Button
-              className="justify-self-start"
-              onClick={() => setEdit({ ...edit, steps: [...(edit.steps ?? []), { text: '', done: false }] })}
-            >
-              Add a step
-            </Button>
-          </div>
+          <StepsField steps={edit.steps} onChange={(steps) => setEdit({ ...edit, steps })} />
           <Field label="Notes">
             <textarea
               className="field"

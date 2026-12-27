@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-27 17:30 CET — Boards and shopping
+
+- Boards: a card can have a due date (red when late) and steps to tick; the colour edge follows the direction of the language
+- Fixed: two recipes that need the same thing put it on the shopping list once; amounts add up now
+- The full run of every button in every app is going on in the background
+
 ## 2026-12-27 17:13 CET — End of the session
 
 - Full Playwright run with the new alarms: 164 of 164. CI green, live site opens without errors

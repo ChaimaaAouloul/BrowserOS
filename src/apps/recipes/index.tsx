@@ -2,7 +2,7 @@ import { tr } from '@/i18n';
 import { ArrowLeft, Clock, Heart, Minus, Plus, Search, ShoppingBasket, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { askConfirm, clamp, cx, launch, toast, uid, useAppData, useWindow } from '@/os/sdk';
-import { addTo, firstList, type List } from '@/lib/shopping';
+import { addAmounts, firstList, type List } from '@/lib/shopping';
 import { scale, starters, stepMinutes, type Recipe } from '@/lib/recipes';
 import { Button, Empty, Field, Sheet } from '@/ui';
 import { StepTimer } from './StepTimer';
@@ -257,7 +257,7 @@ export default function Recipes() {
               icon={<ShoppingBasket size={16} />}
               onClick={() => {
                 setLists(
-                  addTo(
+                  addAmounts(
                     lists,
                     lists[0]?.id ?? 'main',
                     r.ingredients.map((i) => scale(i, n / r.serves)),

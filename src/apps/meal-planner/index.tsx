@@ -3,7 +3,7 @@ import { tr } from '@/i18n';
 import { ChevronLeft, ChevronRight, ShoppingBasket, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { addDays, dayKey, launch, openMenu, toast, useAppData } from '@/os/sdk';
-import { addTo, firstList, type List } from '@/lib/shopping';
+import { addAmounts, firstList, type List } from '@/lib/shopping';
 import { starters, type Recipe } from '@/lib/recipes';
 import { Button, Toolbar } from '@/ui';
 
@@ -56,7 +56,7 @@ export default function MealPlanner() {
           disabled={!cook.length}
           onClick={() => {
             setLists(
-              addTo(
+              addAmounts(
                 lists,
                 lists[0]?.id ?? 'main',
                 cook.flatMap((r) => r.ingredients),

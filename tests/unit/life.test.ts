@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { strToU8, zipSync } from 'fflate';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { remember, suggest } from '@/lib/shopping';
+import { addAmounts, remember, suggest } from '@/lib/shopping';
 import { changeFrom, inMonth, inYear, stopFrom, toCents, type Entry } from '@/lib/budget';
 import { phaseAt } from '@/apps/breathing';
 import { daysTo } from '@/lib/countdown';
@@ -192,4 +192,11 @@ it('remembers what is bought often', () => {
   const u = remember(remember({}, buy('Milk', 'Eggs')), buy('eggs', 'Bread'));
   expect(u).toEqual({ Eggs: 2, Milk: 1, Bread: 1 });
   expect(suggest(u, buy('milk'))).toEqual(['Eggs', 'Bread']);
+});
+it('adds up what several recipes need', () => {
+  let l = addAmounts(firstList(), 'main', ['1 onion', '400 g flour', 'Salt', '1 onion', '½ lemon', 'salt']);
+  l = addAmounts(l, 'main', ['100 g flour', '1 lemon']);
+  expect(l[0].items.map((i) => i.text)).toEqual(['2 onion', '500 g flour', '1½ lemon', 'Salt']);
+  l[0].items[0].done = true;
+  expect(addAmounts(l, 'main', ['3 onion'])[0].items.at(-1)!.text).toBe('3 onion');
 });
