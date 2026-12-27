@@ -1,5 +1,13 @@
 # Progress
 
+## 2026-12-27 10:21 CET — French, tested with random clicks
+
+- Found by clicking at random in French: adding a card in Boards crashed, because the name of a form field was translated too. Fixed, with a unit test and a browser test
+- Best scores are saved under their English name and translated when shown, so they survive a change of language; Achievements now shows readable names for all of them
+- French keyboards: Z and Q steer in the games, the typing lessons and the drawn keyboard are AZERTY
+- Symbols of the elements are no longer translated (In was "Dans")
+- Checked every app in French at 390 and 1366 px: no cut or overflowing text
+
 ## 2026-12-27 10:02 CET — BrowserOS speaks French
 
 - French interface: about 3,600 texts, for the desktop and all 91 apps. BrowserOS follows the language of the browser; Settings > Appearance > Language changes it

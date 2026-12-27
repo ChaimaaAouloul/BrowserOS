@@ -1,6 +1,6 @@
 // i18n: values
 import { Lock, Trophy } from 'lucide-react';
-import { ACHIEVEMENTS } from '@/os/achievements';
+import { ACHIEVEMENTS, scoreName } from '@/os/achievements';
 import { askConfirm, cx, useAppData } from '@/os/sdk';
 import { Button } from '@/ui';
 
@@ -42,7 +42,11 @@ export default function Achievements() {
       <h2 className="mt-5 mb-1 font-semibold">Best scores</h2>
       <ul className="divide-y divide-line text-sm">
         {Object.entries(scores)
-          .sort()
+          .flatMap(([k, v]) => {
+            const name = scoreName(k);
+            return name ? [[name, v] as const] : [];
+          })
+          .sort(([a], [b]) => a.localeCompare(b))
           .map(([k, v]) => (
             <li key={k} className="flex justify-between py-1.5">
               <span>{k}</span>

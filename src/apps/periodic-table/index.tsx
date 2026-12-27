@@ -146,7 +146,7 @@ export default function PeriodicTable() {
                 }}
               >
                 <span className="text-[0.625rem] tabular-nums">{e.n}</span>
-                <span className="text-base font-bold @5xl:text-lg">{e.s}</span>
+                <span className="text-base font-bold @5xl:text-lg">{String(e.s)}</span>
                 <span className="sr-only truncate text-[0.625rem] leading-tight @6xl:not-sr-only @6xl:truncate!">
                   {e.name}
                 </span>
@@ -206,7 +206,7 @@ export default function PeriodicTable() {
                 className="grid size-20 shrink-0 place-items-center rounded-ui text-4xl font-bold text-[#1c2f36]"
                 style={{ background: FAMILY[sel.group] }}
               >
-                {sel.s}
+                {String(sel.s)}
               </div>
               <p className="text-pretty">{USES[sel.n - 1]}</p>
             </div>

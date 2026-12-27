@@ -4,7 +4,7 @@ export const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.mi
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
 export function formatBytes(n: number): string {
-  if (n < 1000) return `${n} ${tr('B')}`;
+  if (n < 1000) return `${n}${tr(' B')}`;
   const u = ['KB', 'MB', 'GB', 'TB'].map(tr);
   let i = -1;
   do {

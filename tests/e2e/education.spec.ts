@@ -88,6 +88,7 @@ test('life in weeks, scale and physics start up and react', async ({ page }) => 
   await open(page, 'Physics Sandbox');
   const p = win(page, 'physics');
   await p.getByLabel('Scene', { exact: true }).selectOption('Empty');
+  await expect(p.getByRole('application', { name: / 0 particles\./ })).toBeVisible();
   await p.getByRole('application').press('Enter');
   await expect(p.getByRole('application', { name: / 1 particle\./ })).toBeVisible();
   expect(errors).toEqual([]);

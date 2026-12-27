@@ -18,6 +18,12 @@ describe('translation', () => {
     expect(code).toContain('"Hello {0}, {1}"');
     expect(transform(`const user = note.text;`, '/src/a.ts')!.code).toBeNull();
   });
+  it('leaves form fields and the names of saved records alone', () => {
+    expect(transform(`const f = <input name="title" />;`, '/src/a.tsx')!.code).toBeNull();
+    expect(
+      transform("submitScore(`Snake (${level})`, 3); useBest('Paper Bird');", '/src/a.ts')!.code,
+    ).toBeNull();
+  });
   it('gives a word with two meanings its own translation', () => {
     const code = transform(`const b = { label: 'Draw' };`, '/src/apps/pdf/index.tsx')!.code!;
     expect(code).toContain('Draw\\u0004pdf');

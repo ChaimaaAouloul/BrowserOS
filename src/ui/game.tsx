@@ -81,6 +81,11 @@ export const KEY_DIR: Record<string, Dir> = {
   ArrowDown: 'down',
   ArrowLeft: 'left',
   ArrowRight: 'right',
+  // French keyboards have Z and Q where others have W and A.
+  z: 'up',
+  q: 'left',
+  Z: 'up',
+  Q: 'left',
   w: 'up',
   s: 'down',
   a: 'left',

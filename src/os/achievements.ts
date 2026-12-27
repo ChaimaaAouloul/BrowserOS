@@ -1,4 +1,5 @@
 // i18n: all
+import { tr } from '@/i18n';
 import { getAppData, setAppData } from './appdata';
 import { notify } from './ui-state';
 
@@ -51,4 +52,25 @@ export function submitScore(game: string, score: number, low = false): boolean {
   if (best !== undefined && (low ? score >= best : score <= best)) return false;
   setAppData('scores', { ...all, [game]: score });
   return true;
+}
+
+const GAMES: Record<string, string> = {
+  quiz: 'Quiz',
+  math: 'Math Lab',
+  anatomy: 'Human Body',
+  elements: 'Periodic Table',
+  timeline: 'History Timeline',
+};
+/** Name of a saved score, or nothing for quizzes people wrote: those are shown in Quiz itself. */
+export function scoreName(key: string): string | undefined {
+  const [, app, rest] = /^([a-z]+)(?:-(.+))?$/.exec(key) ?? [];
+  if (app in GAMES) {
+    if (!rest) return tr(GAMES[app]);
+    return app === 'quiz' && !/^[A-Z][a-z]+$/.test(rest) ? undefined : `${tr(GAMES[app])} (${tr(rest)})`;
+  }
+  const n = /\d+/.exec(key)?.[0];
+  if (n && tr(key.replace(n, '{0}')) !== key.replace(n, '{0}'))
+    return tr(key.replace(n, '{0}')).replace('{0}', n);
+  const m = /^(.+) \((.+)\)$/.exec(key);
+  return m ? `${tr(m[1])} (${tr(m[2])})` : tr(key);
 }

@@ -38,3 +38,15 @@ test('what people write is never translated', async ({ page }) => {
   await add.press('Enter');
   await expect(t.getByText('Open Settings')).toBeVisible();
 });
+
+test('a new card in Boards', async ({ page }) => {
+  const errors = watch(page);
+  await start(page);
+  await page.goto('/?app=kanban');
+  const k = win(page, 'kanban');
+  await k.getByRole('button', { name: 'Ajouter une carte' }).first().click();
+  await page.keyboard.type('Acheter des fleurs');
+  await page.keyboard.press('Enter');
+  await expect(k.getByText('Acheter des fleurs')).toBeVisible();
+  expect(errors).toEqual([]);
+});

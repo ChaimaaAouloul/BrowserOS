@@ -21,6 +21,8 @@ export const CONTEXT = {
   poster: ['Turn'],
   'solar-system': ['Radius'],
   solitaire: ['{0} of {1}'],
+  quiz: ['History'],
+  units: ['From', 'To'],
   slideshow: ['Cut', 'Fade'],
   tasks: ['Home', 'Medium', 'High'],
   timeline: ['Right'],

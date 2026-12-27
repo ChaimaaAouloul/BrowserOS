@@ -7,7 +7,7 @@
  * - Whole sentences, wherever they are
  * - A file starting with "// i18n: all" holds texts only: every phrase in it is looked up.
  * - A file starting with "// i18n: values" shows its own words through variables, never what people wrote:
- *   those are looked up when they are shown.
+ *   those are looked up when they are shown. String(x) is left alone.
  * - A file starting with "// i18n: lines" holds long texts: each of their lines is looked up with tr().
  * - For the rest, call tr() on the word where it is shown, and add "// i18n: list" to have the words listed.
  */
@@ -125,7 +125,7 @@ export function transform(code, id) {
     ts.isIdentifier(n) ||
     ts.isPropertyAccessExpression(n) ||
     ts.isElementAccessExpression(n) ||
-    (ts.isCallExpression(n) && !/\.map\(|toLocale|\brender/.test(n.getText(sf)));
+    (ts.isCallExpression(n) && !/^String\(|\.map\(|toLocale|\brender/.test(n.getText(sf)));
   const unwrap = (n) => (ts.isParenthesizedExpression(n) || ts.isAsExpression(n) ? unwrap(n.expression) : n);
 
   const children = (el) => {
@@ -197,7 +197,9 @@ export function transform(code, id) {
       const v = n.initializer;
       if (!v || /^(className|style|d|viewBox|transform|key|id|type|role|accept)$/.test(n.name.getText(sf)))
         return;
-      if (ATTRS.has(n.name.getText(sf)))
+      // <input name="title"> is a field for the code; <Card name="Title"> is a text.
+      const field = n.name.getText(sf) === 'name' && /^[a-z]/.test(n.parent.parent.tagName.getText(sf));
+      if (ATTRS.has(n.name.getText(sf)) && !field)
         return show(ts.isJsxExpression(v) && v.expression ? v.expression : v);
       return visit(v);
     }
@@ -230,6 +232,8 @@ export function transform(code, id) {
         visit(f);
         return n.arguments?.slice(1).forEach(visit);
       }
+      // Records are saved under the English name, so they survive a change of language.
+      if (name === 'submitScore' || name === 'useBest') return;
       const err = /Error$/.test(name) || f.kind === ts.SyntaxKind.SuperKeyword;
       if ((CALLS.has(name) || err) && n.arguments?.length) {
         visit(f);

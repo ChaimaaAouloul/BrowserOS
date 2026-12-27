@@ -1,4 +1,5 @@
 // i18n: values
+import { lang, tr } from '@/i18n';
 import { RotateCcw } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { submitScore } from '@/os/achievements';
@@ -12,15 +13,30 @@ const TIMES = [30, 60, 120];
 const build = (lesson: string) => {
   const l = LESSONS[lesson];
   if (!l) return shuffle(TEXTS).join(' ');
-  if (l.words) return shuffle(WORDS).slice(0, 80).join(' ');
+  if (l.words) return shuffle(PRACTICE).slice(0, 80).join(' ');
+  const keys = tr(l.keys);
   return Array.from({ length: 60 }, () =>
     Array.from(
       { length: 3 + Math.floor(Math.random() * 3) },
-      () => l.keys[Math.floor(Math.random() * l.keys.length)],
+      () => keys[Math.floor(Math.random() * keys.length)],
     ).join(''),
   ).join(' ');
 };
-const ROWS = ['1234567890', 'qwertyuiop', 'asdfghjkl;', 'zxcvbnm,.'];
+const ROWS =
+  lang === 'fr'
+    ? ['1234567890', 'azertyuiop', 'qsdfghjklm', 'wxcvbn,;:']
+    : ['1234567890', 'qwertyuiop', 'asdfghjkl;', 'zxcvbnm,.'];
+/** Other languages practise with the words of their own texts. */
+const PRACTICE =
+  lang === 'en'
+    ? WORDS
+    : [
+        ...new Set(
+          TEXTS.join(' ')
+            .toLowerCase()
+            .match(/\p{L}{3,}/gu),
+        ),
+      ];
 const FINGER = ['#e29a8d', '#e9be7a', '#a9c98b', '#8fc0cf'];
 const finger = (c: number) => FINGER[c < 4 ? c : c > 5 ? Math.max(0, 9 - c) : 3];
 export default function Typing() {

@@ -2,6 +2,7 @@
 import { tr } from '@/i18n';
 import { Pause, Play, Plus, SkipForward, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { scoreName } from '@/os/achievements';
 import { launch } from '@/os/registry';
 import { useAppData, useFilesOf, useFileUrl, useNow } from '@/os/sdk';
 import { setSettings, useSettings, type WidgetPlacement } from '@/os/settings';
@@ -232,14 +233,17 @@ function QuoteWidget() {
 function ScoresWidget() {
   const [scores] = useAppData<Record<string, number>>('scores', {});
   const list = Object.entries(scores)
-    .filter(([k]) => !k.startsWith('_'))
+    .flatMap(([k, v]) => {
+      const name = scoreName(k);
+      return name ? [[name, v] as const] : [];
+    })
     .slice(-6);
   return (
     <div className="w-56 p-3 text-sm">
       <p className="px-1 pb-1 font-semibold">Best scores</p>
       {list.map(([k, v]) => (
         <p key={k} className="flex justify-between gap-2 px-1 py-0.5">
-          <span className="truncate">{tr(k)}</span>
+          <span className="truncate">{k}</span>
           <span className="font-semibold tabular-nums">{v}</span>
         </p>
       ))}

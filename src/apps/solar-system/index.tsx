@@ -267,8 +267,8 @@ export default function SolarSystem() {
                 ['Year', p.year],
                 ['Known moons', p.moons],
                 ['Temperature', p.temp],
-                ['Gravity', `${p.gravity} m/s²`],
-                ['From the Sun', `${dist.toFixed(2)} AU`],
+                ['Gravity', `${p.gravity.toLocaleString(undefined)} m/s²`],
+                ['From the Sun', `${dist.toLocaleString(undefined, { maximumFractionDigits: 2 })} AU`],
                 ...(p.id === 'earth'
                   ? []
                   : [['From Earth', `${Math.round(away * 149.6).toLocaleString('en')} million km`]]),

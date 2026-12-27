@@ -1,8 +1,9 @@
 // Clicks and types at random in every app and reports crashes, console errors and broken numbers.
-// Run: npm run build && npx vite preview --port 4173, then: node scripts/monkey.mjs [seed] [phone]
+// Run: npm run build && npx vite preview --port 4173, then: node scripts/monkey.mjs [seed] [phone] [fr]
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
-const [seed = 1, mob] = process.argv.slice(2);
+const [seed = 1, mob] = process.argv.slice(2).filter((x) => x !== 'fr');
+const locale = process.argv.includes('fr') ? 'fr-FR' : 'en-US';
 let r = +seed * 7919;
 const rnd = () => (r = (r * 1103515245 + 12345) % 2147483648) / 2147483648;
 const ids = [...fs.readFileSync('src/apps/index.ts', 'utf8').matchAll(/app\(\s*'([\w-]+)'/g)].map(
@@ -16,6 +17,7 @@ await Promise.all(
     while (i < ids.length) {
       const id = ids[i++];
       const c = await b.newContext({
+        locale,
         viewport: mob ? { width: 390, height: 800 } : { width: 1280, height: 800 },
         hasTouch: !!mob,
       });
@@ -98,7 +100,7 @@ await Promise.all(
                 ['Control+z', 'Escape', 'ArrowLeft', 'Space', 'Delete'][Math.floor(rnd() * 5)],
               );
           } catch {}
-          if (await p.getByText('ran into a problem').count()) {
+          if (await p.getByText(/ran into a problem|a rencontré un problème/).count()) {
             err.add(
               'CRASH ' +
                 (await p
@@ -119,7 +121,8 @@ await Promise.all(
         await p.goto('http://localhost:4173/');
         await p.locator('html[data-ready=true]').waitFor({ timeout: 10000 });
         await p.waitForTimeout(500);
-        if (await p.getByText('ran into a problem').count()) err.add('CRASH AFTER RELOAD');
+        if (await p.getByText(/ran into a problem|a rencontré un problème/).count())
+          err.add('CRASH AFTER RELOAD');
       } catch (x) {
         err.add('RUN ' + x.message.slice(0, 200));
       }

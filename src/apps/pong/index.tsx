@@ -39,7 +39,7 @@ export default function Pong() {
     (e) => {
       const k = e.key.toLowerCase();
       if (k === ' ' || k === 'enter') !e.repeat && (phase === 'over' ? reset() : toggle());
-      else if (['arrowup', 'arrowdown', 'w', 's'].includes(k)) keys.current.add(k);
+      else if (['arrowup', 'arrowdown', 'w', 'z', 's'].includes(k)) keys.current.add(k);
       else return;
       e.preventDefault();
     },
@@ -59,7 +59,11 @@ export default function Pong() {
     const p = pad.current;
     const k = keys.current;
     const slide = (i: number, up: boolean, down: boolean) => (p[i] += (+down - +up) * 95 * dt);
-    slide(0, k.has('w') || (solo && k.has('arrowup')), k.has('s') || (solo && k.has('arrowdown')));
+    slide(
+      0,
+      k.has('w') || k.has('z') || (solo && k.has('arrowup')),
+      k.has('s') || (solo && k.has('arrowdown')),
+    );
     if (!solo) slide(1, k.has('arrowup'), k.has('arrowdown'));
     else {
       // Waits near the middle, then follows the ball with a small error.
