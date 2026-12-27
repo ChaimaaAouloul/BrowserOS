@@ -4471,5 +4471,16 @@
   "Read aloud": "قراءة بصوت عالٍ",
   "No voice for this language": "لا يوجد صوت لهذه اللغة",
   "BrowserOS only uses voices installed on this device. You can add some in its settings.": "يستخدم BrowserOS الأصوات المثبتة على هذا الجهاز فقط. يمكنك إضافة أصوات من إعداداته.",
-  "Reading speed": "سرعة القراءة"
+  "Reading speed": "سرعة القراءة",
+  "Do not say it aloud": "لا تنطقها بصوت عالٍ",
+  "Language of the back": "لغة الوجه الخلفي",
+  "Language of the front": "لغة الوجه الأمامي",
+  "Languages and direction": "اللغات والاتجاه",
+  "Listen to “{0}”": "الاستماع إلى «{0}»",
+  "Listen (S)": "استماع (S)",
+  "No card contains “{0}”.": "لا توجد بطاقة تحتوي على «{0}».",
+  "Save the cards to a file": "حفظ البطاقات في ملف",
+  "Search the cards": "البحث في البطاقات",
+  "Show the back first": "إظهار الوجه الخلفي أولًا",
+  "This device has no voice to say the cards aloud. You can add some in its settings.": "لا يوجد في هذا الجهاز صوت لنطق البطاقات. يمكنك إضافة أصوات من إعداداته."
 }

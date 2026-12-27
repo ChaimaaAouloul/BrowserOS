@@ -37,3 +37,33 @@ export async function open(page: Page, name: string) {
   await hit.click();
 }
 export const win = (page: Page, app: string) => page.locator(`.win[data-app="${app}"]`).last();
+/** Test browsers have no voices: this one says every sentence at once and remembers it. */
+export async function withVoice(page: Page) {
+  await page.addInitScript(() => {
+    const said: string[] = [];
+    const voices = [
+      { voiceURI: 'far', name: 'Far', lang: 'en-GB', localService: false, default: true },
+      { voiceURI: 'near', name: 'Near', lang: 'en-US', localService: true, default: false },
+    ];
+    class Utterance {
+      voice: { voiceURI: string } | null = null;
+      onend: (() => void) | null = null;
+      constructor(public text: string) {}
+    }
+    let timer = 0;
+    const synth = {
+      getVoices: () => voices,
+      addEventListener() {},
+      removeEventListener() {},
+      cancel: () => clearTimeout(timer),
+      speak(u: Utterance) {
+        said.push(`${u.voice?.voiceURI}: ${u.text}`);
+        timer = window.setTimeout(() => u.onend?.(), 25);
+      },
+    };
+    Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true });
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: Utterance, configurable: true });
+    Object.assign(window, { said });
+  });
+  return () => page.evaluate(() => (window as unknown as { said: string[] }).said);
+}

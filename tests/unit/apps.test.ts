@@ -11,7 +11,7 @@ import {
   toCsv,
 } from '@/lib/sheet';
 import { streaks } from '@/apps/habits/logic';
-import { parseCards, review } from '@/apps/flashcards/logic';
+import { listText, parseCards, review } from '@/apps/flashcards/logic';
 import { layout, type Topic } from '@/apps/mindmap/logic';
 import { bounds, hits, resizeTo, type El } from '@/apps/whiteboard/logic';
 
@@ -163,6 +163,8 @@ describe('flashcards', () => {
       ['cat', 'chat'],
       ['ice cream', 'glace'],
     ]);
+    const cards = [{ id: '1', front: 'a - b\nc', back: 'd; e', due: '', gap: 0, ease: 2.5 }];
+    expect(parseCards(listText(cards))).toEqual([['a - b c', 'd; e']]);
   });
 });
 describe('mind map', () => {

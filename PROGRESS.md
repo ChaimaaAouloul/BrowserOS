@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-27 18:53 CET — Flashcards
+
+- Flashcards: a language for each side to hear it (button or S), study from back to front, search in long decks, save the list to a file that can be pasted back
+- CI of 4df0035 is green again (Safari included)
+
 ## 2026-12-27 18:44 CET — Read aloud
 
 - E-book Reader: reads aloud, marks the paragraph it reads and turns the pages; speed and voice to choose

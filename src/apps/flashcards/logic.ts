@@ -25,7 +25,10 @@ export function review(c: Card, g: Grade, today = new Date()): Card {
 export function parseCards(text: string): [string, string][] {
   return text
     .split(/\r?\n/)
-    .map((l) => /^(.+?)(?:\t|;| [-–=] )(.+)$/.exec(l.trim()))
+    .map((l) => /^(.+?)\t(.+)$/.exec(l.trim()) ?? /^(.+?)(?:;| [-–=] )(.+)$/.exec(l.trim()))
     .filter((m) => !!m)
     .map((m) => [m[1].trim(), m[2].trim()]);
 }
+/** The same list again, one card per line, ready for "Paste a list" or for a spreadsheet. */
+export const listText = (cards: Card[]) =>
+  cards.map((c) => [c.front, c.back].map((t) => t.replace(/\s+/g, ' ').trim()).join('\t')).join('\n') + '\n';

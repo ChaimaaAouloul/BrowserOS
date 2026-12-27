@@ -1,26 +1,32 @@
 // i18n: list
 import { tr } from '@/i18n';
-import { ArrowLeft, Pencil, Plus, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { ArrowLeft, Download, Languages, Pencil, Plus, Search, Trash2, Volume2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import {
   askConfirm,
   askText,
   dayKey,
   deleteWithUndo,
   play,
+  saveAs,
   shuffle,
   toast,
   uid,
   useAppData,
   useKeys,
 } from '@/os/sdk';
-import { Button, Empty, Field, Sheet } from '@/ui';
-import { parseCards, review, type Card, type Grade } from './logic';
+import { speak, useSpeechPrefs, useVoices, voiceFor } from '@/lib/speech';
+import { Button, Empty, Field, Sheet, Switch } from '@/ui';
+import { listText, parseCards, review, type Card, type Grade } from './logic';
 
 interface Deck {
   id: string;
   name: string;
   cards: Card[];
+  /** Languages of the front and of the back, to say them aloud. */
+  say?: [string, string];
+  /** Asks the back and expects the front. */
+  turned?: boolean;
 }
 const fresh = (front: string, back: string): Card => ({
   id: uid(),
@@ -38,6 +44,10 @@ const GRADES: [Grade, string, string][] = [
   ['good', 'Good', '3'],
   ['easy', 'Easy', '4'],
 ];
+const langName = (l: string) => {
+  const n = new Intl.DisplayNames(undefined, { type: 'language' }).of(l) ?? l;
+  return n[0].toLocaleUpperCase() + n.slice(1);
+};
 export default function Flashcards() {
   const [decks, setDecks] = useAppData<Deck[]>('flashcards.decks', [
     { id: 'capitals', name: 'World capitals', cards: parseCards(CAPITALS).map(([a, b]) => fresh(a, b)) },
@@ -48,10 +58,27 @@ export default function Flashcards() {
   const [shown, setShown] = useState(false);
   const [edit, setEdit] = useState<Card | null>(null);
   const [bulk, setBulk] = useState<string | null>(null);
+  const [setup, setSetup] = useState(false);
+  const [find, setFind] = useState('');
+  const voices = useVoices();
+  const [speech] = useSpeechPrefs();
+  const hush = useRef(() => {});
+  useEffect(() => () => hush.current(), []);
   const today = dayKey();
   const deck = decks.find((d) => d.id === openId);
   const setCards = (f: (c: Card[]) => Card[]) =>
     setDecks((l) => l.map((d) => (d.id === openId ? { ...d, cards: f(d.cards) } : d)));
+  const change = (p: Partial<Deck>) => setDecks((l) => l.map((d) => (d.id === openId ? { ...d, ...p } : d)));
+  const voiceOf = (side: 0 | 1) => {
+    const l = deck?.say?.[side];
+    return voices.length && l ? voiceFor(l, speech) : null;
+  };
+  const say = (text: string, side: 0 | 1) => {
+    const v = voiceOf(side);
+    if (!v) return;
+    hush.current();
+    hush.current = speak(text, v, speech.rate);
+  };
   const dueOf = (d: Deck) => d.cards.filter((c) => c.due <= today);
   const study = (d: Deck, all: boolean) => {
     const q = shuffle(all ? d.cards : dueOf(d)).map((c) => c.id);
@@ -74,7 +101,24 @@ export default function Flashcards() {
     const g = GRADES.find((x) => x[2] === e.key);
     if (!shown && (e.key === ' ' || e.key === 'Enter')) (e.preventDefault(), setShown(true));
     else if (shown && g) grade(g[0]);
+    else if (e.key.toLowerCase() === 's' && !e.ctrlKey && !e.metaKey) {
+      const side = shown === !deck?.turned ? 1 : 0;
+      say(side ? cur.back : cur.front, side);
+    }
   });
+  const mouth = (text: string, side: 0 | 1) =>
+    voiceOf(side) && (
+      <Button
+        tone="ghost"
+        className="mx-auto mt-2"
+        aria-label={`Listen to “${text}”`}
+        title="Listen (S)"
+        icon={<Volume2 size={18} />}
+        onClick={() => say(text, side)}
+      />
+    );
+  const sides: [0 | 1, 0 | 1] = deck?.turned ? [1, 0] : [0, 1];
+  const face = (c: Card, side: 0 | 1) => (side ? c.back : c.front);
 
   if (deck && queue)
     return (
@@ -101,11 +145,15 @@ export default function Flashcards() {
               aria-live="polite"
               className="my-4 grid min-h-0 flex-1 content-center-safe justify-center gap-5 overflow-y-auto rounded-[calc(var(--radius)*2)] border border-line bg-sunken p-6 text-center"
             >
-              <p className="text-3xl font-bold text-balance break-words">{cur.front}</p>
+              <div>
+                <p className="text-3xl font-bold text-balance break-words">{face(cur, sides[0])}</p>
+                {mouth(face(cur, sides[0]), sides[0])}
+              </div>
               {shown && (
-                <p className="anim-pop border-t border-line pt-5 text-2xl text-balance break-words">
-                  {cur.back}
-                </p>
+                <div className="anim-pop border-t border-line pt-5">
+                  <p className="text-2xl text-balance break-words">{face(cur, sides[1])}</p>
+                  {mouth(face(cur, sides[1]), sides[1])}
+                </div>
               )}
             </div>
             {shown ? (
@@ -146,6 +194,13 @@ export default function Flashcards() {
     );
   if (deck) {
     const due = dueOf(deck).length;
+    const q = find.trim().toLowerCase();
+    const cards = q
+      ? deck.cards.filter((c) => `${c.front}\n${c.back}`.toLowerCase().includes(q))
+      : deck.cards;
+    const langs = [...new Set(voices.map((v) => v.lang.slice(0, 2).toLowerCase()))]
+      .map((l) => [l, langName(l)])
+      .sort((a, b) => a[1].localeCompare(b[1]));
     return (
       <div className="flex h-full flex-col">
         <header className="flex flex-wrap items-center gap-2 p-4">
@@ -153,7 +208,7 @@ export default function Flashcards() {
             tone="ghost"
             aria-label="All decks"
             icon={<ArrowLeft size={17} />}
-            onClick={() => setOpenId(null)}
+            onClick={() => (setOpenId(null), setFind(''))}
           />
           <h1 className="min-w-28 flex-1 truncate text-xl font-bold">{deck.name}</h1>
           <Button
@@ -182,6 +237,21 @@ export default function Flashcards() {
                 (setDecks((l) => l.filter((d) => d.id !== deck.id)), setOpenId(null));
             }}
           />
+          <Button
+            tone="ghost"
+            aria-label="Save the cards to a file"
+            title="Save the cards to a file"
+            icon={<Download size={15} />}
+            disabled={!deck.cards.length}
+            onClick={() => void saveAs(listText(deck.cards), `${deck.name}.txt`)}
+          />
+          <Button
+            tone="ghost"
+            aria-label="Languages and direction"
+            title="Languages and direction"
+            icon={<Languages size={16} />}
+            onClick={() => setSetup(true)}
+          />
           <Button onClick={() => setBulk('')}>Paste a list</Button>
           <Button icon={<Plus size={15} />} onClick={() => setEdit(fresh('', ''))}>
             Card
@@ -191,9 +261,24 @@ export default function Flashcards() {
           </Button>
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
-          {deck.cards.length ? (
+          {deck.cards.length > 8 && (
+            <label className="relative mb-3 block">
+              <Search size={15} className="absolute top-1/2 start-2.5 -translate-y-1/2 text-muted" />
+              <input
+                type="search"
+                aria-label="Search the cards"
+                placeholder="Search"
+                className="field w-full ps-8!"
+                value={find}
+                onChange={(e) => setFind(e.target.value)}
+              />
+            </label>
+          )}
+          {q && !cards.length ? (
+            <p className="text-sm text-muted">No card contains “{find.trim()}”.</p>
+          ) : deck.cards.length ? (
             <ul className="divide-y divide-line border-y border-line">
-              {deck.cards.map((c) => (
+              {cards.map((c) => (
                 <li key={c.id}>
                   <button
                     type="button"
@@ -262,6 +347,49 @@ export default function Flashcards() {
                 onChange={(e) => setEdit({ ...edit, back: e.target.value })}
               />
             </Field>
+          </Sheet>
+        )}
+        {setup && (
+          <Sheet
+            title="Languages and direction"
+            onClose={() => setSetup(false)}
+            footer={
+              <Button tone="primary" onClick={() => setSetup(false)}>
+                Done
+              </Button>
+            }
+          >
+            {langs.length ? (
+              ([0, 1] as const).map((side) => (
+                <Field key={side} label={side ? 'Language of the back' : 'Language of the front'}>
+                  <select
+                    className="field"
+                    value={deck.say?.[side] ?? ''}
+                    onChange={(e) => {
+                      const s: [string, string] = [...(deck.say ?? ['', ''])] as [string, string];
+                      s[side] = e.target.value;
+                      change({ say: s });
+                    }}
+                  >
+                    <option value="">Do not say it aloud</option>
+                    {langs.map(([l, name]) => (
+                      <option key={l} value={l}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              ))
+            ) : (
+              <p className="text-sm text-muted">
+                This device has no voice to say the cards aloud. You can add some in its settings.
+              </p>
+            )}
+            <Switch
+              label="Show the back first"
+              checked={!!deck.turned}
+              onChange={(turned) => change({ turned })}
+            />
           </Sheet>
         )}
         {bulk !== null && (

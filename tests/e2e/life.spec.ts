@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { strToU8, zipSync } from 'fflate';
-import { open, start, watch, win } from './helpers';
+import { open, start, watch, win, withVoice } from './helpers';
 
 /** Real, tiny files made in the browser, so the tests ship no media. */
 const film = (page: Page) =>
@@ -348,34 +348,7 @@ test('recipes: a step with a time starts the timer', async ({ page }) => {
 
 test('books: read aloud follows the text, turns the pages and stops', async ({ page }) => {
   const errors = watch(page);
-  // Test browsers have no voices: this one says every sentence at once and remembers it.
-  await page.addInitScript(() => {
-    const said: string[] = [];
-    const voices = [
-      { voiceURI: 'far', name: 'Far', lang: 'en-GB', localService: false, default: true },
-      { voiceURI: 'near', name: 'Near', lang: 'en-US', localService: true, default: false },
-    ];
-    class Utterance {
-      voice: { voiceURI: string } | null = null;
-      onend: (() => void) | null = null;
-      constructor(public text: string) {}
-    }
-    let timer = 0;
-    const synth = {
-      getVoices: () => voices,
-      addEventListener() {},
-      removeEventListener() {},
-      cancel: () => clearTimeout(timer),
-      speak(u: Utterance) {
-        said.push(`${u.voice?.voiceURI}: ${u.text}`);
-        timer = window.setTimeout(() => u.onend?.(), 25);
-      },
-    };
-    Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true });
-    Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: Utterance, configurable: true });
-    Object.assign(window, { said });
-  });
-  const said = () => page.evaluate(() => (window as unknown as { said: string[] }).said);
+  const said = await withVoice(page);
   await start(page, { widgets: [] });
   await open(page, 'E-book Reader');
   const w = win(page, 'ebook');
@@ -395,5 +368,35 @@ test('books: read aloud follows the text, turns the pages and stops', async ({ p
   const n = (await said()).length;
   await page.waitForTimeout(300);
   expect((await said()).length).toBe(n);
+  expect(errors).toEqual([]);
+});
+
+test('flashcards: say a card aloud, ask the back first, search and save the list', async ({ page }) => {
+  const errors = watch(page);
+  const said = await withVoice(page);
+  await start(page, { widgets: [] });
+  await open(page, 'Flashcards');
+  const w = win(page, 'flashcards');
+  await w.getByRole('button', { name: /World capitals/ }).click();
+  await w.getByLabel('Search the cards').fill('rab');
+  await expect(w.getByRole('listitem')).toHaveCount(1);
+  await expect(w.getByRole('listitem')).toContainText('Morocco');
+  await w.getByLabel('Search the cards').fill('');
+  await w.getByRole('button', { name: 'Languages and direction' }).click();
+  await page.getByLabel('Language of the front').selectOption('en');
+  await page.getByText('Show the back first').click();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await w.getByRole('button', { name: /^Study/ }).click();
+  await expect(w.getByRole('button', { name: /^Listen to/ })).toHaveCount(0);
+  await w.getByRole('button', { name: 'Show answer' }).click();
+  await w.getByRole('button', { name: /^Listen to/ }).click();
+  const once = await said();
+  expect(once).toHaveLength(1);
+  await page.keyboard.press('s');
+  await expect.poll(said).toEqual([once[0], once[0]]);
+  await w.getByRole('button', { name: 'Stop studying' }).click();
+  await w.getByRole('button', { name: 'Save the cards to a file' }).click();
+  await page.getByRole('dialog', { name: 'Save as' }).getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Saved to /Documents/World capitals.txt')).toBeVisible();
   expect(errors).toEqual([]);
 });

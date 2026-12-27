@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Flashcards: hear each side in its language, study from the back, search the cards and save them to a file
 - E-book Reader: read aloud with the voices of your device, following the text and turning the pages; speed and voice to choose
 - Text Editor: colours for code in 30 kinds of files, Tab and Shift+Tab on several lines, new lines keep their indent, and a safe preview of web pages
 - World Explorer no longer keeps the processor busy: the globe turns for a moment, then rests

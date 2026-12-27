@@ -3960,5 +3960,16 @@
   "Read aloud": "Lire à voix haute",
   "No voice for this language": "Aucune voix pour cette langue",
   "BrowserOS only uses voices installed on this device. You can add some in its settings.": "BrowserOS n’utilise que les voix installées sur cet appareil. Vous pouvez en ajouter dans ses réglages.",
-  "Reading speed": "Vitesse de lecture"
+  "Reading speed": "Vitesse de lecture",
+  "Do not say it aloud": "Ne pas prononcer",
+  "Language of the back": "Langue du verso",
+  "Language of the front": "Langue du recto",
+  "Languages and direction": "Langues et sens",
+  "Listen to “{0}”": "Écouter « {0} »",
+  "Listen (S)": "Écouter (S)",
+  "No card contains “{0}”.": "Aucune carte ne contient « {0} ».",
+  "Save the cards to a file": "Enregistrer les cartes dans un fichier",
+  "Search the cards": "Rechercher dans les cartes",
+  "Show the back first": "Montrer le verso en premier",
+  "This device has no voice to say the cards aloud. You can add some in its settings.": "Cet appareil n’a aucune voix pour lire les cartes. Vous pouvez en ajouter dans ses réglages."
 }
