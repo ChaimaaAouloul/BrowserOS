@@ -23,7 +23,7 @@
   "Your files stay on your device": "ملفاتك تبقى على جهازك",
   "Documents, drawings and saved games are kept in your browser’s own storage. BrowserOS has no server, so there is nowhere to send them.": "تُحفظ المستندات والرسوم والألعاب في مساحة متصفحك الخاصة. ليس لدى BrowserOS خادم، فلا مكان تُرسل إليه.",
   "Works offline after the first visit": "يعمل دون اتصال بعد أول زيارة",
-  "Opens Word, Excel, PDF and EPUB files": "يفتح ملفات Word وExcel وPDF وEPUB",
+  "Opens Word, Excel, PowerPoint, PDF and EPUB files": "يفتح ملفات Word وExcel وPowerPoint وPDF وEPUB",
   "Back up everything to a single file": "نسخة احتياطية من كل شيء في ملف واحد",
   "Clearing your browser’s data also clears BrowserOS, so make a backup now and then.": "مسح بيانات متصفحك يمسح BrowserOS أيضًا، لذا أنشئ نسخة احتياطية من حين إلى آخر.",
   "The Files app next to a picture open in the Photo Editor": "تطبيق الملفات بجانب صورة مفتوحة في محرر الصور",

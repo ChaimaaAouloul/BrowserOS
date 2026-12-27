@@ -25,7 +25,7 @@ It is not an operating system. It is what an operating system feels like, withou
 
 ## Works with the files you have
 
-Documents opens and writes Word files, Sheets does the same with Excel and CSV, Slides with PowerPoint, PDF annotates, signs and merges, and the E-book Reader opens EPUB. Pictures, music, videos and ZIP archives open too. Everything is read on your device.
+Documents opens and writes Word files, Sheets does the same with Excel and CSV, Slides with PowerPoint, charts included, PDF annotates, signs and merges, and the E-book Reader opens EPUB. Pictures, music, videos and ZIP archives open too. Everything is read on your device.
 
 ## Your data stays with you
 
@@ -119,7 +119,7 @@ npm run build && npm run test:e2e   # the real thing, in a browser
 - Every change is tested in Chromium with all apps, and in Firefox and Safari's engine for the desktop, files and a part of the apps. Real iPhones and iPads have not been tried yet.
 - Screen and voice recording need a real device, so automated tests cover only the parts around them.
 - Browsers may clear a site's data after long periods without a visit. The app asks them not to.
-- Word, Excel and PowerPoint files open as copies. Texts, headings, lists, tables, pictures, formulas and simple looks come through; macros, charts and page headers do not.
+- Word, Excel and PowerPoint files open as copies. Texts, headings, lists, tables, pictures, formulas, common charts and simple looks come through; macros, scatter charts and page headers do not.
 - The Arabic and Spanish texts have not been reviewed by a native speaker yet.
 
 ## Credits

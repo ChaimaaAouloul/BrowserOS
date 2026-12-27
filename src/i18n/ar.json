@@ -4236,5 +4236,11 @@
   "The same cells": "الخلايا نفسها",
   "Delete the chart": "حذف المخطط",
   "Chart: {0}. Arrows to move, Enter to change.": "مخطط: {0}. الأسهم للتحريك، وEnter للتعديل.",
-  "Opened as a copy. Charts of a kind that is not known here: {0}.": "فُتح كنسخة. مخططات من نوع غير معروف هنا: {0}."
+  "Opened as a copy. Charts of a kind that is not known here: {0}.": "فُتح كنسخة. مخططات من نوع غير معروف هنا: {0}.",
+  "Comments": "التعليقات",
+  "Comment": "تعليق",
+  "Close comments": "إغلاق التعليقات",
+  "Select some words, then press Comment to say something about them.": "حدد بعض الكلمات ثم اضغط «تعليق» لتكتب ملاحظة عنها.",
+  "Your comment": "تعليقك",
+  "Done, remove": "تم، إزالة"
 }

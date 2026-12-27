@@ -7,6 +7,7 @@ import { readPptx, writePptx } from '@/lib/pptx';
 import { SHAPES } from '@/lib/shapes';
 import type { Item } from '@/lib/page';
 import type { ChartData } from '@/lib/chart';
+import { commentsOf, withoutComments } from '@/ui/Comments';
 import { imageSize, readDocx, toHex, writeDocx } from '@/lib/docx';
 
 const PNG =
@@ -190,6 +191,28 @@ describe('excel workbooks', () => {
   });
   it('refuse a file that is not one', () => {
     expect(() => readXlsx(strToU8('hello'))).toThrow('damaged');
+  });
+});
+
+describe('comments in Word files', () => {
+  it('come back over the same words', () => {
+    const html =
+      '<p>One <span data-comment="a" data-note="Why &amp; how?\nReally" data-by="">two <b>three</b></span></p><p><span data-comment="a" data-note="Why &amp; how?\nReally" data-by="">five</span> <span data-comment="b" data-note="No" data-by="Sam">six</span></p>';
+    const root = document.createElement('div');
+    root.innerHTML = round(html);
+    const list = commentsOf(root);
+    expect(list.map((c) => [c.note, c.by])).toEqual([
+      ['Why & how?\nReally', ''],
+      ['No', 'Sam'],
+    ]);
+    expect(list[0].quote.replace(/ +/g, ' ')).toBe('two three five');
+    const apart = round(
+      '<p><span data-comment="a" data-note="x">one</span> two <span data-comment="a" data-note="x">three</span></p>',
+    );
+    root.innerHTML = apart;
+    expect(root.textContent).toBe('one two three');
+    expect(commentsOf(root)[0].quote).toBe('one');
+    expect(withoutComments(html)).toBe('<p>One two <b>three</b></p><p>five six</p>');
   });
 });
 

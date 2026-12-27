@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-27 13:53 CET — Comments
+
+- Comments in Documents: select words, press Comment; the list sits beside the page (below it on a phone), a click on the words finds the comment
+- They travel to Word and back, with the name of who wrote them (checked with LibreOffice); prints and web pages leave them out
+- Two Documents windows no longer share their text size
+
 ## 2026-12-27 13:46 CET — Charts in Sheets
 
 - Charts stay on the sheet: columns, bars, lines, pie, ring; they follow the cells, move, resize, change, delete, undo, by mouse, finger or keyboard

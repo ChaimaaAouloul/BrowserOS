@@ -3,6 +3,8 @@ import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate';
 /** Word documents: .docx to simple HTML and back. The HTML still has to be sanitized by the caller. */
 
 const MAX = 300 * 1024 * 1024;
+/** Author of the comments that were written here. */
+const ME = 'BrowserOS';
 const PAGE_BREAK = '<hr style="break-after:page">';
 const esc = (s: string) =>
   s
@@ -186,11 +188,39 @@ export function readDocx(data: Uint8Array): string {
     wrap('sub', vert === 'subscript');
     return css.length ? `<span style="${css.join(';')}">${out}</span>` : out;
   };
+  const said = new Map(
+    kids(xml('word/comments.xml'), 'comment').map((c) => [
+      attr(c, 'id') ?? '',
+      {
+        by: attr(c, 'author') ?? '',
+        note: kids(c, 'p')
+          .map((p) =>
+            [...p.getElementsByTagName('*')]
+              .filter((t) => t.localName === 't')
+              .map((t) => t.textContent)
+              .join(''),
+          )
+          .join('\n'),
+      },
+    ]),
+  );
+  /** Comments that are open where we read. */
+  const about = new Set<string>();
   const inline = (e: Element, h: boolean, link = false): string => {
     let out = '';
     for (const c of e.children) {
-      if (c.localName === 'r') out += run(c, h, link);
-      else if (c.localName === 'hyperlink') {
+      if (c.localName === 'commentRangeStart') about.add(attr(c, 'id') ?? '');
+      else if (c.localName === 'commentRangeEnd') about.delete(attr(c, 'id') ?? '');
+      else if (c.localName === 'r') {
+        let text = run(c, h, link);
+        if (text && !text.includes('\f'))
+          for (const id of about) {
+            const s = said.get(id);
+            if (s)
+              text = `<span data-comment="w${esc(id)}" data-note="${esc(s.note)}" data-by="${esc(s.by === ME ? '' : s.by)}">${text}</span>`;
+          }
+        out += text;
+      } else if (c.localName === 'hyperlink') {
         const href = rels.get(attr(c, 'id') ?? '');
         const text = inline(c, h, true);
         out += href && /^(https?:|mailto:)/i.test(href) ? `<a href="${esc(href)}">${text}</a>` : text;
@@ -332,6 +362,8 @@ interface Look {
   /** Times the size of the paragraph. */
   size?: number;
   link?: string;
+  /** Numbers of the comments about these words. */
+  about?: number[];
 }
 interface Para {
   style?: string;
@@ -389,6 +421,7 @@ export function writeDocx(html: string, title: string, lang = 'en'): Uint8Array 
   link('styles', 'styles.xml');
   link('numbering', 'numbering.xml');
   let pictures = 0;
+  const said = new Map<string, { n: number; note: string; by: string }>();
   /** Numbered lists, so that each starts again at 1. The first two are the bullets and the first list. */
   let lists = 1;
 
@@ -455,9 +488,12 @@ export function writeDocx(html: string, title: string, lang = 'en'): Uint8Array 
             .map((t) => (t ? `<w:t xml:space="preserve">${esc(t)}</w:t>` : ''))
             .join('<w:br/>');
           const x = `<w:r>${props(r.look, p.style, rtl && RTL.test(r.text))}${body}</w:r>`;
-          return r.look.link
+          const y = r.look.link
             ? `<w:hyperlink r:id="${link('hyperlink', r.look.link, true)}">${x}</w:hyperlink>`
             : x;
+          // Marks for now: only the first and the last of each comment stay.
+          const marks = (r.look.about ?? []).map((n) => [`<!--${n}-->`, `<!--/${n}-->`]);
+          return marks.reduce((t, [a, b]) => a + t + b, y);
         })
         .join('');
       out += `<w:p>${pr && `<w:pPr>${pr}</w:pPr>`}${content}</w:p>`;
@@ -506,6 +542,13 @@ export function writeDocx(html: string, title: string, lang = 'en'): Uint8Array 
           if (/^(CODE|PRE)$/.test(tag)) next.code = true;
           if (tag === 'SUP') next.sup = true;
           if (tag === 'SUB') next.sub = true;
+          if (el.dataset.comment) {
+            const { comment: id, note = '', by = '' } = el.dataset;
+            if (note.trim()) {
+              if (!said.has(id)) said.set(id, { n: said.size, note, by });
+              next.about = [...(look.about ?? []), said.get(id)!.n];
+            }
+          }
           if (tag === 'MARK') next.bg = 'FBE38A';
           if (tag === 'A' && /^(https?:|mailto:)/i.test(el.getAttribute('href') ?? ''))
             next.link = el.getAttribute('href')!;
@@ -592,7 +635,34 @@ export function writeDocx(html: string, title: string, lang = 'en'): Uint8Array 
     return `<w:tbl><w:tblPr>${rtl}<w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${line}</w:tblBorders><w:tblCellMar><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${grid}</w:tblGrid>${xml.join('')}</w:tbl><w:p/>`;
   }
 
-  const body = convert(root, {});
+  let body = convert(root, {});
+  for (const { n } of said.values()) {
+    const [open, shut] = [`<!--${n}-->`, `<!--/${n}-->`];
+    const a = body.indexOf(open);
+    if (a < 0) continue;
+    // Words that were copied elsewhere with their comment are not part of it: Word knows one stretch only.
+    let b = body.indexOf(shut, a);
+    for (let next = body.indexOf(open, b); next >= 0; next = body.indexOf(open, b)) {
+      if (/<w:(t|drawing)[ >]/.test(body.slice(b, next))) break;
+      b = body.indexOf(shut, next);
+    }
+    const clean = (t: string) => t.replaceAll(open, '').replaceAll(shut, '');
+    body = `${body.slice(0, a)}<w:commentRangeStart w:id="${n}"/>${clean(body.slice(a, b))}<w:commentRangeEnd w:id="${n}"/><w:r><w:commentReference w:id="${n}"/></w:r>${clean(body.slice(b))}`;
+  }
+  if (said.size) {
+    link('comments', 'comments.xml');
+    files['word/comments.xml'] = strToU8(
+      `${HEAD}<w:comments ${W}>${[...said.values()]
+        .map(
+          (c) =>
+            `<w:comment w:id="${c.n}" w:author="${esc(c.by || ME)}" w:initials="${esc((c.by || 'B')[0])}">${c.note
+              .split('\n')
+              .map((t) => `<w:p><w:r><w:t xml:space="preserve">${esc(t)}</w:t></w:r></w:p>`)
+              .join('')}</w:comment>`,
+        )
+        .join('')}</w:comments>`,
+    );
+  }
   const level = (i: number, fmt: string, text: string) =>
     `<w:lvl w:ilvl="${i}"><w:start w:val="1"/><w:numFmt w:val="${fmt}"/><w:lvlText w:val="${text}"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="${720 + i * 360}" w:hanging="360"/></w:pPr></w:lvl>`;
   const nine = Array.from({ length: 9 }, (_, i) => i);
@@ -607,7 +677,7 @@ export function writeDocx(html: string, title: string, lang = 'en'): Uint8Array 
     );
   Object.assign(files, {
     '[Content_Types].xml': strToU8(
-      `${HEAD}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="gif" ContentType="image/gif"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`,
+      `${HEAD}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="gif" ContentType="image/gif"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/>${said.size ? '<Override PartName="/word/comments.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml"/>' : ''}<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`,
     ),
     '_rels/.rels': strToU8(
       `${HEAD}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="r1" Type="${R}/officeDocument" Target="word/document.xml"/><Relationship Id="r2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`,

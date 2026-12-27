@@ -3773,5 +3773,11 @@
   "The same cells": "Les mêmes cellules",
   "Delete the chart": "Supprimer le graphique",
   "Chart: {0}. Arrows to move, Enter to change.": "Graphique : {0}. Flèches pour déplacer, Entrée pour modifier.",
-  "Opened as a copy. Charts of a kind that is not known here: {0}.": "Ouvert en copie. Graphiques d’un type inconnu ici : {0}."
+  "Opened as a copy. Charts of a kind that is not known here: {0}.": "Ouvert en copie. Graphiques d’un type inconnu ici : {0}.",
+  "Comments": "Commentaires",
+  "Comment": "Commentaire",
+  "Close comments": "Fermer les commentaires",
+  "Select some words, then press Comment to say something about them.": "Sélectionnez quelques mots, puis appuyez sur Commentaire pour en dire quelque chose.",
+  "Your comment": "Votre commentaire",
+  "Done, remove": "Réglé, retirer"
 }

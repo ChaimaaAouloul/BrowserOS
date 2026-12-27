@@ -12,6 +12,7 @@ import {
   Image as ImageIcon,
   Italic,
   Link2,
+  MessageSquareText,
   List,
   ListOrdered,
   Quote,
@@ -24,6 +25,15 @@ import { useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { askText, canvasBlob, cx, fs, loadImage, pickOne, toast, toastError, useShortcut } from '@/os/sdk';
 import { Button, Divider, Toolbar } from '@/ui';
 import { rangesOf } from '@/lib/find';
+import {
+  addComment,
+  CommentList,
+  commentsOf,
+  rangesOfComment,
+  removeComment,
+  writeComment,
+  type Comment,
+} from './Comments';
 import { FindBar } from './FindBar';
 import { editTable, nextCell, type TableEdit } from './tables';
 
@@ -178,7 +188,40 @@ export function RichText({
     document.addEventListener('selectionchange', f);
     return () => document.removeEventListener('selectionchange', f);
   }, []);
-  const emit = () => onChange(ref.current!.innerHTML);
+  const [comments, setComments] = useState<Comment[]>([]);
+  const [said, setSaid] = useState<string | null>(null);
+  const [panel, setPanel] = useState(false);
+  const readComments = () => {
+    if (!paper) return;
+    const list = commentsOf(ref.current!);
+    setComments((was) => (JSON.stringify(was) === JSON.stringify(list) ? was : list));
+    return list;
+  };
+  useEffect(() => {
+    setSaid(null);
+    setPanel(!!readComments()?.length);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [docKey]);
+  const emit = () => {
+    readComments();
+    onChange(ref.current!.innerHTML);
+  };
+  const comment = () => {
+    const r = range.current;
+    const id =
+      r && !r.collapsed && ref.current!.contains(r.startContainer) ? addComment(ref.current!, r) : null;
+    if (!id) return setPanel(!panel);
+    range.current = null;
+    getSelection()?.removeAllRanges();
+    setSaid(id);
+    setPanel(true);
+    emit();
+  };
+  useEffect(() => {
+    if (!said || !panel || !('highlights' in CSS)) return;
+    CSS.highlights.set('comment-now', new Highlight(...rangesOfComment(ref.current!, said)));
+    return () => void CSS.highlights.delete('comment-now');
+  }, [said, panel, comments]);
   const cmd = (c: string, v?: string) => {
     const typing = document.activeElement === ref.current;
     ref.current!.focus();
@@ -349,6 +392,16 @@ export function RichText({
         })}
         {act('Insert picture', ImageIcon, () => void addImage())}
         {act('Clear formatting', RemoveFormatting, () => (cmd('removeFormat'), cmd('formatBlock', 'p')))}
+        {paper && (
+          <Button
+            tone="ghost"
+            aria-label={tr('Comment')}
+            pressed={panel}
+            icon={<MessageSquareText size={16} />}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={comment}
+          />
+        )}
         {act('Find and replace', Search, () => (find === null ? search('') : closeFind()))}
       </Toolbar>
       {find !== null && (
@@ -363,55 +416,73 @@ export function RichText({
           onClose={closeFind}
         />
       )}
-      <div
-        tabIndex={-1}
-        className={cx('min-h-0 flex-1 overflow-y-auto outline-none', paper && 'bg-raised @2xl:p-6')}
-      >
+      <div className="flex min-h-0 flex-1 flex-col @2xl:flex-row">
         <div
-          ref={ref}
-          role="textbox"
-          aria-multiline="true"
-          aria-label={label}
-          tabIndex={0}
-          contentEditable
-          suppressContentEditableWarning
-          spellCheck
-          className={cx(
-            'prose-os min-h-full outline-none [&_mark]:text-[#222] [&_span[style*=background]]:text-[#222]',
-            className,
-          )}
-          onInput={emit}
-          onKeyDown={(e) => {
-            if (e.key === 'Tab') {
-              e.preventDefault();
-              const c = cell();
-              if (c) {
-                const next = nextCell(c, e.shiftKey ? -1 : 1);
-                if (next) caretIn(next);
-                else if (!e.shiftKey) {
-                  table('row');
-                  const first = cell()?.closest('tr')?.cells[0];
-                  if (first) caretIn(first);
+          tabIndex={-1}
+          className={cx('min-h-0 min-w-0 flex-1 overflow-y-auto outline-none', paper && 'bg-raised @2xl:p-6')}
+        >
+          <div
+            ref={ref}
+            role="textbox"
+            aria-multiline="true"
+            aria-label={label}
+            tabIndex={0}
+            contentEditable
+            suppressContentEditableWarning
+            spellCheck
+            className={cx(
+              'prose-os min-h-full outline-none [&_mark]:text-[#222] [&_span[style*=background]]:text-[#222]',
+              className,
+            )}
+            onInput={emit}
+            onKeyDown={(e) => {
+              if (e.key === 'Tab') {
+                e.preventDefault();
+                const c = cell();
+                if (c) {
+                  const next = nextCell(c, e.shiftKey ? -1 : 1);
+                  if (next) caretIn(next);
+                  else if (!e.shiftKey) {
+                    table('row');
+                    const first = cell()?.closest('tr')?.cells[0];
+                    if (first) caretIn(first);
+                  }
+                  return;
                 }
-                return;
+                cmd(e.shiftKey ? 'outdent' : 'indent');
               }
-              cmd(e.shiftKey ? 'outdent' : 'indent');
-            }
-          }}
-          onClick={(e) => {
-            const a = (e.target as HTMLElement).closest('a');
-            if (a && (e.ctrlKey || e.metaKey)) window.open(a.href, '_blank', 'noopener');
-          }}
-          onPaste={(e) => {
-            const pic = [...e.clipboardData.files].find((f) => f.type.startsWith('image/'));
-            e.preventDefault();
-            if (pic)
-              return void embed(pic).then((u) => cmd('insertHTML', `<img src="${u}" alt="">`), toastError);
-            const h = e.clipboardData.getData('text/html');
-            if (h) document.execCommand('insertHTML', false, sanitizeHtml(h));
-            else document.execCommand('insertText', false, e.clipboardData.getData('text/plain'));
-          }}
-        />
+            }}
+            onClick={(e) => {
+              const c = paper && (e.target as HTMLElement).closest<HTMLElement>('[data-comment]');
+              if (c) (setSaid(c.dataset.comment!), setPanel(true));
+              const a = (e.target as HTMLElement).closest('a');
+              if (a && (e.ctrlKey || e.metaKey)) window.open(a.href, '_blank', 'noopener');
+            }}
+            onPaste={(e) => {
+              const pic = [...e.clipboardData.files].find((f) => f.type.startsWith('image/'));
+              e.preventDefault();
+              if (pic)
+                return void embed(pic).then((u) => cmd('insertHTML', `<img src="${u}" alt="">`), toastError);
+              const h = e.clipboardData.getData('text/html');
+              if (h) document.execCommand('insertHTML', false, sanitizeHtml(h));
+              else document.execCommand('insertText', false, e.clipboardData.getData('text/plain'));
+            }}
+          />
+        </div>
+        {panel && (
+          <CommentList
+            list={comments}
+            current={said}
+            onPick={(id) => {
+              setSaid(id);
+              const first = rangesOfComment(ref.current!, id)[0]?.startContainer as Element | undefined;
+              first?.scrollIntoView({ block: 'nearest' });
+            }}
+            onWrite={(id, note) => (writeComment(ref.current!, id, note), emit())}
+            onRemove={(id) => (removeComment(ref.current!, id), emit())}
+            onClose={() => setPanel(false)}
+          />
+        )}
       </div>
     </>
   );

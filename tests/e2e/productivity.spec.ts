@@ -445,3 +445,27 @@ test('charts on a sheet: follow the numbers, move, undo, survive saving', async 
   await expect(s.getByRole('button', { name: /^Chart: Boats/ })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('comments: say something about some words, find it again, settle it', async ({ page }) => {
+  const errors = watch(page);
+  await start(page);
+  await open(page, 'Documents');
+  const d = win(page, 'documents');
+  const paper = d.getByRole('textbox', { name: 'Document' });
+  await paper.click();
+  await page.keyboard.type('A long story');
+  await page.keyboard.press('Control+Shift+ArrowLeft');
+  await d.getByRole('button', { name: 'Comment', exact: true }).click();
+  await page.keyboard.type('Too long?');
+  const mark = paper.locator('[data-comment]');
+  await expect(mark).toHaveText('story');
+  await expect(mark).toHaveAttribute('data-note', 'Too long?');
+  await d.getByRole('button', { name: 'Close comments' }).click();
+  await expect(d.getByRole('complementary', { name: 'Comments' })).toHaveCount(0);
+  await mark.click();
+  await expect(d.getByRole('textbox', { name: 'Comment' })).toHaveValue('Too long?');
+  await d.getByRole('button', { name: 'Done, remove' }).click();
+  await expect(mark).toHaveCount(0);
+  await expect(paper).toHaveText('A long story');
+  expect(errors).toEqual([]);
+});

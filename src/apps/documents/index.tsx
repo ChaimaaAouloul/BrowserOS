@@ -6,6 +6,7 @@ import { readDocx, writeDocx } from '@/lib/docx';
 import { openMenu, saveAs, toast, toastError, uid, useDocument } from '@/os/sdk';
 import { mimeOf } from '@/os/mime';
 import { Button, Divider, Loading } from '@/ui';
+import { withoutComments } from '@/ui/Comments';
 import { htmlToText, RichText, sanitizeHtml, type RichTextApi } from '@/ui/RichText';
 import type { TableEdit } from '@/ui/tables';
 import { toMarkdown } from '../notes';
@@ -63,7 +64,7 @@ export default function Documents() {
     f.style.cssText = 'position:fixed;width:0;height:0;border:0';
     // No allow-scripts: the document can be printed but cannot run code.
     f.setAttribute('sandbox', 'allow-same-origin allow-modals');
-    f.srcdoc = page(name, html.current);
+    f.srcdoc = page(name, withoutComments(html.current));
     f.onload = () => {
       f.contentWindow?.focus();
       f.contentWindow?.print();
@@ -73,7 +74,7 @@ export default function Documents() {
   };
   if (doc.loading) return <Loading what="Opening document" />;
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col" style={{ '--doc': `${size}px` } as React.CSSProperties}>
       <RichText
         docKey={key}
         html={html.current}
@@ -117,7 +118,7 @@ export default function Documents() {
                     label: 'Web page (.html)',
                     onClick: () =>
                       void saveAs(
-                        new Blob([page(name, html.current)], { type: 'text/html' }),
+                        new Blob([page(name, withoutComments(html.current))], { type: 'text/html' }),
                         `${name}.html`,
                       ),
                   },
@@ -188,7 +189,6 @@ export default function Documents() {
           </>
         }
       />
-      <style>{`:root{--doc:${size}px}`}</style>
       <footer className="flex items-center justify-between border-t border-line bg-sunken px-3 py-1 text-[0.8125rem] text-muted">
         <span>
           {words} words · about {Math.max(1, Math.round(words / 220))} min to read
