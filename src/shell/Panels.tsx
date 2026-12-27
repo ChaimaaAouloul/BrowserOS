@@ -25,6 +25,7 @@ import { matches, cx } from '@/os/util';
 import { closeWindow, DESKS, focusWindow, goToDesk, useWm } from '@/os/wm';
 import { AppIcon, Button, Empty, Slider, Switch } from '@/ui';
 import { appMenu } from './Bar';
+import { findThings } from './things';
 
 const close = () => openPanel(null);
 
@@ -249,6 +250,14 @@ export function SearchPanel() {
             sub: pathString(n.id),
             run: () => openFile(n.id),
           });
+      for (const x of findThings(t))
+        out.push({
+          key: `x-${x.app}-${x.id}`,
+          icon: <AppIcon id={x.app} size={30} />,
+          title: String(x.title),
+          sub: [appById(x.app)!.name, x.sub].filter(Boolean).join(', '),
+          run: () => void launch(x.app, { item: x.id }),
+        });
       for (const th of THEMES)
         if (matches(`${th.name} theme`, t))
           out.push({
@@ -259,7 +268,7 @@ export function SearchPanel() {
             run: () => applyTheme(th.id),
           });
     }
-    return out.slice(0, 14);
+    return out.slice(0, 24);
   }, [q, nodes]);
   useEffect(() => setI(0), [q]);
   useEffect(() => void list.current?.children[i]?.scrollIntoView({ block: 'nearest' }), [i]);
@@ -282,8 +291,8 @@ export function SearchPanel() {
           aria-expanded="true"
           aria-controls="search-results"
           aria-activedescendant={results[i] ? `sr-${i}` : undefined}
-          aria-label="Search apps, files and themes, or type a calculation"
-          placeholder="Search apps and files, or calculate"
+          aria-label="Search apps, files, notes, tasks and events, or type a calculation"
+          placeholder="Search apps, files and notes, or calculate"
           className="h-10 min-w-0 flex-1 bg-transparent text-lg outline-none placeholder:text-current/70"
           value={q}
           onChange={(e) => setQ(e.target.value)}
@@ -325,7 +334,9 @@ export function SearchPanel() {
         ))}
         {!results.length && (
           <p className="px-3 py-6 text-center text-sm">
-            {q ? 'Nothing found. Try another word.' : 'Start typing to find apps, files and themes.'}
+            {q
+              ? 'Nothing found. Try another word.'
+              : 'Start typing to find apps, files, notes, tasks and events.'}
           </p>
         )}
       </div>

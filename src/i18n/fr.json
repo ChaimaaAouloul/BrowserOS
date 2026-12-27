@@ -2937,11 +2937,8 @@
   "Result: {0}": "Résultat : {0}",
   "{0} theme": "Thème {0}",
   "Switch the whole desktop": "Changer tout le bureau",
-  "Search apps, files and themes, or type a calculation": "Chercher applications, fichiers et thèmes, ou taper un calcul",
-  "Search apps and files, or calculate": "Chercher applications et fichiers, ou calculer",
   "Results": "Résultats",
   "Nothing found. Try another word.": "Rien trouvé. Essayez un autre mot.",
-  "Start typing to find apps, files and themes.": "Tapez pour trouver des applications, des fichiers et des thèmes.",
   "Sounds": "Sons",
   "Full screen is not available here": "Le plein écran n’est pas disponible ici",
   "Do not disturb": "Ne pas déranger",
@@ -3975,5 +3972,8 @@
   "On this day": "Ce jour-là",
   "Moods of the month: {0}": "Humeurs du mois : {0}",
   "Time for a short break.": "C’est l’heure d’une courte pause.",
-  "Time for a long break.": "C’est l’heure d’une longue pause."
+  "Time for a long break.": "C’est l’heure d’une longue pause.",
+  "Search apps, files, notes, tasks and events, or type a calculation": "Rechercher des applications, fichiers, notes, tâches et événements, ou saisir un calcul",
+  "Search apps, files and notes, or calculate": "Rechercher des applications, fichiers et notes, ou calculer",
+  "Start typing to find apps, files, notes, tasks and events.": "Commencez à écrire pour trouver des applications, fichiers, notes, tâches et événements."
 }

@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-27 19:08 CET — Desktop search
+
+- Search of the desktop: also finds the words of notes, tasks, events (with their next day) and recipes, and opens the right one; the journal stays out, on purpose
+- Meal Planner: a recipe link now shows its recipe when Recipes is already open
+- Test for the web page preview corrected for Safari (the page was right, the test touched storage inside the closed frame)
+
 ## 2026-12-27 19:01 CET — Search and journal
 
 - Search without accents in the whole desktop: files, apps, notes, journal, books, PDF, music, recipes, countries, cards; "ete" finds "été", "احمد" finds "أحمد". Find and replace stays exact on purpose

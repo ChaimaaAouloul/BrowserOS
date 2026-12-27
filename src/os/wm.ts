@@ -117,7 +117,7 @@ export function openWindow(
     same.find((w) => target && (w.params.fileId ?? w.params.folderId ?? w.params.tab) === target) ??
     (app.single ? same[0] : undefined);
   if (existing) {
-    if (target) patch(existing.id, { params });
+    if (target || params.item) patch(existing.id, { params });
     set({ recent });
     focusWindow(existing.id);
     return existing.id;

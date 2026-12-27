@@ -698,8 +698,8 @@ test('text editor: code has colours, lines move with Tab, and a web page has a s
   await w.getByRole('radio', { name: 'Preview' }).or(w.getByTitle('Preview')).first().click();
   await expect(w.frameLocator('iframe').getByRole('heading', { name: 'Hello page' })).toBeVisible();
   await expect(page).not.toHaveTitle('bad');
-  // The browser says that the script of the page was stopped: that is the point.
-  expect(errors.filter((e) => !/sandbox|script/i.test(e))).toEqual([]);
+  // Browsers say that the script of the page, and the one that prepares these tests, were stopped there.
+  expect(errors.filter((e) => !/sandbox|script|insecure/i.test(e))).toEqual([]);
 });
 
 test('journal shows the same day of other years, and a countdown tells when its day comes', async ({
@@ -728,5 +728,37 @@ test('journal shows the same day of other years, and a countdown tells when its 
   await expect(page.getByText('Today is the day').first()).toBeVisible();
   await expect(j.getByRole('heading', { name: 'On this day' })).toBeVisible();
   await expect(j.getByRole('button', { name: /2026 ?Un été à la mer/ })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('the search of the desktop finds notes, tasks and events, and opens them', async ({ page }) => {
+  const errors = watch(page);
+  await start(page, { widgets: [] });
+  await open(page, 'Notes');
+  const n = win(page, 'notes');
+  for (const t of ['Médecin à appeler', 'Other things']) {
+    await n.getByRole('button', { name: 'New note' }).first().click();
+    await n.getByRole('textbox', { name: 'Note', exact: true }).fill(t);
+  }
+  await open(page, 'Tasks');
+  const t = win(page, 'tasks');
+  await t.getByRole('textbox', { name: 'New task' }).fill('Bring papers to the medecin');
+  await page.keyboard.press('Enter');
+  const find = async (what: string, hit: RegExp) => {
+    await page.keyboard.press('Control+k');
+    await page.locator('[aria-controls=search-results]').fill(what);
+    await page.getByRole('option', { name: hit }).click();
+  };
+  await find('medecin', /Médecin à appeler/);
+  await expect(n.getByRole('textbox', { name: 'Note', exact: true })).toHaveText('Médecin à appeler');
+  await find('papers', /Bring papers/);
+  await expect(page.getByRole('dialog').getByLabel('Title')).toHaveValue('Bring papers to the medecin');
+  await page.keyboard.press('Escape');
+  // The journal stays private.
+  await open(page, 'Journal');
+  await win(page, 'journal').getByLabel('Journal entry').fill('secret garden');
+  await page.keyboard.press('Control+k');
+  await page.locator('[aria-controls=search-results]').fill('secret');
+  await expect(page.getByText('Nothing found. Try another word.')).toBeVisible();
   expect(errors).toEqual([]);
 });

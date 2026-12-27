@@ -8,6 +8,7 @@ import {
   addDays,
   cx,
   dayKey,
+  fromDayKey,
   deleteWithUndo,
   downloadBlob,
   openMenu,
@@ -15,6 +16,7 @@ import {
   toastError,
   uid,
   useAppData,
+  useItem,
   useNow,
   useSettings,
 } from '@/os/sdk';
@@ -34,6 +36,13 @@ export default function Calendar() {
   const [view, setView] = useAppData<'month' | 'week' | 'day'>('calendar.view', 'month');
   const [cur, setCur] = useState(() => new Date());
   const [edit, setEdit] = useState<{ event: CalEvent; at: string } | null>(null);
+  useItem((x) => {
+    const [id, at] = x.split(' ');
+    const event = events.find((e) => e.id === id);
+    if (!event) return;
+    setCur(fromDayKey(at));
+    setEdit({ event, at });
+  });
   const [drag, setDrag] = useState<{ list: CalEvent[]; key: string } | null>(null);
   const dragged = useRef(false);
   const now = useNow(60_000);

@@ -15,6 +15,7 @@ import {
   play,
   uid,
   useAppData,
+  useItem,
 } from '@/os/sdk';
 import { Button, Empty, Field, Sheet, Split } from '@/ui';
 import { StepsField } from '@/ui/Steps';
@@ -43,6 +44,7 @@ export default function Tasks() {
   const [edit, setEdit] = useState<Task | null>(null);
   const [open, setOpen] = useState(true);
   const [showDone, setShowDone] = useState(false);
+  useItem((x) => setEdit(tasks.find((t) => t.id === x) ?? null));
   const today = dayKey();
   const week = dayKey(addDays(new Date(), 7));
   const match = (t: Task, v: string) =>

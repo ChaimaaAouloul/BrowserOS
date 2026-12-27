@@ -2928,11 +2928,8 @@
   "Result: {0}": "النتيجة: {0}",
   "{0} theme": "سمة {0}",
   "Switch the whole desktop": "تغيير سطح المكتب كله",
-  "Search apps, files and themes, or type a calculation": "ابحث عن تطبيقات وملفات وسمات، أو اكتب عملية حسابية",
-  "Search apps and files, or calculate": "البحث في التطبيقات والملفات، أو الحساب",
   "Results": "النتائج",
   "Nothing found. Try another word.": "لا نتائج. جرّب كلمة أخرى.",
-  "Start typing to find apps, files and themes.": "ابدأ الكتابة للعثور على تطبيقات وملفات وسمات.",
   "Sounds": "الأصوات",
   "Full screen is not available here": "ملء الشاشة غير متاح هنا",
   "Do not disturb": "عدم الإزعاج",
@@ -4486,5 +4483,8 @@
   "On this day": "في مثل هذا اليوم",
   "Moods of the month: {0}": "مزاج هذا الشهر: {0}",
   "Time for a short break.": "حان وقت استراحة قصيرة.",
-  "Time for a long break.": "حان وقت استراحة طويلة."
+  "Time for a long break.": "حان وقت استراحة طويلة.",
+  "Search apps, files, notes, tasks and events, or type a calculation": "ابحث في التطبيقات والملفات والملاحظات والمهام والمواعيد، أو اكتب عملية حسابية",
+  "Search apps, files and notes, or calculate": "ابحث في التطبيقات والملفات والملاحظات، أو احسب",
+  "Start typing to find apps, files, notes, tasks and events.": "ابدأ الكتابة للعثور على التطبيقات والملفات والملاحظات والمهام والمواعيد."
 }

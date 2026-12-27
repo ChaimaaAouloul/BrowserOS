@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The search of the desktop (Ctrl+K) also finds notes, tasks, events and recipes, and opens them
 - Every search ignores accents and capitals, and the ways of writing alif, hamza and taa marbuta
 - Journal: the same day of other years, moods of the month
 - Countdowns tell you when their day has come

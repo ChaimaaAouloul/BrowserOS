@@ -2,7 +2,18 @@
 import { tr } from '@/i18n';
 import { ArrowLeft, FileDown, FolderPlus, Pin, Plus, Search, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { fold, matches, askConfirm, askText, cx, deleteWithUndo, saveAs, uid, useAppData } from '@/os/sdk';
+import {
+  fold,
+  matches,
+  askConfirm,
+  askText,
+  cx,
+  deleteWithUndo,
+  saveAs,
+  uid,
+  useAppData,
+  useItem,
+} from '@/os/sdk';
 import { Button, Empty, Split } from '@/ui';
 import { htmlToText, RichText, sanitizeHtml } from '@/ui/RichText';
 
@@ -27,6 +38,7 @@ export default function Notes() {
   const [q, setQ] = useState('');
   const [id, setId] = useState<string | null>(notes[0]?.id ?? null);
   const [open, setOpen] = useState(false);
+  useItem((x) => (setFolder('All'), setQ(''), setId(x), setOpen(true)));
   const note = notes.find((n) => n.id === id);
   const list = useMemo(() => {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);

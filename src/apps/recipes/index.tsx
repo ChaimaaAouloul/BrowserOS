@@ -1,7 +1,7 @@
 import { tr } from '@/i18n';
 import { ArrowLeft, Clock, Heart, Minus, Plus, Search, ShoppingBasket, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { fold, askConfirm, clamp, cx, launch, toast, uid, useAppData, useWindow } from '@/os/sdk';
+import { fold, askConfirm, clamp, cx, launch, toast, uid, useAppData, useItem, useWindow } from '@/os/sdk';
 import { addAmounts, firstList, type List } from '@/lib/shopping';
 import { scale, starters, stepMinutes, type Recipe } from '@/lib/recipes';
 import { Button, Empty, Field, Sheet } from '@/ui';
@@ -33,6 +33,7 @@ export default function Recipes() {
   const [open, setOpen] = useState<string | null>(
     typeof win.params.item === 'string' ? win.params.item : null,
   );
+  useItem((x) => (setOpen(x), setEdit(null)));
   const [q, setQ] = useState('');
   const [tag, setTag] = useState('');
   const [people, setPeople] = useState(0);

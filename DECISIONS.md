@@ -33,3 +33,7 @@
 ## A safety copy of the last changes (2026-12-27)
 
 A tab that closes does not wait for IndexedDB. Tests in Firefox on a busy machine lost a change made half a second before a reload. App data that is not confirmed yet is now also written to localStorage when the page is hidden or closed, read at the next start (or taken over by another open tab), and removed as soon as IndexedDB confirms. Only plain JSON up to 2 million characters; files are written straight away and are not part of it.
+
+- **The search of the desktop leaves the journal out.** Ctrl+K finds notes, tasks, events and recipes, but not the journal: private lines should not appear on a screen that others may see. The journal has its own search.
+- **Reading aloud uses only voices of the device.** Some browsers offer voices that send the text to a server; they are not listed.
+- **Search ignores accents, find and replace does not.** Replacing "ou" must not touch "où".

@@ -291,6 +291,17 @@ export function useShortcut(key: string, run: (e: KeyboardEvent) => void): void 
 }
 
 /** Plain keys for games, only while the window is in front and no text field has focus. */
+/** Runs when the window is asked to show one thing, at once or while it is already open. */
+export function useItem(show: (id: string) => void): void {
+  const { params } = useWindow();
+  const last = useRef(show);
+  useEffect(() => {
+    last.current = show;
+  });
+  useEffect(() => {
+    if (params.item) last.current(params.item);
+  }, [params]);
+}
 export function useKeys(run: (e: KeyboardEvent) => void, onUp?: (e: KeyboardEvent) => void): void {
   const { active } = useWindow();
   const ref = useRef({ run, onUp });
