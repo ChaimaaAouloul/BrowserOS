@@ -6,7 +6,9 @@
 <p align="center">
   <a href="https://chaimaaaouloul.github.io/BrowserOS/app/"><strong>Open the live demo</strong></a>
   &nbsp;·&nbsp; <a href="https://chaimaaaouloul.github.io/BrowserOS/">Website</a>
-  &nbsp;·&nbsp; <a href="https://chaimaaaouloul.github.io/BrowserOS/fr/" lang="fr">En français</a>
+  &nbsp;·&nbsp; <a href="https://chaimaaaouloul.github.io/BrowserOS/fr/" lang="fr">Français</a>
+  &nbsp;·&nbsp; <a href="https://chaimaaaouloul.github.io/BrowserOS/es/" lang="es">Español</a>
+  &nbsp;·&nbsp; <a href="https://chaimaaaouloul.github.io/BrowserOS/ar/" lang="ar">العربية</a>
   &nbsp;·&nbsp; <a href="docs/APP_TUTORIAL.md">Build an app</a>
   &nbsp;·&nbsp; <a href="ROADMAP.md">Roadmap</a>
 </p>
@@ -20,6 +22,10 @@
 BrowserOS is a desktop that runs in a web page: windows, files, a dock, search, widgets and a full set of apps. Write a document, edit a photo, sign a PDF, compose a beat, play chess, plan the week. Close the tab, come back tomorrow, and everything is where you left it.
 
 It is not an operating system. It is what an operating system feels like, without installing anything.
+
+## Works with the files you have
+
+Documents opens and writes Word files, Sheets does the same with Excel and CSV, PDF annotates, signs and merges, and the E-book Reader opens EPUB. Pictures, music, videos and ZIP archives open too. Everything is read on your device.
 
 ## Your data stays with you
 
@@ -113,7 +119,8 @@ npm run build && npm run test:e2e   # the real thing, in a browser
 - Every change is tested in Chromium with all apps, and in Firefox and Safari's engine for the desktop, files and a part of the apps. Real iPhones and iPads have not been tried yet.
 - Screen and voice recording need a real device, so automated tests cover only the parts around them.
 - Browsers may clear a site's data after long periods without a visit. The app asks them not to.
-- The interface is in English for now.
+- Word and Excel files open as copies. Texts, headings, lists, tables, pictures, formulas and simple looks come through; macros, charts and page headers do not.
+- The Arabic and Spanish texts have not been reviewed by a native speaker yet.
 
 ## Credits
 

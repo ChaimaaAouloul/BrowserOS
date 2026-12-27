@@ -11,6 +11,8 @@ export interface List {
   items: Buy[];
 }
 export const firstList = (): List[] => [{ id: 'main', name: 'Groceries', items: [] }];
+/** "Milk, bread" is two things, "1,5 l of milk" is one. The Arabic comma counts too. */
+export const split = (text: string) => text.split(/\n|[,،](?!\d)/);
 /** Adds lines to a list, skipping what is already waiting there. */
 export function addTo(lists: List[], id: string, lines: string[]): List[] {
   const all = lists.length ? lists : firstList();

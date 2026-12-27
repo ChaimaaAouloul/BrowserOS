@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-27 12:36 CET — Documentation
+
+- README and website say which files open here, in four languages; the README no longer says the interface is only in English
+- The Arabic comma separates things in the shopping list too
+- Next: a presentation app
+
 ## 2026-12-27 12:26 CET — Widgets
 
 - Five new widgets: Shopping list, Budget, Virtual Pet, Recent files and Time gone by

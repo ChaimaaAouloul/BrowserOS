@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Body } from '@/apps/pet/Body';
 import { care, mood, passTime, type Act, type Pet } from '@/apps/pet/logic';
 import { inCurrency, inMonth, type Entry } from '@/lib/budget';
-import { addTo, firstList, type List } from '@/lib/shopping';
+import { addTo, firstList, split, type List } from '@/lib/shopping';
 import { kindLabel } from '@/os/mime';
 import { launch, openFile } from '@/os/registry';
 import { useAppData, useFilesOf, useNow } from '@/os/sdk';
@@ -88,7 +88,7 @@ export function ShoppingWidget() {
         className="mt-1 flex gap-1"
         onSubmit={(e) => {
           e.preventDefault();
-          if (text.trim()) setLists((ls) => addTo(ls, list.id, text.split(/[,،]/)));
+          if (text.trim()) setLists((ls) => addTo(ls, list.id, split(text)));
           setText('');
         }}
       >

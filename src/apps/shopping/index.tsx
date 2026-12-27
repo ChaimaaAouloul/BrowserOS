@@ -2,7 +2,7 @@
 import { ClipboardPaste, Plus, Printer, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { askConfirm, askText, cx, play, toast, uid, useAppData } from '@/os/sdk';
-import { addTo, firstList, type List } from '@/lib/shopping';
+import { addTo, firstList, split, type List } from '@/lib/shopping';
 import { Button, Empty, Toolbar } from '@/ui';
 
 export default function Shopping() {
@@ -110,7 +110,7 @@ export default function Shopping() {
         onSubmit={(e) => {
           e.preventDefault();
           // Pasting "milk, eggs" adds two things; a comma inside a number stays.
-          setLists(addTo(lists, list.id, text.split(/\n|,(?!\d)/)));
+          setLists(addTo(lists, list.id, split(text)));
           setText('');
         }}
       >
