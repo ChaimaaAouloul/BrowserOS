@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-27 20:44 CET — Names for the accent colours
+
+- Settings: the accent colours have names in the four languages; screen readers read out their codes before
+- Final run in progress: no failure in Chromium and on the phone. Four tests failed in Firefox while three Firefox windows shared four processor cores; they passed on GitHub with the same code and are run again alone
+
 ## 2026-12-27 20:31 CET — Final run started
 
 - The whole test suite is running on the build of 20:18, in Chromium, a phone, Firefox and Safari's engine

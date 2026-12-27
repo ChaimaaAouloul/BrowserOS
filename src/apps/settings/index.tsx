@@ -26,6 +26,8 @@ const TABS = [
   { id: 'storage', name: 'Storage and privacy', icon: Database },
   { id: 'about', name: 'About', icon: Info },
 ];
+/** The names of ACCENTS, in the same order. */
+const ACCENT_NAMES = ['Teal', 'Blue', 'Purple', 'Magenta', 'Red', 'Orange', 'Olive', 'Green', 'Grey'];
 const Row = ({ label, children }: { label: string; children: React.ReactNode }) => (
   <div className="flex flex-wrap items-center justify-between gap-3 py-2 text-sm">
     <span>{label}</span>
@@ -66,11 +68,12 @@ export default function Settings() {
             <Button pressed={s.accent === null} onClick={() => setSettings({ accent: null })}>
               Theme
             </Button>
-            {ACCENTS.map((c) => (
+            {ACCENTS.map((c, i) => (
               <button
                 type="button"
                 key={c}
-                aria-label={c}
+                aria-label={ACCENT_NAMES[i]}
+                title={ACCENT_NAMES[i]}
                 aria-pressed={s.accent === c}
                 className={cx(
                   'size-7 rounded-full',
