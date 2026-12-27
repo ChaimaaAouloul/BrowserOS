@@ -41,6 +41,7 @@ interface Quiz {
   score: number;
   answer: Country | null;
 }
+const GRID = geoGraticule10();
 const isKnown = (s: Shape) => BY_ID.get(String(s.id)) ?? BY_ID.get(s.properties.name);
 function newQuiz(find: boolean): Quiz {
   // On the globe, ask only for countries large enough to hit.
@@ -68,7 +69,17 @@ export default function World() {
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const cv = useRef<HTMLCanvasElement>(null);
   const size = useCanvasSize(cv);
-  const view = useRef({ lon: 10, lat: 20, zoom: 1, tx: 10, ty: 20, moving: 0, idle: true });
+  const view = useRef({
+    lon: 10,
+    lat: 20,
+    zoom: 1,
+    tx: 10,
+    ty: 20,
+    moving: 0,
+    idle: true,
+    turned: 0,
+    wait: 0,
+  });
   const drag = useRef<{
     x: number;
     y: number;
@@ -117,9 +128,17 @@ export default function World() {
     const c = cv.current?.getContext('2d');
     const { w, h, dpr } = size;
     if (!c || !w || !low.length) return;
-    if (v.idle && mode === 'explore' && !flat && !drag.current) {
-      v.tx = v.lon = v.lon + dt * 4;
-      dirty.current = true;
+    const turning = v.idle && mode === 'explore' && !flat && !drag.current;
+    if (turning) {
+      // A slow turn to say hello, thirty times a second; then the globe rests, and so does the battery.
+      v.wait += dt;
+      v.turned += dt;
+      if (v.turned > 15) v.idle = false;
+      if (v.wait >= 0.032) {
+        v.tx = v.lon = v.lon + v.wait * 4;
+        v.wait = 0;
+        dirty.current = true;
+      }
     }
     const dl = ((((v.tx - v.lon + 540) % 360) + 360) % 360) - 180;
     if (Math.abs(dl) + Math.abs(v.ty - v.lat) > 0.05) {
@@ -132,26 +151,41 @@ export default function World() {
     if (v.moving > 0 && (v.moving -= dt) <= 0) dirty.current = true;
     if (!dirty.current) return;
     dirty.current = false;
-    c.canvas.width = w * dpr;
-    c.canvas.height = h * dpr;
+    if (c.canvas.width !== Math.round(w * dpr) || c.canvas.height !== Math.round(h * dpr)) {
+      c.canvas.width = Math.round(w * dpr);
+      c.canvas.height = Math.round(h * dpr);
+    }
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, w, h);
     const p = project(w, h);
+    // Fewer points while it moves: nobody sees the difference.
+    if (turning) p.precision(3);
     const path = geoPath(p, c);
     c.beginPath();
     path({ type: 'Sphere' });
     c.fillStyle = '#bcdde6';
     c.fill();
     c.beginPath();
-    path(geoGraticule10());
+    path(GRID);
     c.strokeStyle = 'rgb(255 255 255 / .45)';
     c.lineWidth = 0.7;
     c.stroke();
     // The detailed coastlines are drawn once the globe stands still.
-    const set = high.length && v.moving <= 0 && !(v.idle && mode === 'explore' && !flat) ? high : low;
+    const set = high.length && v.moving <= 0 && !(v.idle && turning) ? high : low;
     c.lineWidth = 0.7;
     c.strokeStyle = '#fbf7ec';
     c.lineJoin = 'round';
-    for (const s of set) {
+    // While it turns, countries of one colour are drawn in one go.
+    const plain = set === low && !sel && !target && !hover && !quiz?.answer;
+    if (plain)
+      for (const [region, all] of Map.groupBy(set, (s) => isKnown(s)?.region ?? '')) {
+        c.beginPath();
+        for (const s of all) path(s);
+        c.fillStyle = LAND[region] ?? '#cfcdbf';
+        c.fill();
+        c.stroke();
+      }
+    for (const s of plain ? [] : set) {
       const k = isKnown(s);
       c.beginPath();
       path(s);

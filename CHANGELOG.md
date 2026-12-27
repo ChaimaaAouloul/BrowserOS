@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- World Explorer no longer keeps the processor busy: the globe turns for a moment, then rests
+
 - Notes and Documents: lists to tick (type `[]` and a space, or use the button; Ctrl+Enter ticks), kept in Markdown, Word, text and web files; `- `, `1. `, `# ` and `> ` start a list, heading or quote
 - Notes: folders can be renamed on a phone, links open there with a touch, and pinning a note keeps its date
 - Clock: several timers at once, from recipes too; the time left before each alarm; cities such as Fez or San Francisco, in your language and without accents, and a message when a city is not found

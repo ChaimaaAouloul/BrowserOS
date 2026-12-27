@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-27 18:26 CET — Use at rest
+
+- Measured what each of the 92 apps uses when nobody touches it: World Explorer kept a processor core 99 % busy. It draws less often and with fewer points while it turns (about 60 %), then stops after 15 seconds (4 to 9 %)
+- All other apps are at 1 % or less at rest, except games and animations (Aquarium the most, 20 to 32 %)
+
 ## 2026-12-27 18:12 CET — Clock and Notes
 
 - Clock: several timers at once (recipes use them too, two steps can run together), time left before each alarm, 150 cities found in four languages and without accents, and a message when nothing is found
