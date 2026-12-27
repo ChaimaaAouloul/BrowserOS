@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Recipes: a step that names a time starts the timer, and the screen stays on while you cook
+- Shopping List remembers what you often buy; items and lists can be corrected
 - Calendar: change or delete one event of a series, those after it or all; events of several days; an end for those that repeat; every two weeks, Monday to Friday, same weekday of the month; move and stretch events with the mouse
 - Calendar files keep all of this, and those of other calendars open with their time zones, reminders, moved and cancelled days
 - Fixed: the calendar on the desktop did not show events that repeat, and two reminders of the same minute came twice

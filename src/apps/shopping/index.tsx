@@ -1,8 +1,8 @@
 // i18n: list
-import { ClipboardPaste, Plus, Printer, Trash2, X } from 'lucide-react';
+import { Copy, Pencil, Plus, Printer, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { askConfirm, askText, cx, play, toast, uid, useAppData } from '@/os/sdk';
-import { addTo, firstList, split, type List } from '@/lib/shopping';
+import { addTo, firstList, remember, split, suggest, type List, type Usual } from '@/lib/shopping';
 import { Button, Empty, Toolbar } from '@/ui';
 
 export default function Shopping() {
@@ -15,7 +15,8 @@ export default function Shopping() {
     setLists(lists.map((l) => (l.id === list.id ? { ...l, items } : l)));
   const open = list.items.filter((i) => !i.done);
   const done = list.items.filter((i) => i.done);
-  const usual = [...new Set(lists.flatMap((l) => l.items.filter((i) => i.done).map((i) => i.text)))];
+  const [usual, setUsual] = useAppData<Usual>('shopping.usual', {});
+  const often = suggest(usual, list.items);
   const row = (i: List['items'][number]) => (
     <li key={i.id} className="flex items-center gap-1 border-b border-line">
       <label className="flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-3">
@@ -30,6 +31,15 @@ export default function Shopping() {
         />
         <span className={cx('min-w-0 wrap-anywhere', i.done && 'text-muted line-through')}>{i.text}</span>
       </label>
+      <Button
+        tone="ghost"
+        icon={<Pencil size={15} />}
+        aria-label={`Change ${i.text}`}
+        onClick={async () => {
+          const now = (await askText({ title: 'Change this item', value: i.text, ok: 'Save' }))?.trim();
+          if (now) patch(list.items.map((x) => (x.id === i.id ? { ...x, text: now } : x)));
+        }}
+      />
       <Button
         tone="ghost"
         icon={<X size={15} />}
@@ -65,10 +75,22 @@ export default function Shopping() {
             setAt(id);
           }}
         />
+        <Button
+          tone="ghost"
+          icon={<Pencil size={15} />}
+          aria-label="Rename this list"
+          title="Rename this list"
+          onClick={async () => {
+            const name = (
+              await askText({ title: 'Rename this list', value: list.name, ok: 'Rename' })
+            )?.trim();
+            if (name) setLists(lists.map((l) => (l.id === list.id ? { ...l, name } : l)));
+          }}
+        />
         <span className="flex-1" />
         <Button
           tone="ghost"
-          icon={<ClipboardPaste size={16} />}
+          icon={<Copy size={16} />}
           aria-label="Copy as text"
           title="Copy as text"
           disabled={!open.length}
@@ -124,7 +146,7 @@ export default function Shopping() {
           onChange={(e) => setText(e.target.value)}
         />
         <datalist id="usual-items">
-          {usual.map((u) => (
+          {often.map((u) => (
             <option key={u} value={u} />
           ))}
         </datalist>
@@ -133,6 +155,24 @@ export default function Shopping() {
         </Button>
       </form>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+        {often.length > 0 && (
+          <section className="mb-3">
+            <h2 className="mb-1.5 text-sm text-muted">You often buy</h2>
+            <div className="flex flex-wrap gap-1.5">
+              {often.slice(0, 8).map((t) => (
+                <button
+                  type="button"
+                  key={t}
+                  className="flex min-h-9 max-w-full items-center gap-1 rounded-full bg-sunken px-3 text-sm hover:bg-tint pointer-coarse:min-h-11"
+                  onClick={() => setLists(addTo(lists, list.id, [t]))}
+                >
+                  <Plus size={13} className="flex-none" />
+                  <span className="truncate">{t}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
         {!list.items.length && (
           <Empty title="Nothing to buy">Add things here, or send them over from a recipe.</Empty>
         )}
@@ -141,7 +181,7 @@ export default function Shopping() {
           <>
             <div className="mt-6 flex items-center justify-between">
               <h2 className="font-semibold">In the basket</h2>
-              <Button onClick={() => patch(open)}>Clear</Button>
+              <Button onClick={() => (setUsual((u) => remember(u, done)), patch(open))}>Clear</Button>
             </div>
             <ul>{done.map(row)}</ul>
           </>
@@ -156,6 +196,7 @@ function print(l: List) {
   document.body.append(f);
   const d = f.contentDocument!;
   d.title = l.name;
+  d.documentElement.dir = document.documentElement.dir;
   const h = d.createElement('h1');
   h.textContent = l.name;
   d.body.style.cssText = 'font:16px/1.9 sans-serif;columns:2';

@@ -249,3 +249,42 @@ test('budget: a monthly expense can stop without losing the months before, and t
   await expect(w.getByRole('button', { name: /^Gym/ })).toContainText('50');
   expect(errors).toEqual([]);
 });
+
+test('shopping: remembers what is bought often, corrects an item, renames a list', async ({ page }) => {
+  await start(page);
+  await open(page, 'Shopping');
+  const w = win(page, 'shopping');
+  await w.getByLabel('Add an item').fill('Mlik, eggs');
+  await page.keyboard.press('Enter');
+  await w.getByRole('button', { name: 'Change Mlik' }).click();
+  await page.getByRole('dialog').getByRole('textbox').fill('Milk');
+  await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
+  await w.getByRole('checkbox', { name: 'Milk' }).click();
+  await w.getByRole('button', { name: 'Clear' }).click();
+  await expect(w.getByRole('checkbox', { name: 'Milk' })).toHaveCount(0);
+  await w.getByRole('button', { name: 'Milk', exact: true }).click();
+  await expect(w.getByRole('checkbox', { name: 'Milk' })).toBeVisible();
+  await w.getByRole('button', { name: 'Rename this list' }).click();
+  await page.getByRole('dialog').getByRole('textbox').fill('Weekend');
+  await page.getByRole('dialog').getByRole('button', { name: 'Rename' }).click();
+  await expect(w.getByLabel('List', { exact: true }).locator('option')).toHaveText(['Weekend']);
+});
+
+test('recipes: a step with a time starts the timer', async ({ page }) => {
+  const errors = watch(page);
+  await start(page);
+  await open(page, 'Recipes');
+  const r = win(page, 'recipes');
+  await r
+    .getByRole('button', { name: /Shakshuka/ })
+    .first()
+    .click();
+  await r.getByRole('button', { name: 'Cook step by step' }).click();
+  await r.getByRole('button', { name: 'Start 10 min' }).click();
+  await expect(r.getByRole('timer')).toHaveText(/^(10:00|9:5\d)$/);
+  await r.getByRole('button', { name: 'Next step' }).click();
+  await expect(r.getByRole('timer')).toBeVisible();
+  await r.getByRole('button', { name: 'Stop the timer' }).click();
+  await expect(r.getByRole('timer')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

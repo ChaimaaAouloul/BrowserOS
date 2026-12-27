@@ -3,8 +3,9 @@ import { ArrowLeft, Clock, Heart, Minus, Plus, Search, ShoppingBasket, Users } f
 import { useEffect, useState } from 'react';
 import { askConfirm, clamp, cx, launch, toast, uid, useAppData, useWindow } from '@/os/sdk';
 import { addTo, firstList, type List } from '@/lib/shopping';
-import { scale, starters, type Recipe } from '@/lib/recipes';
+import { scale, starters, stepMinutes, type Recipe } from '@/lib/recipes';
 import { Button, Empty, Field, Sheet } from '@/ui';
+import { StepTimer } from './StepTimer';
 
 const TINT = ['#ecd9c4', '#cfe3dd', '#d9e6c6', '#eee1b8', '#ecd0d3', '#d6dcec'];
 const tint = (r: Recipe) => TINT[[...r.name].reduce((a, c) => a + c.charCodeAt(0), 0) % TINT.length];
@@ -40,6 +41,27 @@ export default function Recipes() {
   useEffect(() => {
     if (!stored) setStored(starters());
   }, [stored, setStored]);
+  // Wet or floury hands cannot wake the screen again.
+  const cooking = step >= 0;
+  useEffect(() => {
+    if (!cooking || !navigator.wakeLock) return;
+    let lock: WakeLockSentinel | undefined;
+    let over = false;
+    const keep = () => {
+      if (document.visibilityState === 'visible')
+        navigator.wakeLock.request('screen').then(
+          (l) => (over ? void l.release() : (lock = l)),
+          () => {},
+        );
+    };
+    keep();
+    document.addEventListener('visibilitychange', keep);
+    return () => {
+      over = true;
+      document.removeEventListener('visibilitychange', keep);
+      void lock?.release();
+    };
+  }, [cooking]);
   const all = stored ?? [];
   const r = all.find((x) => x.id === open);
   const save = (x: Recipe) =>
@@ -160,8 +182,11 @@ export default function Recipes() {
           aria-live="polite"
           className="m-auto max-w-2xl text-2xl leading-snug font-semibold text-balance @2xl:text-4xl"
         >
-          {r.steps[step]}
+          {tr(r.steps[step])}
         </p>
+        <div className="mb-6 flex min-h-12 justify-center">
+          <StepTimer minutes={stepMinutes(tr(r.steps[step]))} label={r.name} />
+        </div>
         <div className="flex justify-between">
           <Button className="min-h-12! px-6" disabled={!step} onClick={() => setStep(step - 1)}>
             Back
@@ -192,7 +217,7 @@ export default function Recipes() {
             <span className="flex items-center gap-1.5">
               <Clock size={16} /> {r.minutes} min
             </span>
-            {r.tags.join(', ')}
+            {r.tags.map((t) => tr(t)).join(', ')}
           </p>
         </header>
         <div className="grid gap-8 p-6 @2xl:grid-cols-[17rem_1fr]">

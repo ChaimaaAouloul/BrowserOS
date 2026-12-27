@@ -145,3 +145,13 @@ const STARTERS = [
   ),
 ];
 export const starters = (): Recipe[] => STARTERS.map((x) => ({ ...x, id: uid() }));
+
+/** The time a step names, in minutes: 10 for "Simmer for 10 to 12 minutes", or 0. */
+export function stepMinutes(text: string): number {
+  const m =
+    /(\d+)(?:\s*(?:-|–|to|à|a|أو|إلى)\s*\d+)?\s*(?:(h|hours?|heures?|horas?|ساعات|ساعة)|min|mins|minutes?|minutos?|دقيقة|دقائق)(?![\p{L}\d])/iu.exec(
+      text,
+    );
+  const n = m ? +m[1] * (m[2] ? 60 : 1) : 0;
+  return n <= 1440 ? n : 0;
+}

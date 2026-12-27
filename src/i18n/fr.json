@@ -3850,5 +3850,11 @@
   "Every month, same weekday": "Chaque mois, même jour de la semaine",
   "As in the file it came from": "Comme dans le fichier d’origine",
   "Only this one was changed. The others stay as they are.": "Seul celui-ci a changé. Les autres restent comme avant.",
-  "Until (optional)": "Jusqu’au (facultatif)"
+  "Until (optional)": "Jusqu’au (facultatif)",
+  "Change {0}": "Modifier {0}",
+  "Change this item": "Modifier cet article",
+  "Rename this list": "Renommer cette liste",
+  "You often buy": "Vous achetez souvent",
+  "Start {0} min": "Lancer {0} min",
+  "Stop the timer": "Arrêter le minuteur"
 }

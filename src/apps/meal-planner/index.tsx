@@ -110,7 +110,7 @@ export default function MealPlanner() {
                     </button>
                     <button
                       className="grid size-10 flex-none place-items-center"
-                      aria-label={`Clear ${m.toLowerCase()}`}
+                      aria-label={`Clear ${tr(m).toLowerCase()}`}
                       onClick={() => put(key, '')}
                     >
                       <X size={15} />

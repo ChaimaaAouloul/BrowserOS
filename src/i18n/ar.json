@@ -4313,5 +4313,11 @@
   "Every month, same weekday": "كل شهر، نفس يوم الأسبوع",
   "As in the file it came from": "كما في الملف الأصلي",
   "Only this one was changed. The others stay as they are.": "تغيّر هذا فقط. تبقى المواعيد الأخرى كما هي.",
-  "Until (optional)": "حتى (اختياري)"
+  "Until (optional)": "حتى (اختياري)",
+  "Change {0}": "تغيير {0}",
+  "Change this item": "تغيير هذا العنصر",
+  "Rename this list": "إعادة تسمية القائمة",
+  "You often buy": "تشتري غالبًا",
+  "Start {0} min": "ابدأ {0} دقيقة",
+  "Stop the timer": "إيقاف المؤقت"
 }

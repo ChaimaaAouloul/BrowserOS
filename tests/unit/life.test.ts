@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 import { strToU8, zipSync } from 'fflate';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { remember, suggest } from '@/lib/shopping';
 import { changeFrom, inMonth, inYear, stopFrom, toCents, type Entry } from '@/lib/budget';
 import { phaseAt } from '@/apps/breathing';
 import { daysTo } from '@/lib/countdown';
 import { pickIndex } from '@/apps/decision-wheel';
 import { srtToVtt } from '@/apps/video/subs';
 import { readEpub, readText, resolve } from '@/lib/epub';
-import { parseAmount, scale } from '@/lib/recipes';
+import { parseAmount, scale, stepMinutes } from '@/lib/recipes';
 import { addTo, firstList } from '@/lib/shopping';
 import { nextDue, readRepeat, tick } from '@/lib/tasks';
 import type { Task } from '@/lib/data-types';
@@ -173,4 +174,22 @@ describe('tasks that repeat', () => {
     expect(readRepeat('اتصل بأمي كل أسبوع')).toEqual(['اتصل بأمي', 'week']);
     expect(readRepeat('every day')).toEqual(['every day', undefined]);
   });
+});
+it('reads the time of a step', () => {
+  const l = [
+    'Cook for 5 to 7 minutes.',
+    'Cuire 2 heures',
+    '20 دقيقة',
+    'de 5 a 7 minutos',
+    'Add 2 minced onions',
+    'Stir',
+    '10 min.',
+  ];
+  expect(l.map(stepMinutes)).toEqual([5, 120, 20, 5, 0, 0, 10]);
+});
+it('remembers what is bought often', () => {
+  const buy = (...l: string[]) => l.map((text) => ({ id: text, text, done: true }));
+  const u = remember(remember({}, buy('Milk', 'Eggs')), buy('eggs', 'Bread'));
+  expect(u).toEqual({ Eggs: 2, Milk: 1, Bread: 1 });
+  expect(suggest(u, buy('milk'))).toEqual(['Eggs', 'Bread']);
 });

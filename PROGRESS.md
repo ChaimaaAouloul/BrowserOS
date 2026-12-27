@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-27 16:10 CET — Recipes and shopping
+
+- Recipes: a step that names a time offers a timer (four languages), and the screen stays on while cooking
+- Shopping List: remembers what is often bought after the basket is cleared, items and lists can be corrected; printing follows the direction of the language
+- Calendar files compared with the Python library "recurring-ical-events": the same dates both ways, except the 31st in short months, which we put on the last day on purpose
+- Random clicking in 92 apps on the version with the new Calendar: no crash
+
 ## 2026-12-27 16:01 CET — Calendar
 
 - Calendar: one event of a series, those after it, or all can change or go; events of several days; an end date; three more ways to repeat; moving and stretching with the mouse

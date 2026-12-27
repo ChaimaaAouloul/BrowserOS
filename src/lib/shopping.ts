@@ -26,3 +26,18 @@ export function addTo(lists: List[], id: string, lines: string[]): List[] {
     return { ...l, items: [...l.items, ...fresh.map((text) => ({ id: uid(), text, done: false }))] };
   });
 }
+/** How often each thing was bought. The most usual 60 are kept. */
+export type Usual = Record<string, number>;
+export function remember(usual: Usual, items: Buy[]): Usual {
+  const next = new Map(Object.entries(usual));
+  for (const { text } of items) {
+    const known = [...next.keys()].find((k) => k.toLowerCase() === text.toLowerCase()) ?? text;
+    next.set(known, (next.get(known) ?? 0) + 1);
+  }
+  return Object.fromEntries([...next].sort((a, b) => b[1] - a[1]).slice(0, 60));
+}
+/** What is bought often and not on the list yet. */
+export const suggest = (usual: Usual, items: Buy[]): string[] => {
+  const there = new Set(items.map((i) => i.text.toLowerCase()));
+  return Object.keys(remember(usual, [])).filter((t) => !there.has(t.toLowerCase()));
+};
