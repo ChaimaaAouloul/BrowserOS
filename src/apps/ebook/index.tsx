@@ -128,6 +128,11 @@ function Reader({ id, onClose }: { id: string; onClose: () => void }) {
   const gap = 56;
   useLayoutEffect(() => {
     if (!flow.current || !box.w) return;
+    // Chrome can keep the columns of the size before for some paragraphs, and then counts empty pages.
+    // Taken out and put back, the text is laid out anew.
+    flow.current.style.display = 'none';
+    void flow.current.offsetWidth;
+    flow.current.style.display = '';
     const n = Math.max(1, Math.round((flow.current.scrollWidth + gap) / (box.w + gap)));
     setPages(n);
     setPage(Math.min(n - 1, Math.floor(want.current * n + 0.0001)));
@@ -228,6 +233,11 @@ function Reader({ id, onClose }: { id: string; onClose: () => void }) {
   }, [reading, ch, book, spoken]);
   // Pictures change the length of a chapter when they arrive.
   const relayout = () => setBox((b) => ({ ...b }));
+  // So do the letters of a font, which take less room or more than those shown before it.
+  useEffect(() => {
+    document.fonts.addEventListener('loadingdone', relayout);
+    return () => document.fonts.removeEventListener('loadingdone', relayout);
+  }, []);
   const go = (c: number, p: number, n = pages) => {
     want.current = p / n;
     setSeek(null);

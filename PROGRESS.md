@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-27 19:35 CET — Empty pages
+
+- E-book Reader: a chapter could count pages that stay empty (8 instead of 6 in the example). Chrome kept the columns it had made before the window had a width. Found through the reading test, which failed on GitHub
+
 ## 2026-12-27 19:28 CET — Many files at once
 
 - Files are written in groups instead of one after the other. Importing 700 files: 24.2 s on the live site before, 0.4 s now
