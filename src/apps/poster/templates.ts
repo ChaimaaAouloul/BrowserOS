@@ -1,4 +1,5 @@
 // i18n: all
+import { ahead } from '@/i18n';
 import type { Item, Page } from './draw';
 
 type I = Omit<Partial<Item>, 'id'> & Pick<Item, 'kind' | 'x' | 'y' | 'w' | 'color'>;
@@ -11,6 +12,8 @@ const page = (w: number, h: number, bg: string, items: I[]): Page => ({
     h: i.h ?? (i.size ?? 0) * 1.12 * (i.text?.split('\n').length ?? 1),
     angle: 0,
     ...i,
+    // Right to left, a text that starts at the left margin moves to the right one.
+    x: ahead < 0 && i.kind === 'text' && !i.align ? w - i.x - i.w : i.x,
   })),
 });
 const stripes = (n: number, x: number, y: number, w: number, h: number, colors: string[]): I[] =>

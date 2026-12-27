@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-27 11:25 CET — Arabic, details
+
+- Texts on posters, vision boards and paintings start on the right when they are written in Arabic or Hebrew, in any language of the interface
+- "Clear" in Cozy Room is the weather again in French and Spanish, not "erase"; hours, password length and volume have their own words
+- A check of every Arabic app at phone and desktop width: no cut text except the month in Calendar on a phone
+
 ## 2026-12-27 11:19 CET — Arabic
 
 - The interface speaks Arabic, about 4,000 texts written by hand, from right to left. Not reviewed by a native speaker yet

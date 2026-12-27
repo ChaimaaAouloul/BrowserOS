@@ -36,7 +36,7 @@ import {
   useShortcut,
 } from '@/os/sdk';
 import { Button, Divider, Field, Sheet, Slider, Spacer, Toolbar } from '@/ui';
-import { drawPage, FONTS, LINE, wrapText, type Item, type Page } from './draw';
+import { alignOf, drawPage, FONTS, LINE, wrapText, type Item, type Page } from './draw';
 import { SIZES, TEMPLATES } from './templates';
 
 const clone = (p: Page): Page => ({ ...p, items: p.items.map((i) => ({ ...i, id: uid() })) });
@@ -417,7 +417,7 @@ export default function Poster() {
                       <Button
                         key={a}
                         aria-label={`Align ${a}`}
-                        pressed={(cur.align ?? 'left') === a}
+                        pressed={alignOf(cur) === a}
                         icon={<Icon size={15} />}
                         onClick={() => patch({ align: a })}
                       />

@@ -248,7 +248,10 @@ export default function CozyRoom() {
             <Segmented
               label="Weather outside"
               value={room.weather}
-              options={WEATHER}
+              options={WEATHER.map((w) => ({
+                value: w,
+                label: tr(w === 'Clear' ? 'Clear\u0004cozy-room' : w),
+              }))}
               onChange={(weather) => patch({ weather })}
             />
             <Segmented

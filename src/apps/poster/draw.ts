@@ -1,3 +1,4 @@
+import { textDir } from '@/os/util';
 export interface Item {
   id: string;
   kind: 'text' | 'rect' | 'circle' | 'image';
@@ -24,10 +25,10 @@ export interface Page {
   items: Item[];
 }
 export const FONTS: Record<string, string> = {
-  Onest: "'Onest Variable', sans-serif",
-  Grotesk: "'Space Grotesk Variable', sans-serif",
-  Round: "'Nunito Variable', sans-serif",
-  Tech: "'Chakra Petch', sans-serif",
+  Onest: "'Onest Variable', 'Vazirmatn Variable', sans-serif",
+  Grotesk: "'Space Grotesk Variable', 'Vazirmatn Variable', sans-serif",
+  Round: "'Nunito Variable', 'Vazirmatn Variable', sans-serif",
+  Tech: "'Chakra Petch', 'Vazirmatn Variable', sans-serif",
   Classic: "Georgia, 'Times New Roman', serif",
   Pixel: "'Pixelify Sans Variable', monospace",
   Terminal: 'VT323, monospace',
@@ -65,9 +66,11 @@ export function drawPage(
     g.translate(-i.w / 2, -i.h / 2);
     g.fillStyle = i.color;
     if (i.kind === 'text') {
-      g.textAlign = i.align ?? 'left';
+      const align = alignOf(i);
+      g.direction = textDir(i.text);
+      g.textAlign = align;
       g.textBaseline = 'alphabetic';
-      const x = i.align === 'center' ? i.w / 2 : i.align === 'right' ? i.w : 0;
+      const x = align === 'center' ? i.w / 2 : align === 'right' ? i.w : 0;
       wrapText(g, i).forEach((l, n) => g.fillText(l, x, i.size! * (0.86 + n * LINE)));
     } else {
       g.beginPath();
@@ -86,3 +89,6 @@ export function drawPage(
   }
   g.restore();
 }
+/** Arabic and Hebrew start on the right unless an alignment was chosen. */
+export const alignOf = (i: Pick<Item, 'align' | 'text'>) =>
+  i.align ?? (textDir(i.text) === 'rtl' ? 'right' : 'left');

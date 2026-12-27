@@ -15,6 +15,7 @@ import {
   useAppData,
   useFileUrl,
 } from '@/os/sdk';
+import { textDir } from '@/os/util';
 import { Button, Empty, Toolbar } from '@/ui';
 
 interface Card {
@@ -72,7 +73,10 @@ async function draw(cards: Card[], back: string): Promise<Blob> {
       c.fillStyle = word ? k.color : '#1c2f36';
       c.font = `${word ? 750 : 500} ${size}px "Onest Variable", sans-serif`;
       c.textBaseline = word ? 'middle' : 'top';
-      c.textAlign = word ? 'center' : 'left';
+      const rtl = textDir(k.text) === 'rtl';
+      c.direction = rtl ? 'rtl' : 'ltr';
+      c.textAlign = word ? 'center' : rtl ? 'right' : 'left';
+      const start = rtl ? k.w - 18 : 18;
       if (word) c.fillText(k.text, k.w / 2, k.h / 2, k.w);
       else {
         let y = 18;
@@ -80,13 +84,13 @@ async function draw(cards: Card[], back: string): Promise<Blob> {
           let line = '';
           for (const word of para.split(' ')) {
             if (c.measureText(`${line}${word}`).width > k.w - 36 && line) {
-              c.fillText(line, 18, y);
+              c.fillText(line, start, y);
               y += size * 1.35;
               line = '';
             }
             line += `${word} `;
           }
-          c.fillText(line, 18, y);
+          c.fillText(line, start, y);
           y += size * 1.35;
         }
       }

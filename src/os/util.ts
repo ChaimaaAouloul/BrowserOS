@@ -89,3 +89,6 @@ export const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(
 export const prefersReducedMotion = () =>
   document.documentElement.dataset.motion === 'reduced' ||
   matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Direction of a text drawn on a canvas, from its first letter. */
+export const textDir = (s = ''): 'rtl' | 'ltr' =>
+  /[\u0590-\u08ff\ufb1d-\ufefc]/.test(/\p{L}/u.exec(s)?.[0] ?? '') ? 'rtl' : 'ltr';

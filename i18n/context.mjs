@@ -15,7 +15,7 @@ export const CONTEXT = {
   flashcards: ['Back'],
   journal: ['Low'],
   kanban: ['Board'],
-  passwords: ['Space'],
+  passwords: ['Length', 'Space'],
   pet: ['Clean'],
   pdf: ['Draw'],
   'photo-editor': ['Light'],

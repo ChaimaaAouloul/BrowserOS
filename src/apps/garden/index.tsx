@@ -1,4 +1,5 @@
 // i18n: values
+import { tr } from '@/i18n';
 import { Coins, Droplets, Plus, Shovel } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { unlock } from '@/os/achievements';
@@ -180,7 +181,11 @@ export function Plant({ k, grown }: { k: Kind; grown: number }) {
   );
 }
 const left = (m: number) =>
-  m < 1 ? 'under a minute' : m < 60 ? `${Math.ceil(m)} min` : `${Math.ceil(m / 60)} h`;
+  m < 1
+    ? 'under a minute'
+    : m < 60
+      ? `${Math.ceil(m)} min`
+      : tr('{0} h').replace('{0}', String(Math.ceil(m / 60)));
 export default function GardenApp() {
   const [g, setG] = useAppData<Garden>('garden.state', start(Date.now()));
   const [seed, setSeed] = useAppData('garden.seed', 'daisy');

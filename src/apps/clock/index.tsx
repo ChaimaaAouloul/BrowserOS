@@ -80,7 +80,9 @@ function World() {
   const offset = (z: string) => {
     const at = (tz?: string) => new Date(now.toLocaleString('en-US', { timeZone: tz })).getTime();
     const h = Math.round((at(z) - at()) / 900_000) / 4;
-    return h === 0 ? 'Same time as here' : `${Math.abs(h)} h ${tr(h > 0 ? 'ahead' : 'behind')}`;
+    return h === 0
+      ? 'Same time as here'
+      : `${tr('{0} h').replace('{0}', String(Math.abs(h)))} ${tr(h > 0 ? 'ahead' : 'behind')}`;
   };
   return (
     <div className="grid gap-4">

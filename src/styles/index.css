@@ -665,3 +665,8 @@ textarea,
 .book-text :is(p, h1, h2, h3, li, blockquote, pre) {
   unicode-bidi: plaintext;
 }
+
+/* Inside a drawing, "start" stays on the left. */
+svg {
+  direction: ltr;
+}

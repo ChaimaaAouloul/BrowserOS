@@ -41,6 +41,7 @@ import {
   useShortcut,
   type FsNode,
 } from '@/os/sdk';
+import { textDir } from '@/os/util';
 import { Button, Divider, Loading, Slider, Spacer, Toolbar } from '@/ui';
 import { floodFill } from './fill';
 
@@ -334,6 +335,8 @@ export default function Paint() {
       setup(g);
       g.font = `600 ${Math.max(14, size * 5)}px 'Onest Variable', sans-serif`;
       g.textBaseline = 'middle';
+      g.textAlign = 'left';
+      g.direction = textDir(text);
       g.fillText(text, x, y);
       g.restore();
       return remember(before);
