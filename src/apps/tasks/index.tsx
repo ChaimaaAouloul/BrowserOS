@@ -227,9 +227,9 @@ export default function Tasks() {
               const n = tasks.filter((t) => t.list === view).length;
               if (
                 !(await askConfirm({
-                  title: `Delete the list “${view}”?`,
+                  title: `Delete the list “${tr(view)}”?`,
                   body: n
-                    ? `Its ${n} task${n > 1 ? 's' : ''} will move to ${lists.find((l) => l !== view)}.`
+                    ? `Its ${n} task${n > 1 ? 's' : ''} will move to ${tr(lists.find((l) => l !== view)!)}.`
                     : undefined,
                   ok: 'Delete list',
                   danger: true,

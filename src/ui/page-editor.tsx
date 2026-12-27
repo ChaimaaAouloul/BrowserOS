@@ -496,7 +496,7 @@ export function Panel({ ed, children }: { ed: PageEditor; children: ReactNode })
                 >
                   {Object.keys(FONTS).map((f) => (
                     <option key={f} value={f}>
-                      {f}
+                      {tr(f)}
                     </option>
                   ))}
                 </select>

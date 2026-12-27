@@ -1,6 +1,8 @@
 // i18n: values
+import { tr } from '@/i18n';
 import { useEffect, useMemo, useState } from 'react';
 import { submitScore } from '@/os/achievements';
+import { appById } from '@/os/registry';
 import { cx, play, shuffle, useAppData } from '@/os/sdk';
 import { Game, useBest } from '@/ui/game';
 import { AppIcon } from '@/ui';
@@ -76,7 +78,7 @@ export default function Memory() {
     }
   };
   const names = useMemo(
-    () => Object.fromEntries(PICTURES.map((p) => [p, p.replace('g2048', '2048').replaceAll('-', ' ')])),
+    () => Object.fromEntries(PICTURES.map((p) => [p, appById(p) ? tr(appById(p)!.name) : tr('Camera')])),
     [],
   );
   return (

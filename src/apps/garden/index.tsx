@@ -274,7 +274,9 @@ export default function GardenApp() {
               ? 'Empty bed'
               : ready
                 ? `${k.name}, ready`
-                : `${k.name}, ${Math.round(p.grown * 100)}%${wet ? '' : ', dry'}`;
+                : wet
+                  ? `${k.name}, ${Math.round(p.grown * 100)}%`
+                  : `${k.name}, ${Math.round(p.grown * 100)}%, dry`;
             return (
               <button
                 key={i}

@@ -3997,5 +3997,15 @@
   "Steps of {0}": "Pasos de {0}",
   "Step {0}": "Paso {0}",
   "Delete step {0}": "Eliminar el paso {0}",
-  "Add a step": "Añadir un paso"
+  "Add a step": "Añadir un paso",
+  "{0}, {1}%, dry": "{0}, {1} %, seco",
+  "baby": "bebé",
+  "young": "joven",
+  "red": "rojo",
+  "yellow": "amarillo",
+  "acre": "acre",
+  "bit": "bit",
+  "pascal": "pascal",
+  "hectopascal": "hectopascal",
+  "Camera": "Cámara"
 }

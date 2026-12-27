@@ -1,4 +1,4 @@
-import { ahead } from '@/i18n';
+import { ahead, tr } from '@/i18n';
 import { Check, ChevronRight, File as FileIcon, Folder, Upload, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createFolder, FOLDERS, getNode, importFiles, listDir, pathOf, ROOT, useFs } from '@/os/fs';
@@ -191,7 +191,7 @@ function Browser({
             aria-current={pathOf(folder, nodes).some((p) => p.id === id)}
             onClick={() => setFolder(id)}
           >
-            <Folder size={15} className="shrink-0" /> {name}
+            <Folder size={15} className="shrink-0" /> {tr(name)}
           </button>
         ))}
       </nav>
@@ -202,7 +202,7 @@ function Browser({
             .map((p, i) => (
               <button type="button" key={p.id} className="hover:underline" onClick={() => setFolder(p.id)}>
                 {i > 0 && ' / '}
-                {p.name}
+                {p.id in FOLDERS ? tr(p.name) : p.name}
               </button>
             ))}
         </div>
@@ -226,7 +226,7 @@ function Browser({
               ) : (
                 <FileIcon size={16} className="shrink-0" />
               )}
-              <span className="flex-1 truncate">{n.name}</span>
+              <span className="flex-1 truncate">{n.id in FOLDERS ? tr(n.name) : n.name}</span>
               {n.kind === 'file' && <span className="text-xs text-muted">{formatBytes(n.size)}</span>}
             </button>
           ))}

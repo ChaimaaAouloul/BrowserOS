@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-27 15:44 CET — Translations
+
+- Pressed every button of every app in Arabic and read what appeared: folder names in the open and save dialogs and some labels for screen readers (Memory, Connect Four, Garden, Pet, Habits) were still in English; translated
+
 ## 2026-12-27 15:31 CET — Tasks
 
 - Tasks: every day, Monday to Friday, every week, month or year, also typed at the end of the title in four languages; smaller steps to tick; unticking takes the next one back

@@ -176,7 +176,7 @@ export default function PetApp() {
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3">
           <h2 className="text-lg font-bold">{pet.name}</h2>
           <p className="text-sm text-muted">
-            {stage(pet)}, {days ? `${days} day${days > 1 ? 's' : ''} old` : 'born today'}, {m}
+            {tr(stage(pet))}, {days ? `${days} day${days > 1 ? 's' : ''} old` : 'born today'}, {tr(m)}
           </p>
         </div>
         <div className="mb-3 grid grid-cols-4 gap-3">

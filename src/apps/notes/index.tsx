@@ -18,7 +18,7 @@ const titleOf = (n: Note) =>
   htmlToText(n.html)
     .split('\n')
     .find((l) => l.trim())
-    ?.slice(0, 80) || 'New note';
+    ?.slice(0, 80) || tr('New note');
 
 export default function Notes() {
   const [notes, setNotes] = useAppData<Note[]>('notes.items', []);
@@ -107,7 +107,7 @@ export default function Notes() {
                 onDoubleClick={async () => {
                   if (f === 'All') return;
                   const a = await askConfirm({
-                    title: `Folder “${f}”`,
+                    title: `Folder “${tr(f)}”`,
                     body: 'Deleting a folder keeps its notes; they move to the first remaining folder.',
                     ok: 'Rename',
                     extra: folders.length > 1 ? 'Delete folder' : undefined,
@@ -168,7 +168,7 @@ export default function Notes() {
                           month: 'short',
                         })}
                       </time>
-                      <span className="truncate">{text[1] ?? n.folder}</span>
+                      <span className="truncate">{text[1] ?? tr(n.folder)}</span>
                     </span>
                   </button>
                 </li>

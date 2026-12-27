@@ -1,4 +1,5 @@
 // i18n: values
+import { tr } from '@/i18n';
 import { useEffect, useState } from 'react';
 import { unlock } from '@/os/achievements';
 import { cx, play, useAppData, useKeys } from '@/os/sdk';
@@ -109,7 +110,7 @@ export default function Connect4() {
                 [0, 1, 2, 3, 4, 5]
                   .map((r) => b[(5 - r) * 7 + c])
                   .filter(Boolean)
-                  .map((v) => (v > 0 ? 'red' : 'yellow'))
+                  .map((v) => tr(v > 0 ? 'red' : 'yellow'))
                   .join(' ') || 'empty'
               }`}
               className="overflow-hidden rounded-lg"

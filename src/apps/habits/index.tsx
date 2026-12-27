@@ -211,7 +211,7 @@ export default function Habits() {
             onChange={(color) => setEdit({ ...edit, color })}
             options={COLORS.map((c, i) => ({
               value: c,
-              title: NAMES[i],
+              title: tr(NAMES[i]),
               label: <span className="mx-auto block size-4 rounded-full" style={{ background: c }} />,
             }))}
           />
