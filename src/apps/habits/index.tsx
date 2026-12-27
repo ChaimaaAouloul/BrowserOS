@@ -139,7 +139,7 @@ export default function Habits() {
             <>
               {habits.some((h) => h.id === edit.id) && (
                 <Button
-                  className="mr-auto"
+                  className="me-auto"
                   onClick={async () => {
                     if (
                       await askConfirm({

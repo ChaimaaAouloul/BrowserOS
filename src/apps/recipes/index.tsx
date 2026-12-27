@@ -182,7 +182,7 @@ export default function Recipes() {
       <div className="h-full overflow-y-auto">
         <header className="px-6 pt-4 pb-6 text-[#1c2f36]" style={{ background: tint(r) }}>
           <button
-            className="mb-6 flex items-center gap-1.5 rounded-ui py-1 pr-2 text-sm font-medium hover:underline"
+            className="mb-6 flex items-center gap-1.5 rounded-ui py-1 pe-2 text-sm font-medium hover:underline"
             onClick={() => show(null)}
           >
             <ArrowLeft size={16} /> All recipes
@@ -290,9 +290,9 @@ export default function Recipes() {
     <div className="flex h-full flex-col">
       <div className="flex flex-none flex-wrap items-center gap-2 border-b border-line bg-sunken p-2">
         <span className="relative min-w-40 flex-1">
-          <Search size={15} className="absolute top-1/2 left-2.5 -translate-y-1/2 text-muted" />
+          <Search size={15} className="absolute top-1/2 start-2.5 -translate-y-1/2 text-muted" />
           <input
-            className="field w-full pl-8!"
+            className="field w-full ps-8!"
             type="search"
             aria-label="Search recipes"
             placeholder="Dish or ingredient"
@@ -332,13 +332,13 @@ export default function Recipes() {
             <li key={x.id}>
               <button
                 onClick={() => show(x.id)}
-                className="grid h-32 w-full content-between rounded-ui p-4 text-left text-[#1c2f36] transition-[translate] hover:-translate-y-0.5"
+                className="grid h-32 w-full content-between rounded-ui p-4 text-start text-[#1c2f36] transition-[translate] hover:-translate-y-0.5"
                 style={{ background: tint(x) }}
               >
                 <span className="text-lg leading-tight font-bold text-balance">{x.name}</span>
                 <span className="flex items-center gap-1.5 text-sm">
                   {x.minutes} min
-                  {x.fav && <Heart size={14} className={cx('ml-auto fill-current')} aria-label="Favourite" />}
+                  {x.fav && <Heart size={14} className={cx('ms-auto fill-current')} aria-label="Favourite" />}
                 </span>
               </button>
             </li>

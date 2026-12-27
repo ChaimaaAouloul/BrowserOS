@@ -1,3 +1,4 @@
+import { dir } from '@/i18n';
 import { ALargeSmall, Bookmark, ChevronLeft, ChevronRight, List, Upload } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { clamp, cx, fs, toast, toastError, useAppData, useFilesOf, useKeys, useWindow } from '@/os/sdk';
@@ -151,7 +152,7 @@ function Reader({ id, onClose }: { id: string; onClose: () => void }) {
           onClick={() => setPanel(panel === 'look' ? null : 'look')}
         />
       </div>
-      <div className="relative min-h-0 flex-1">
+      <div dir="ltr" className="relative min-h-0 flex-1">
         <div
           ref={frame}
           className="absolute inset-x-6 inset-y-3 overflow-hidden @2xl:inset-x-16"
@@ -200,7 +201,10 @@ function Reader({ id, onClose }: { id: string; onClose: () => void }) {
           <ChevronRight size={22} />
         </button>
         {panel && (
-          <div className="anim-pop absolute top-1 right-2 z-10 flex max-h-[90%] w-72 flex-col overflow-y-auto rounded-ui border border-line bg-surface p-3 text-fg shadow-pop">
+          <div
+            dir={dir}
+            className="anim-pop absolute top-1 right-2 z-10 flex max-h-[90%] w-72 flex-col overflow-y-auto rounded-ui border border-line bg-surface p-3 text-fg shadow-pop"
+          >
             {panel === 'toc' ? (
               <>
                 {mine.length > 0 && (
@@ -209,7 +213,7 @@ function Reader({ id, onClose }: { id: string; onClose: () => void }) {
                     {mine.map((m, i) => (
                       <button
                         key={i}
-                        className="rounded-ui px-2 py-1.5 text-left text-sm hover:bg-tint"
+                        className="rounded-ui px-2 py-1.5 text-start text-sm hover:bg-tint"
                         onClick={() => (go(m.ch, m.at, 1), setPanel(null))}
                       >
                         {book.chapters[m.ch]?.title}, {Math.round(m.at * 100)}%
@@ -223,7 +227,7 @@ function Reader({ id, onClose }: { id: string; onClose: () => void }) {
                     key={c.path}
                     aria-current={i === ch}
                     className={cx(
-                      'rounded-ui px-2 py-1.5 text-left text-sm hover:bg-tint',
+                      'rounded-ui px-2 py-1.5 text-start text-sm hover:bg-tint',
                       i === ch && 'bg-tint font-semibold',
                     )}
                     onClick={() => (go(i, 0), setPanel(null))}
@@ -321,10 +325,10 @@ export default function Ebook() {
             <li key={b.id}>
               <button
                 onClick={() => setId(b.id)}
-                className="grid w-full gap-1.5 text-left transition-[translate] hover:-translate-y-0.5"
+                className="grid w-full gap-1.5 text-start transition-[translate] hover:-translate-y-0.5"
               >
                 <span
-                  className="flex aspect-3/4 flex-col justify-between rounded-[4px] border-l-8 border-black/25 p-3 text-white"
+                  className="flex aspect-3/4 flex-col justify-between rounded-[4px] border-s-8 border-black/25 p-3 text-white"
                   style={{ background: SPINES[i % SPINES.length] }}
                 >
                   <span className="line-clamp-5 leading-tight font-bold wrap-anywhere">

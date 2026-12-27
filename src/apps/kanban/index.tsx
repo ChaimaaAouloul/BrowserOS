@@ -188,7 +188,7 @@ export default function Kanban() {
               drag?.over === c.id && 'outline-2 outline-accent',
             )}
           >
-            <header className="flex items-center gap-2 py-1.5 pr-1.5 pl-3">
+            <header className="flex items-center gap-2 py-1.5 pe-1.5 ps-3">
               <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">{c.name}</h2>
               <span className="text-xs text-muted tabular-nums">{c.cards.length}</span>
               <Button
@@ -207,7 +207,7 @@ export default function Kanban() {
                     {mark && <span className="mb-2 block h-1 rounded-full bg-accent" />}
                     <button
                       type="button"
-                      className="block w-full touch-pan-y rounded-ui border border-line bg-surface p-2.5 text-left text-sm shadow-sm hover:border-muted"
+                      className="block w-full touch-pan-y rounded-ui border border-line bg-surface p-2.5 text-start text-sm shadow-sm hover:border-muted"
                       style={k.color ? { borderLeft: `5px solid ${k.color}` } : undefined}
                       onClick={() => !start.current && setEdit({ col: c.id, card: k })}
                       onPointerDown={(e) => {
@@ -332,7 +332,7 @@ export default function Kanban() {
           footer={
             <>
               <Button
-                className="mr-auto"
+                className="me-auto"
                 onClick={() => {
                   setCols((l) =>
                     l.map((c) => ({ ...c, cards: c.cards.filter((x) => x.id !== edit.card.id) })),

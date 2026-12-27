@@ -84,19 +84,19 @@ export default function Timeline() {
               key={m.what}
               className="relative grid grid-cols-[6.5rem_1fr] gap-6 pb-5 @xl:grid-cols-[9rem_1fr]"
             >
-              <span className="pt-0.5 text-right text-sm font-semibold text-muted tabular-nums">
+              <span className="pt-0.5 text-end text-sm font-semibold text-muted tabular-nums">
                 {label(m)}
               </span>
               <span
                 aria-hidden
-                className="absolute top-0 bottom-0 left-[7.25rem] w-px bg-line @xl:left-[9.75rem]"
+                className="absolute top-0 bottom-0 start-[7.25rem] w-px bg-line @xl:start-[9.75rem]"
               />
               <span
                 aria-hidden
-                className="absolute top-1.5 left-[6.9rem] size-3 rounded-full @xl:left-[9.4rem]"
+                className="absolute top-1.5 start-[6.9rem] size-3 rounded-full @xl:start-[9.4rem]"
                 style={{ background: TAGS[m.tag] }}
               />
-              <span className="pl-2">
+              <span className="ps-2">
                 <b className="block text-lg leading-snug">{m.what}</b>
                 <span className="text-muted">{m.more}</span>
               </span>

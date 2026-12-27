@@ -306,7 +306,7 @@ export default function MusicStudio() {
         </Button>
       </Toolbar>
       <div className="flex min-h-0 flex-1 flex-col @2xl:flex-row">
-        <div className="flex flex-none gap-2 overflow-x-auto border-line bg-sunken p-2 @max-2xl:border-b @2xl:w-56 @2xl:flex-col @2xl:border-r">
+        <div className="flex flex-none gap-2 overflow-x-auto border-line bg-sunken p-2 @max-2xl:border-b @2xl:w-56 @2xl:flex-col @2xl:border-e">
           {song.tracks.map((t) => (
             <div
               key={t.id}
@@ -319,7 +319,7 @@ export default function MusicStudio() {
                 <button
                   type="button"
                   aria-pressed={t.id === cur}
-                  className="flex flex-1 items-center gap-2 py-1 text-left font-semibold"
+                  className="flex flex-1 items-center gap-2 py-1 text-start font-semibold"
                   onClick={() => setCur(t.id)}
                 >
                   <span className="size-3 rounded-full" style={{ background: TINT[t.id] }} />
@@ -365,15 +365,15 @@ export default function MusicStudio() {
             </div>
           ))}
         </div>
-        <div ref={scroller} className="min-h-0 min-w-0 flex-1 overflow-auto" tabIndex={-1}>
+        <div dir="ltr" ref={scroller} className="min-h-0 min-w-0 flex-1 overflow-auto" tabIndex={-1}>
           <div className="flex w-max">
-            <div className="sticky left-0 z-10 w-20 border-r border-line bg-sunken text-xs">
+            <div className="sticky left-0 z-10 w-20 border-e border-line bg-sunken text-xs">
               {Array.from({ length: rows }, (_, i) => rows - 1 - i).map((r) => (
                 <button
                   key={r}
                   type="button"
                   tabIndex={-1}
-                  className="block w-full truncate px-2 text-left hover:bg-raised"
+                  className="block w-full truncate px-2 text-start hover:bg-raised"
                   style={{ height: H }}
                   onPointerDown={() => preview(r)}
                 >

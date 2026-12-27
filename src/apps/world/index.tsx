@@ -268,7 +268,7 @@ export default function World() {
             quiz.options[quiz.at].map((o) => (
               <Button
                 key={o.id}
-                className="h-auto! min-h-10 justify-start! py-1.5! text-left whitespace-normal!"
+                className="h-auto! min-h-10 justify-start! py-1.5! text-start whitespace-normal!"
                 disabled={!!quiz.answer && o !== cur && o !== quiz.answer}
                 pressed={!!quiz.answer && o === cur}
                 onClick={() => reply(o)}
@@ -415,7 +415,7 @@ export default function World() {
       <div className="flex min-h-0 flex-1 flex-col-reverse @2xl:flex-row">
         <div
           className={cx(
-            'min-h-0 flex-none overflow-y-auto border-line bg-sunken @max-2xl:h-[45%] @max-2xl:border-t @2xl:w-64 @2xl:border-r',
+            'min-h-0 flex-none overflow-y-auto border-line bg-sunken @max-2xl:h-[45%] @max-2xl:border-t @2xl:w-64 @2xl:border-e',
             !list && '@max-2xl:hidden',
           )}
           tabIndex={-1}

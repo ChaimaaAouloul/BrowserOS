@@ -86,7 +86,7 @@ export default function MealPlanner() {
             >
               <h3 className={k === today ? 'font-bold text-accent' : 'font-semibold'}>
                 {d.toLocaleDateString('en', { weekday: 'long' })}
-                <span className="ml-2 text-sm font-normal text-muted @2xl:ml-0 @2xl:block">
+                <span className="ms-2 text-sm font-normal text-muted @2xl:ms-0 @2xl:block">
                   {d.toLocaleDateString('en', { day: 'numeric', month: 'short' })}
                 </span>
               </h3>
@@ -97,10 +97,10 @@ export default function MealPlanner() {
                 return v ? (
                   <div
                     key={m}
-                    className="flex min-h-11 items-center rounded-ui bg-accent pl-3 text-on-accent"
+                    className="flex min-h-11 items-center rounded-ui bg-accent ps-3 text-on-accent"
                   >
                     <button
-                      className="min-w-0 flex-1 text-left leading-tight"
+                      className="min-w-0 flex-1 text-start leading-tight"
                       disabled={!r}
                       title={r ? 'Open the recipe' : undefined}
                       onClick={() => r && launch('recipes', { item: r.id })}

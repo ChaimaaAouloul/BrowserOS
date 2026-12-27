@@ -207,7 +207,7 @@ export function Switch({
         <span
           className={cx(
             'absolute top-0.5 size-[1.125rem] rounded-full transition-[left]',
-            checked ? 'left-[1.2rem] bg-on-accent' : 'left-0.5 bg-muted',
+            checked ? 'start-[1.2rem] bg-on-accent' : 'start-0.5 bg-muted',
           )}
         />
       </span>
@@ -243,7 +243,7 @@ export function Split({
     <div className="flex h-full" style={{ '--side': `${width}px` } as React.CSSProperties}>
       <aside
         className={cx(
-          'min-h-0 w-full flex-none flex-col overflow-hidden border-line bg-sunken @xl:flex @xl:w-(--side) @xl:border-r',
+          'min-h-0 w-full flex-none flex-col overflow-hidden border-line bg-sunken @xl:flex @xl:w-(--side) @xl:border-e',
           showMain ? 'hidden' : 'flex',
         )}
       >

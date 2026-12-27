@@ -85,11 +85,11 @@ export default function Calendar() {
     <button
       type="button"
       key={e.id + k}
-      className="block w-full truncate rounded-[4px] px-1.5 py-0.5 text-left text-xs font-medium text-white"
+      className="block w-full truncate rounded-[4px] px-1.5 py-0.5 text-start text-xs font-medium text-white"
       style={{ background: e.color }}
       onClick={(x) => (x.stopPropagation(), setEdit(e))}
     >
-      {e.start && <span className="mr-1 tabular-nums opacity-85">{e.start}</span>}
+      {e.start && <span className="me-1 tabular-nums opacity-85">{e.start}</span>}
       {e.title}
     </button>
   );
@@ -99,7 +99,7 @@ export default function Calendar() {
         <Button aria-label="Previous" icon={<ChevronLeft size={17} />} onClick={() => step(-1)} />
         <Button onClick={() => setCur(new Date())}>Today</Button>
         <Button aria-label="Next" icon={<ChevronRight size={17} />} onClick={() => step(1)} />
-        <h1 className="ml-1 truncate text-base font-semibold first-letter:uppercase">{label}</h1>
+        <h1 className="ms-1 truncate text-base font-semibold first-letter:uppercase">{label}</h1>
         <Spacer />
         <Segmented
           label="View"
@@ -180,7 +180,7 @@ export default function Calendar() {
                 key={k}
                 data-day={k}
                 className={cx(
-                  'min-w-0 cursor-default space-y-0.5 border-r border-b border-line p-1',
+                  'min-w-0 cursor-default space-y-0.5 border-e border-b border-line p-1',
                   d.getMonth() !== cur.getMonth() && 'bg-sunken text-muted',
                 )}
                 onDoubleClick={() => create(k, '09:00')}
@@ -233,7 +233,7 @@ export default function Calendar() {
               return (
                 <div
                   key={k}
-                  className="sticky top-0 z-20 min-w-0 space-y-0.5 border-b border-l border-line bg-surface p-1 text-center text-xs"
+                  className="sticky top-0 z-20 min-w-0 space-y-0.5 border-b border-s border-line bg-surface p-1 text-center text-xs"
                 >
                   <span
                     className={cx(
@@ -253,7 +253,7 @@ export default function Calendar() {
               {Array.from({ length: 23 }, (_, i) => (
                 <span
                   key={i}
-                  className="absolute right-1.5 -translate-y-1/2 text-[11px] text-muted tabular-nums"
+                  className="absolute end-1.5 -translate-y-1/2 text-[11px] text-muted tabular-nums"
                   style={{ top: (i + 1) * 48 }}
                 >
                   {hour12
@@ -268,7 +268,7 @@ export default function Calendar() {
               return (
                 <div
                   key={k}
-                  className="relative border-l border-line"
+                  className="relative border-s border-line"
                   style={{
                     height: 24 * 48,
                     backgroundImage: 'linear-gradient(var(--line) 1px, transparent 1px)',
@@ -290,7 +290,7 @@ export default function Calendar() {
                       <button
                         type="button"
                         key={e.id}
-                        className="absolute overflow-hidden rounded-[5px] border border-surface px-1.5 py-0.5 text-left text-xs leading-tight text-white"
+                        className="absolute overflow-hidden rounded-[5px] border border-surface px-1.5 py-0.5 text-start text-xs leading-tight text-white"
                         style={{
                           top: (a / 60) * 48,
                           height: ((b - a) / 60) * 48,
@@ -351,7 +351,7 @@ function EventSheet({
       footer={
         <>
           {event.id && (
-            <Button className="mr-auto" onClick={onDelete}>
+            <Button className="me-auto" onClick={onDelete}>
               Delete
             </Button>
           )}

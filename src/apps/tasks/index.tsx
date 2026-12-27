@@ -86,7 +86,7 @@ export default function Tasks() {
         ? 'Tomorrow'
         : fromDayKey(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
   const row = (t: Task) => (
-    <li key={t.id} className="flex items-center gap-1 rounded-ui pr-1 hover:bg-sunken">
+    <li key={t.id} className="flex items-center gap-1 rounded-ui pe-1 hover:bg-sunken">
       <label className="grid size-10 shrink-0 place-items-center">
         <input
           type="checkbox"
@@ -101,12 +101,12 @@ export default function Tasks() {
       </label>
       <button
         type="button"
-        className="flex min-h-10 min-w-0 flex-1 items-center gap-2 text-left text-sm"
+        className="flex min-h-10 min-w-0 flex-1 items-center gap-2 text-start text-sm"
         onClick={() => setEdit(t)}
       >
         <span className={cx('min-w-0 flex-1 truncate', t.done && 'text-muted line-through')}>
           {t.title}
-          {t.note && <span className="ml-2 text-xs text-muted">{t.note.split('\n')[0]}</span>}
+          {t.note && <span className="ms-2 text-xs text-muted">{t.note.split('\n')[0]}</span>}
         </span>
         {t.priority > 0 && !t.done && (
           <Flag
@@ -241,7 +241,7 @@ export default function Tasks() {
           footer={
             <>
               <Button
-                className="mr-auto"
+                className="me-auto"
                 onClick={() => (setTasks((l) => l.filter((t) => t.id !== edit.id)), setEdit(null))}
               >
                 Delete

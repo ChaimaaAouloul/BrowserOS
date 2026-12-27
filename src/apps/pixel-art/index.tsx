@@ -342,7 +342,7 @@ export default function PixelArt() {
             }}
           />
         </div>
-        <div className="flex-none border-line bg-sunken p-3 @max-xl:border-t @xl:w-44 @xl:border-l">
+        <div className="flex-none border-line bg-sunken p-3 @max-xl:border-t @xl:w-44 @xl:border-s">
           <div className="grid grid-cols-8 gap-1.5 @xl:grid-cols-4">
             {[...PALETTE, ...used].map((c) => (
               <button

@@ -116,12 +116,12 @@ export function Launcher() {
         mobile
           ? 'inset-0 bottom-[calc(3.25rem+env(safe-area-inset-bottom))]'
           : bar === 'taskbar'
-            ? 'bottom-12 left-1.5 h-[min(620px,calc(100dvh-70px))] w-[min(620px,calc(100vw-12px))] rounded-[var(--win-radius)] shadow-pop'
+            ? 'bottom-12 start-1.5 h-[min(620px,calc(100dvh-70px))] w-[min(620px,calc(100vw-12px))] rounded-[var(--win-radius)] shadow-pop'
             : 'top-1/2 left-1/2 h-[min(640px,calc(100dvh-120px))] w-[min(860px,calc(100vw-32px))] -translate-1/2 rounded-[calc(var(--win-radius)*1.5)] shadow-pop',
       )}
     >
       <div className="flex items-center gap-2 p-3">
-        <Search size={17} className="ml-1 shrink-0" />
+        <Search size={17} className="ms-1 shrink-0" />
         <input
           data-autofocus={mobile ? undefined : true}
           aria-label="Search apps"
@@ -344,7 +344,7 @@ export function QuickSettings() {
     <Panel
       label="Quick settings"
       className={cx(
-        'right-2 grid w-[min(330px,calc(100vw-16px))] gap-3 rounded-[calc(var(--win-radius)*1.2)] p-4 shadow-pop',
+        'end-2 grid w-[min(330px,calc(100vw-16px))] gap-3 rounded-[calc(var(--win-radius)*1.2)] p-4 shadow-pop',
         mobile ? 'bottom-[calc(3.7rem+env(safe-area-inset-bottom))]' : bar === 'dock' ? 'top-9' : 'bottom-12',
       )}
     >
@@ -434,7 +434,7 @@ export function NoticeCenter() {
     <Panel
       label="Notifications"
       className={cx(
-        'right-2 flex max-h-[70dvh] w-[min(360px,calc(100vw-16px))] flex-col rounded-[calc(var(--win-radius)*1.2)] p-3 shadow-pop',
+        'end-2 flex max-h-[70dvh] w-[min(360px,calc(100vw-16px))] flex-col rounded-[calc(var(--win-radius)*1.2)] p-3 shadow-pop',
         mobile ? 'bottom-[calc(3.7rem+env(safe-area-inset-bottom))]' : bar === 'dock' ? 'top-9' : 'bottom-12',
       )}
     >
@@ -448,7 +448,7 @@ export function NoticeCenter() {
             <AppIcon id={n.appId ?? 'about'} size={30} />
             <button
               type="button"
-              className="min-w-0 flex-1 text-left"
+              className="min-w-0 flex-1 text-start"
               onClick={() => n.appId && (close(), launch(n.appId))}
             >
               <span className="block font-medium">{n.title}</span>
@@ -528,7 +528,7 @@ export function Overview() {
                   <button
                     type="button"
                     aria-label={`Close ${w.title}`}
-                    className="absolute top-1 right-1 grid size-8 place-items-center rounded-ui hover:bg-current/15"
+                    className="absolute top-1 end-1 grid size-8 place-items-center rounded-ui hover:bg-current/15"
                     onClick={() => void closeWindow(w.id)}
                   >
                     <X size={15} />

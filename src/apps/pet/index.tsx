@@ -316,7 +316,7 @@ export default function PetApp() {
           </Button>
           <Button
             tone="ghost"
-            className="ml-auto"
+            className="ms-auto"
             onClick={() =>
               void askConfirm({
                 title: `Say goodbye to ${pet.name}?`,

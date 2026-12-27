@@ -32,7 +32,7 @@ export default function Countdowns() {
             <li key={c.id}>
               <button
                 onClick={() => setEdit(list.find((x) => x.id === c.id)!)}
-                className="grid w-full gap-1 rounded-ui p-5 text-left text-[#1c2f36] transition-[translate] hover:-translate-y-0.5"
+                className="grid w-full gap-1 rounded-ui p-5 text-start text-[#1c2f36] transition-[translate] hover:-translate-y-0.5"
                 style={{ background: c.color }}
               >
                 <span className="text-lg leading-tight font-semibold wrap-anywhere">{c.name}</span>

@@ -132,7 +132,7 @@ export default function ImageTools() {
     );
   return (
     <div className="flex h-full flex-col @2xl:flex-row">
-      <div className="grid flex-none grid-cols-1 content-start gap-4 overflow-y-auto border-line bg-sunken p-4 @max-2xl:max-h-[50%] @max-2xl:border-b @2xl:w-64 @2xl:border-r">
+      <div className="grid flex-none grid-cols-1 content-start gap-4 overflow-y-auto border-line bg-sunken p-4 @max-2xl:max-h-[50%] @max-2xl:border-b @2xl:w-64 @2xl:border-e">
         <Segmented<Format>
           label="Format"
           value={format}

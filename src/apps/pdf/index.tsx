@@ -274,7 +274,7 @@ export default function Pdf() {
         {side && (
           <nav
             aria-label="Pages"
-            className="hidden w-36 shrink-0 overflow-y-auto border-r border-line bg-sunken p-2 @xl:block"
+            className="hidden w-36 shrink-0 overflow-y-auto border-e border-line bg-sunken p-2 @xl:block"
           >
             {leaves.map((l, i) => (
               <button
@@ -615,7 +615,7 @@ function SignaturePad({
       footer={
         <>
           <Button
-            className="mr-auto"
+            className="me-auto"
             onClick={() => (ref.current!.getContext('2d')!.clearRect(0, 0, 800, 320), setAny(false))}
           >
             Clear

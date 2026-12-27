@@ -1,5 +1,5 @@
 // i18n: list
-import { tr } from '@/i18n';
+import { ahead, tr } from '@/i18n';
 import {
   ArrowUp,
   Clipboard,
@@ -214,7 +214,7 @@ export default function Files() {
     <div className="flex h-full" key={me.current}>
       <nav
         aria-label="Places"
-        className="hidden w-44 flex-none flex-col gap-0.5 overflow-y-auto border-r border-line bg-sunken p-2 @xl:flex"
+        className="hidden w-44 flex-none flex-col gap-0.5 overflow-y-auto border-e border-line bg-sunken p-2 @xl:flex"
       >
         {[['root', 'Home'], ...Object.entries(fs.FOLDERS)].map(([id, name]) => (
           <button
@@ -275,18 +275,18 @@ export default function Files() {
                 )}
                 onClick={() => go(p.id)}
               >
-                {i > 0 && <span className="mr-1.5 font-normal text-muted">/</span>}
+                {i > 0 && <span className="me-1.5 font-normal text-muted">/</span>}
                 {p.name}
               </button>
             ))}
           </div>
           <Spacer />
           <label className="relative w-28 shrink-0 @lg:w-44">
-            <Search size={14} className="absolute top-1/2 left-2 -translate-y-1/2 text-muted" />
+            <Search size={14} className="absolute top-1/2 start-2 -translate-y-1/2 text-muted" />
             <input
               aria-label="Search this folder"
               placeholder="Search"
-              className="field w-full pl-7"
+              className="field w-full ps-7"
               value={q}
               onChange={(e) => setQ(e.target.value)}
             />
@@ -413,7 +413,7 @@ export default function Files() {
             const i = list.findIndex((n) => n.id === sel[sel.length - 1]);
             const cols =
               view === 'grid' ? Math.max(1, Math.floor((main.current!.clientWidth - 16) / 104)) : 1;
-            const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols }[e.key];
+            const step = { ArrowRight: ahead, ArrowLeft: -ahead, ArrowDown: cols, ArrowUp: -cols }[e.key];
             if (step && list.length)
               setSel([list[Math.max(0, Math.min(list.length - 1, i < 0 ? 0 : i + step))].id]);
             else if (e.key === 'Enter' && i >= 0) open(list[i]);
@@ -454,7 +454,7 @@ export default function Files() {
                     type="button"
                     key={k}
                     className={cx(
-                      'text-left hover:text-fg',
+                      'text-start hover:text-fg',
                       (k === 'kind' || k === 'modified') && 'hidden @lg:block',
                     )}
                     onClick={(e) => (

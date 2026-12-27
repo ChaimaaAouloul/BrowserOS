@@ -84,12 +84,12 @@ export default function Journal() {
       side={
         <div className="flex h-full flex-col gap-3 p-3">
           <label className="relative">
-            <Search size={15} className="absolute top-1/2 left-2.5 -translate-y-1/2 text-muted" />
+            <Search size={15} className="absolute top-1/2 start-2.5 -translate-y-1/2 text-muted" />
             <input
               type="search"
               aria-label="Search journal"
               placeholder="Search"
-              className="field w-full pl-8!"
+              className="field w-full ps-8!"
               value={q}
               onChange={(x) => setQ(x.target.value)}
             />

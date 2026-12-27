@@ -83,7 +83,7 @@ function Clock({ withDate = true }: { withDate?: boolean }) {
       onClick={() => launch('calendar')}
     >
       {withDate && (
-        <span className="mr-2 max-sm:hidden">
+        <span className="me-2 max-sm:hidden">
           {now.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}
         </span>
       )}
@@ -114,7 +114,7 @@ function Tray() {
         onClick={() => togglePanel('notices')}
       >
         {dnd ? <BellOff size={15} /> : <Bell size={15} />}
-        {count > 0 && !dnd && <span className="absolute top-1 right-1 size-2 rounded-full bg-[#e8613c]" />}
+        {count > 0 && !dnd && <span className="absolute top-1 end-1 size-2 rounded-full bg-[#e8613c]" />}
       </button>
     </>
   );
@@ -267,7 +267,7 @@ export function Dock() {
                 <span
                   className={cx(
                     'absolute bg-current opacity-20',
-                    vertical ? '-top-1 h-px w-3/4' : 'top-1/8 -left-1 h-3/4 w-px',
+                    vertical ? '-top-1 h-px w-3/4' : 'top-1/8 -start-1 h-3/4 w-px',
                   )}
                 />
               )}
@@ -413,7 +413,7 @@ export function Taskbar() {
         type="button"
         aria-label="Show desktop"
         title="Show desktop"
-        className="h-full w-2.5 border-l border-current/25 hover:bg-current/20"
+        className="h-full w-2.5 border-s border-current/25 hover:bg-current/20"
         onClick={showDesktop}
       />
     </nav>

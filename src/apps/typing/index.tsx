@@ -162,7 +162,7 @@ export default function Typing() {
                     ? 'text-fg'
                     : 'bg-danger/15 text-danger underline'
                   : 'text-muted',
-                i === typed.length && 'border-l-2 border-accent bg-tint text-fg!',
+                i === typed.length && 'border-s-2 border-accent bg-tint text-fg!',
               )}
             >
               {c}

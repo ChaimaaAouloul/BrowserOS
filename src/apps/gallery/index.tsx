@@ -1,5 +1,5 @@
 // i18n: list
-import { tr } from '@/i18n';
+import { ahead, tr } from '@/i18n';
 import {
   ChevronLeft,
   ChevronRight,
@@ -124,8 +124,8 @@ function Viewer({
       return k === 1 ? { k, x: 0, y: 0 } : { k, x: (o.x * k) / o.k, y: (o.y * k) / o.k };
     });
   useKeys((e) => {
-    if (e.key === 'ArrowRight') go(1);
-    if (e.key === 'ArrowLeft') go(-1);
+    if (e.key === 'ArrowRight') go(ahead);
+    if (e.key === 'ArrowLeft') go(-ahead);
     if (e.key === 'Escape') onClose();
     if (e.key === '+') zoom(1.4);
     if (e.key === '-') zoom(1 / 1.4);
@@ -234,7 +234,7 @@ function Viewer({
         }}
         onPointerUp={(e) => {
           if (swipe.current !== null && v.k === 1 && Math.abs(e.clientX - swipe.current) > 60)
-            go(e.clientX < swipe.current ? 1 : -1);
+            go(e.clientX < swipe.current ? ahead : -ahead);
           swipe.current = null;
           pts.current.delete(e.pointerId);
         }}
@@ -255,21 +255,21 @@ function Viewer({
             <button
               aria-label="Previous picture"
               onClick={() => go(-1)}
-              className="absolute top-1/2 left-2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-black/45 hover:bg-black/70"
+              className="absolute top-1/2 start-2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-black/45 hover:bg-black/70"
             >
               <ChevronLeft />
             </button>
             <button
               aria-label="Next picture"
               onClick={() => go(1)}
-              className="absolute top-1/2 right-2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-black/45 hover:bg-black/70"
+              className="absolute top-1/2 end-2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-black/45 hover:bg-black/70"
             >
               <ChevronRight />
             </button>
           </>
         )}
         {info && (
-          <dl className="absolute right-3 bottom-3 grid max-w-[80%] grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-ui bg-black/80 p-4 text-sm">
+          <dl className="absolute end-3 bottom-3 grid max-w-[80%] grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-ui bg-black/80 p-4 text-sm">
             {[
               ['Size', size ? `${size[0]} × ${size[1]}` : ''],
               ['Weighs', formatBytes(node.size)],
@@ -392,7 +392,7 @@ export default function Gallery() {
                       <Heart
                         size={16}
                         aria-hidden
-                        className="absolute right-1.5 bottom-1.5 fill-white text-white drop-shadow"
+                        className="absolute end-1.5 bottom-1.5 fill-white text-white drop-shadow"
                       />
                     )}
                   </button>

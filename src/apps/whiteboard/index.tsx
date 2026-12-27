@@ -343,7 +343,7 @@ export default function Whiteboard() {
         ))}
         <select
           aria-label="Line width"
-          className="field ml-1 shrink-0"
+          className="field ms-1 shrink-0"
           value={width}
           onChange={(e) => {
             setWidth(+e.target.value);
@@ -455,7 +455,7 @@ export default function Whiteboard() {
           />
         )}
         {!els.length && !draft && (
-          <p className="pointer-events-none absolute inset-0 grid place-items-center pr-6 pl-18 text-center text-balance text-[#66716f]">
+          <p className="pointer-events-none absolute inset-0 grid place-items-center pe-6 ps-18 text-center text-balance text-[#66716f]">
             Draw anywhere. Scroll to move, Ctrl + scroll or pinch to zoom.
           </p>
         )}

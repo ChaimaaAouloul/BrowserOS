@@ -43,7 +43,7 @@ export default function About() {
         {rows.map(([k, v]) => (
           <div key={k} className="flex justify-between gap-4 py-1.5">
             <dt className="text-muted">{k}</dt>
-            <dd className="text-right tabular-nums">{v}</dd>
+            <dd className="text-end tabular-nums">{v}</dd>
           </div>
         ))}
       </dl>

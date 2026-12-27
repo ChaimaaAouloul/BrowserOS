@@ -110,7 +110,7 @@ export default function Video() {
       <div className="flex h-full flex-col">
         {files.length ? (
           <>
-            <div className="flex flex-none items-center justify-between border-b border-line bg-sunken p-2 pl-4">
+            <div className="flex flex-none items-center justify-between border-b border-line bg-sunken p-2 ps-4">
               <h2 className="font-semibold">Your videos</h2>
               {add}
             </div>
@@ -118,7 +118,7 @@ export default function Video() {
               {files.map((f) => (
                 <li key={f.id}>
                   <button
-                    className="flex min-h-12 w-full items-center gap-3 rounded-ui px-3 text-left hover:bg-tint"
+                    className="flex min-h-12 w-full items-center gap-3 rounded-ui px-3 text-start hover:bg-tint"
                     onClick={() => setCur(f.id)}
                   >
                     <Play size={16} className="flex-none text-accent" />

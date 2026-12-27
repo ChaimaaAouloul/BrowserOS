@@ -117,7 +117,7 @@ function Graph() {
     });
   return (
     <div className="flex min-h-0 flex-1 flex-col @2xl:flex-row">
-      <div className="grid flex-none grid-cols-1 content-start gap-2 overflow-y-auto border-line bg-sunken p-3 @max-2xl:max-h-[40%] @max-2xl:border-b @2xl:w-64 @2xl:border-r">
+      <div className="grid flex-none grid-cols-1 content-start gap-2 overflow-y-auto border-line bg-sunken p-3 @max-2xl:max-h-[40%] @max-2xl:border-b @2xl:w-64 @2xl:border-e">
         {fs.map((f, i) => {
           const bad = f.trim() && !valid(f);
           const y = cursor === null || !f.trim() ? null : value(f, cursor);
@@ -147,12 +147,12 @@ function Graph() {
                 />
               </div>
               {bad ? (
-                <p className="mt-1 ml-5 text-xs text-danger">
+                <p className="mt-1 ms-5 text-xs text-danger">
                   Not a formula yet. Try {EXAMPLES[i % EXAMPLES.length]}
                 </p>
               ) : (
                 y !== null && (
-                  <p className="mt-1 ml-5 text-xs text-muted tabular-nums">
+                  <p className="mt-1 ms-5 text-xs text-muted tabular-nums">
                     {Number.isFinite(y) ? `x ${tidy(cursor!)}, y ${tidy(y)}` : 'No value here'}
                   </p>
                 )

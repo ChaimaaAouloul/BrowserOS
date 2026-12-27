@@ -134,7 +134,7 @@ function Wheel() {
           {won ? 'Spin again' : 'Spin'}
         </Button>
       </div>
-      <div className="grid flex-none grid-cols-1 content-start gap-3 border-line bg-sunken p-4 @max-2xl:border-t @2xl:w-64 @2xl:border-l">
+      <div className="grid flex-none grid-cols-1 content-start gap-3 border-line bg-sunken p-4 @max-2xl:border-t @2xl:w-64 @2xl:border-s">
         <label className="grid gap-1 text-sm">
           <span className="text-muted">Choices, one per line</span>
           <textarea

@@ -298,7 +298,7 @@ export function WindowFrame({ win }: { win: Win }) {
         {mobile ? (
           <button
             type="button"
-            className="win-btn -ml-2"
+            className="win-btn -ms-2"
             aria-label="Back to home"
             onClick={() => minimize(win.id)}
           >

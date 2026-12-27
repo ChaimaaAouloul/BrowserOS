@@ -184,7 +184,7 @@ export default function Music() {
             setPrefs({ ...prefs, repeat: ({ off: 'all', all: 'one', one: 'off' } as const)[prefs.repeat] })
           }
         />
-        <label className="ml-3 flex items-center gap-2 text-muted">
+        <label className="ms-3 flex items-center gap-2 text-muted">
           <Volume2 size={16} />
           <input
             type="range"
@@ -200,7 +200,7 @@ export default function Music() {
             )}
           />
         </label>
-        <Button className="ml-2" icon={<Upload size={15} />} onClick={() => input.current?.click()}>
+        <Button className="ms-2" icon={<Upload size={15} />} onClick={() => input.current?.click()}>
           Add music
         </Button>
       </div>
@@ -216,8 +216,8 @@ export default function Music() {
                   aria-current={id === cur}
                   onClick={() => (id === cur ? toggle() : void start(id))}
                 >
-                  <span className="w-6 text-right text-xs text-muted tabular-nums">
-                    {id === cur && playing ? <Volume2 size={14} className="ml-auto text-accent" /> : i + 1}
+                  <span className="w-6 text-end text-xs text-muted tabular-nums">
+                    {id === cur && playing ? <Volume2 size={14} className="ms-auto text-accent" /> : i + 1}
                   </span>
                   <span className="flex-1 truncate">{nameOf(f.name)}</span>
                   <span className="text-xs text-muted">{fs.getNode(f.parentId!)?.name}</span>

@@ -186,7 +186,7 @@ export default function Flashcards() {
                 <li key={c.id}>
                   <button
                     type="button"
-                    className="grid w-full grid-cols-[1fr_1fr_auto] gap-3 px-1 py-2 text-left text-sm hover:bg-sunken"
+                    className="grid w-full grid-cols-[1fr_1fr_auto] gap-3 px-1 py-2 text-start text-sm hover:bg-sunken"
                     onClick={() => setEdit(c)}
                   >
                     <span className="font-medium break-words">{c.front}</span>
@@ -208,7 +208,7 @@ export default function Flashcards() {
               <>
                 {deck.cards.some((c) => c.id === edit.id) && (
                   <Button
-                    className="mr-auto"
+                    className="me-auto"
                     onClick={() => (setCards((l) => l.filter((c) => c.id !== edit.id)), setEdit(null))}
                   >
                     Delete
@@ -307,7 +307,7 @@ export default function Flashcards() {
           const due = dueOf(d).length;
           return (
             <li key={d.id} className="grid gap-3 rounded-[calc(var(--radius)*1.4)] border border-line p-4">
-              <button type="button" className="text-left" onClick={() => setOpenId(d.id)}>
+              <button type="button" className="text-start" onClick={() => setOpenId(d.id)}>
                 <span className="block font-semibold hover:underline">{d.name}</span>
                 <span className="text-sm text-muted">
                   {d.cards.length} cards, {due ? `${due} due` : 'nothing due'}

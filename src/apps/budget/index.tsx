@@ -177,7 +177,7 @@ export default function Budget() {
                   </h3>
                 )}
                 <button
-                  className="flex min-h-12 w-full items-center gap-3 rounded-ui px-3 text-left hover:bg-tint"
+                  className="flex min-h-12 w-full items-center gap-3 rounded-ui px-3 text-start hover:bg-tint"
                   onClick={() =>
                     setEdit({ ...list.find((x) => x.id === e.id)!, amount: String(e.cents / 100) })
                   }

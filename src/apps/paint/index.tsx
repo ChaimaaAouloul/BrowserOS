@@ -477,7 +477,7 @@ export default function Paint() {
         </Button>
       </Toolbar>
       <div className="flex min-h-0 flex-1 flex-col @xl:flex-row">
-        <div className="flex flex-none gap-1 overflow-x-auto border-line bg-sunken p-1.5 @xl:w-[5.2rem] @xl:flex-wrap @xl:content-start @xl:border-r">
+        <div className="flex flex-none gap-1 overflow-x-auto border-line bg-sunken p-1.5 @xl:w-[5.2rem] @xl:flex-wrap @xl:content-start @xl:border-e">
           {TOOLS.map(([id, Icon, name, key]) => (
             <Button
               key={id}
@@ -513,7 +513,7 @@ export default function Paint() {
         </div>
         {panel && (
           <aside
-            className="max-h-48 w-full flex-none overflow-y-auto border-line bg-sunken p-2 @xl:max-h-none @xl:w-52 @xl:border-l"
+            className="max-h-48 w-full flex-none overflow-y-auto border-line bg-sunken p-2 @xl:max-h-none @xl:w-52 @xl:border-s"
             aria-label="Layers"
           >
             <div className="mb-2 flex items-center justify-between">
@@ -532,7 +532,7 @@ export default function Paint() {
                     />
                     <button
                       type="button"
-                      className="min-w-0 flex-1 truncate text-left text-sm"
+                      className="min-w-0 flex-1 truncate text-start text-sm"
                       onClick={() => setActive(i)}
                       onDoubleClick={() =>
                         void askText({ title: 'Layer name', value: l.name }).then(
@@ -621,7 +621,7 @@ export default function Paint() {
           />
         ))}
         <Spacer />
-        <span className="pr-1 text-xs whitespace-nowrap text-muted">
+        <span className="pe-1 text-xs whitespace-nowrap text-muted">
           {dim.w} × {dim.h}
         </span>
       </div>

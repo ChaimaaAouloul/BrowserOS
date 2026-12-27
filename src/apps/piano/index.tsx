@@ -261,6 +261,7 @@ export default function Piano() {
       <div ref={box} className="min-h-0 flex-1 bg-[#22313a] px-3 pt-3 pb-3">
         <div
           role="group"
+          dir="ltr"
           aria-label="Piano keys"
           className="relative flex h-full max-h-80 touch-none"
           onPointerDown={(e) => {
@@ -330,7 +331,7 @@ export default function Piano() {
             Keyboard: the A and W rows play, Z and X change octave
           </span>
         )}
-        <span className="ml-auto">
+        <span className="ms-auto">
           <Switch label="Note names" checked={names} onChange={setNames} />
         </span>
       </footer>

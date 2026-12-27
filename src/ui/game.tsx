@@ -1,4 +1,4 @@
-import { tr } from '@/i18n';
+import { dir, tr } from '@/i18n';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, RotateCcw } from 'lucide-react';
 import { useRef, type ReactNode } from 'react';
 import { cx, useAppData } from '@/os/sdk';
@@ -50,11 +50,12 @@ export function Game<L extends string>({
       </header>
       <div
         className="relative grid min-h-0 flex-1 place-items-center p-3 pt-0"
+        dir="ltr"
         style={{ containerType: 'size' }}
       >
         {children}
         {message && (
-          <div className="anim-fade absolute inset-0 z-20 grid place-items-center p-4">
+          <div dir={dir} className="anim-fade absolute inset-0 z-20 grid place-items-center p-4">
             <div
               role="status"
               className="anim-pop grid max-w-xs justify-items-center gap-2 rounded-[calc(var(--radius)*2)] border border-line bg-surface px-7 py-6 text-center shadow-pop"
@@ -110,7 +111,7 @@ export function DPad({ onDir }: { onDir: (d: Dir) => void }) {
     </button>
   );
   return (
-    <div className="grid grid-cols-3 gap-1 select-none">
+    <div dir="ltr" className="grid grid-cols-3 gap-1 select-none">
       {b('up', ArrowUp, 'col-start-2')}
       {b('left', ArrowLeft, 'col-start-1 row-start-2')}
       {b('down', ArrowDown, 'col-start-2 row-start-2')}

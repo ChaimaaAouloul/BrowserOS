@@ -59,7 +59,7 @@ export default function ColorPicker() {
         <button
           type="button"
           aria-label={`Remove ${c}`}
-          className="absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full border border-line bg-surface"
+          className="absolute -top-1.5 -end-1.5 grid size-5 place-items-center rounded-full border border-line bg-surface"
           onClick={remove}
         >
           <X size={12} />

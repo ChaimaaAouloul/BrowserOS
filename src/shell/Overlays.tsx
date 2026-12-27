@@ -1,3 +1,4 @@
+import { ahead } from '@/i18n';
 import { Check, ChevronRight, File as FileIcon, Folder, Upload, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createFolder, FOLDERS, getNode, importFiles, listDir, pathOf, ROOT, useFs } from '@/os/fs';
@@ -24,14 +25,17 @@ function MenuList({
   const ref = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState<{ i: number; x: number; y: number } | null>(null);
   const [pos, setPos] = useState({ x, y });
+  // Right to left, menus open towards the left.
   useLayoutEffect(() => {
     const el = ref.current!;
     const { width, height } = el.getBoundingClientRect();
     setPos({
       x:
-        x + width > innerWidth - 6
-          ? Math.max(6, sub ? x - width - el.parentElement!.offsetWidth - 180 : innerWidth - width - 6)
-          : x,
+        ahead < 0 && x - width >= 6
+          ? x - width
+          : x + width > innerWidth - 6
+            ? Math.max(6, sub ? x - width - el.parentElement!.offsetWidth - 180 : innerWidth - width - 6)
+            : x,
       y: Math.max(6, Math.min(y, innerHeight - height - 6)),
     });
     el.querySelector<HTMLElement>('[role^=menuitem]:not([aria-disabled=true])')?.focus();
@@ -44,7 +48,7 @@ function MenuList({
   };
   const enter = (el: HTMLElement, i: number) => {
     const b = el.getBoundingClientRect();
-    setOpen({ i, x: b.right - 2, y: b.top - 5 });
+    setOpen({ i, x: ahead < 0 ? b.left + 2 : b.right - 2, y: b.top - 5 });
   };
   return (
     <>
@@ -58,7 +62,7 @@ function MenuList({
           if (e.key === 'ArrowDown') step(1);
           else if (e.key === 'ArrowUp') step(-1);
           else if (e.key === 'Escape') onExit ? onExit() : closeMenu();
-          else if (e.key === 'ArrowLeft' && onExit) onExit();
+          else if (e.key === (ahead < 0 ? 'ArrowRight' : 'ArrowLeft') && onExit) onExit();
           else if (e.key === 'Tab') closeMenu();
           else return;
           e.preventDefault();
@@ -76,7 +80,7 @@ function MenuList({
               aria-disabled={it.disabled}
               aria-haspopup={it.sub ? 'menu' : undefined}
               className={cx(
-                'flex min-h-8 w-full items-center gap-2 rounded-ui px-2 text-left outline-none pointer-coarse:min-h-11',
+                'flex min-h-8 w-full items-center gap-2 rounded-ui px-2 text-start outline-none pointer-coarse:min-h-11',
                 it.disabled
                   ? 'opacity-40'
                   : 'hover:bg-accent hover:text-on-accent focus:bg-accent focus:text-on-accent',
@@ -88,7 +92,9 @@ function MenuList({
                 if (!it.disabled) e.currentTarget.focus();
               }}
               onKeyDown={(e) =>
-                it.sub && (e.key === 'ArrowRight' || e.key === 'Enter') && enter(e.currentTarget, i)
+                it.sub &&
+                (e.key === (ahead < 0 ? 'ArrowLeft' : 'ArrowRight') || e.key === 'Enter') &&
+                enter(e.currentTarget, i)
               }
               onClick={(e) => {
                 if (it.disabled) return;
@@ -101,7 +107,7 @@ function MenuList({
                 {it.checked ? <Check size={14} /> : it.icon}
               </span>
               <span className="flex-1">{it.label}</span>
-              {it.hint && <span className="pl-4 text-xs opacity-65">{it.hint}</span>}
+              {it.hint && <span className="ps-4 text-xs opacity-65">{it.hint}</span>}
               {it.sub && <ChevronRight size={14} />}
             </button>
           ),
@@ -327,21 +333,21 @@ function DialogBox({ d }: { d: DialogSpec }) {
                   }
                 }}
               />
-              <Button className="mr-auto" icon={<Upload size={15} />} onClick={() => file.current?.click()}>
+              <Button className="me-auto" icon={<Upload size={15} />} onClick={() => file.current?.click()}>
                 From this device
               </Button>
             </>
           )}
           {d.kind === 'save' && (
             <Button
-              className="mr-auto"
+              className="me-auto"
               onClick={() => void createFolder(folder).then((n) => setFolder(n.id), toastError)}
             >
               New folder
             </Button>
           )}
           {d.kind === 'confirm' && d.extra && (
-            <Button className="mr-auto" onClick={() => d.done('extra')}>
+            <Button className="me-auto" onClick={() => d.done('extra')}>
               {d.extra}
             </Button>
           )}
@@ -385,7 +391,7 @@ export function ToastLayer() {
     <div
       data-toasts
       aria-live="polite"
-      className="pointer-events-none fixed right-3 bottom-16 left-3 z-[9800] grid justify-items-end gap-2 sm:left-auto"
+      className="pointer-events-none fixed end-3 bottom-16 start-3 z-[9800] grid justify-items-end gap-2 sm:start-auto"
     >
       {toasts.map((t) => (
         <div

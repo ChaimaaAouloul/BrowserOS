@@ -45,7 +45,7 @@ function ThemeCard({ t, on, pick }: { t: Theme; on: boolean; pick: () => void })
       aria-pressed={on}
       onClick={pick}
       className={cx(
-        'flex flex-col rounded-[calc(var(--radius)*1.4)] p-1.5 text-left',
+        'flex flex-col rounded-[calc(var(--radius)*1.4)] p-1.5 text-start',
         on ? 'bg-tint outline-2 outline-accent' : 'hover:bg-sunken',
       )}
     >
@@ -95,7 +95,7 @@ function WallCard({ wp, name, on }: { wp: Wallpaper; name: string; on: boolean }
       aria-pressed={on}
       onClick={() => setSettings({ wallpaper: wp })}
       className={cx(
-        'rounded-[calc(var(--radius)*1.2)] p-1 text-left text-[0.8125rem]',
+        'rounded-[calc(var(--radius)*1.2)] p-1 text-start text-[0.8125rem]',
         on ? 'bg-tint outline-2 outline-accent' : 'hover:bg-sunken',
       )}
     >
@@ -114,7 +114,7 @@ function PhotoCard({ f, on }: { f: FsNode; on: boolean }) {
       aria-pressed={on}
       onClick={() => setSettings({ wallpaper: { kind: 'file', fileId: f.id } })}
       className={cx(
-        'rounded-[calc(var(--radius)*1.2)] p-1 text-left text-[0.8125rem]',
+        'rounded-[calc(var(--radius)*1.2)] p-1 text-start text-[0.8125rem]',
         on ? 'bg-tint outline-2 outline-accent' : 'hover:bg-sunken',
       )}
     >

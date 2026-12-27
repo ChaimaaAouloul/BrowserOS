@@ -140,7 +140,8 @@ export default function Calculator() {
       </div>
       <button
         type="button"
-        className="flex min-h-24 flex-col items-end justify-end rounded-ui px-2 text-right hover:bg-sunken"
+        dir="ltr"
+        className="flex min-h-24 flex-col items-end justify-end rounded-ui px-2 text-end hover:bg-sunken"
         title="Copy"
         onClick={() =>
           exp &&
@@ -163,12 +164,12 @@ export default function Calculator() {
         </output>
       </button>
       {showHist ? (
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div dir="ltr" className="min-h-0 flex-1 overflow-y-auto">
           {hist.map((h, i) => (
             <button
               type="button"
               key={i}
-              className="row block! text-right!"
+              className="row block! text-end!"
               onClick={() => (setExp(h.e), setDone(false), setShowHist(false))}
             >
               <span className="block text-muted">{h.e}</span>
@@ -184,7 +185,7 @@ export default function Calculator() {
           )}
         </div>
       ) : (
-        <div className="flex min-h-0 flex-1 flex-col gap-1.5">
+        <div dir="ltr" className="flex min-h-0 flex-1 flex-col gap-1.5">
           {mode === 'scientific' && (
             <div className="grid grid-cols-4 gap-1.5 @xl:grid-cols-8">
               {SCI.map((k) => (

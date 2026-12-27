@@ -380,7 +380,7 @@ export default function Slideshow() {
             </Empty>
           )}
         </div>
-        <aside className="grid flex-none grid-cols-1 content-start gap-4 overflow-y-auto border-line bg-sunken p-4 @max-2xl:max-h-[45%] @max-2xl:border-t @2xl:w-64 @2xl:border-l">
+        <aside className="grid flex-none grid-cols-1 content-start gap-4 overflow-y-auto border-line bg-sunken p-4 @max-2xl:max-h-[45%] @max-2xl:border-t @2xl:w-64 @2xl:border-s">
           <Field label="Transition">
             <select
               className="field"

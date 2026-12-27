@@ -236,17 +236,17 @@ export default function SolarSystem() {
             }}
             onPointerCancel={() => (drag.current = null)}
           />
-          <p className="pointer-events-none absolute bottom-3 left-4 text-sm text-[#c4cedb] tabular-nums">
+          <p className="pointer-events-none absolute bottom-3 start-4 text-sm text-[#c4cedb] tabular-nums">
             {shown.toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric' })}
           </p>
         </div>
         {p && (
           <aside
-            className="flex-none overflow-y-auto border-line bg-sunken p-4 @max-2xl:max-h-[42%] @max-2xl:border-t @2xl:w-64 @2xl:border-l"
+            className="flex-none overflow-y-auto border-line bg-sunken p-4 @max-2xl:max-h-[42%] @max-2xl:border-t @2xl:w-64 @2xl:border-s"
             tabIndex={-1}
           >
             <div className="mb-3 flex items-center gap-1">
-              <span className="mr-1 size-6 rounded-full" style={{ background: p.color }} />
+              <span className="me-1 size-6 rounded-full" style={{ background: p.color }} />
               <h2 className="flex-1 text-xl font-bold">{p.name}</h2>
               <Button
                 aria-label="Previous planet"

@@ -76,7 +76,7 @@ export default function TimeCapsule() {
           />
           <ul className="flex flex-wrap gap-2">
             {files(draft.files).map((f) => (
-              <li key={f.id} className="flex items-center gap-1 rounded-ui bg-sunken pl-3 text-sm">
+              <li key={f.id} className="flex items-center gap-1 rounded-ui bg-sunken ps-3 text-sm">
                 {f.name}
                 <Button
                   tone="ghost"

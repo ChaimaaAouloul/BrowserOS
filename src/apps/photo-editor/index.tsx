@@ -234,7 +234,7 @@ export default function PhotoEditor() {
             />
           )}
         </div>
-        <div className="grid flex-none grid-cols-1 content-start gap-4 overflow-y-auto border-line bg-sunken p-3 @max-2xl:max-h-[44%] @max-2xl:border-t @2xl:w-64 @2xl:border-l">
+        <div className="grid flex-none grid-cols-1 content-start gap-4 overflow-y-auto border-line bg-sunken p-3 @max-2xl:max-h-[44%] @max-2xl:border-t @2xl:w-64 @2xl:border-s">
           <Segmented<Tab>
             label="Tools"
             value={tab}

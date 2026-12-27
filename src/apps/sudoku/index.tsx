@@ -133,7 +133,7 @@ export default function Sudoku() {
                       aria-label={`Row ${r + 1}, column ${c + 1}, ${n || 'empty'}${wrong(i) ? ', conflict' : ''}`}
                       className={cx(
                         'relative grid min-h-0 min-w-0 place-items-center border-line text-[5.500cqmin] leading-none tabular-nums outline-none',
-                        c < 8 && (c % 3 === 2 ? 'border-r-2 border-r-fg' : 'border-r'),
+                        c < 8 && (c % 3 === 2 ? 'border-e-2 border-e-fg' : 'border-e'),
                         r < 8 && (r % 3 === 2 ? 'border-b-2 border-b-fg' : 'border-b'),
                         s.puzzle[i] ? 'font-bold' : 'font-medium text-accent',
                         i === cur

@@ -126,7 +126,7 @@ export default function VoiceRecorder() {
         {files.length ? (
           <ul>
             {files.map((f) => (
-              <li key={f.id} className="flex items-center gap-1 rounded-ui pr-1 hover:bg-sunken">
+              <li key={f.id} className="flex items-center gap-1 rounded-ui pe-1 hover:bg-sunken">
                 <button
                   type="button"
                   className="row hover:bg-transparent!"

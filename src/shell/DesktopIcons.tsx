@@ -1,3 +1,4 @@
+import { ahead } from '@/i18n';
 import {
   File as FileIcon,
   FilePlus,
@@ -242,7 +243,7 @@ export function DesktopIcons() {
         items
           .filter((it) => {
             const [c, r] = cells.get(it.key)!;
-            const [ix, iy] = [8 + c * cw, 8 + r * ch];
+            const [ix, iy] = [ahead < 0 ? area.w - 8 - (c + 1) * cw : 8 + c * cw, 8 + r * ch];
             return ix < b[0] + b[2] && ix + cw > b[0] && iy < b[1] + b[3] && iy + ch > b[1];
           })
           .map((it) => it.key),
@@ -272,7 +273,8 @@ export function DesktopIcons() {
       removeEventListener('pointerup', up);
       setDrag(null);
       if (!moved) return;
-      const c = Math.floor((ev.clientX - area.x - 8) / cw);
+      const fromStart = ahead < 0 ? area.x + area.w - ev.clientX : ev.clientX - area.x;
+      const c = Math.floor((fromStart - 8) / cw);
       const r = Math.floor((ev.clientY - area.y - 8) / ch);
       const over = items.find((o) => !keys.includes(o.key) && cells.get(o.key)!.join() === `${c},${r}`);
       const ids = fileIds(keys);
@@ -302,9 +304,12 @@ export function DesktopIcons() {
     else if (e.key === 'a' && (e.ctrlKey || e.metaKey)) setSel(items.map((i) => i.key));
     else if (e.key.startsWith('Arrow')) {
       const [c, r] = cur ? cells.get(cur.key)! : [0, -1];
-      const [dc, dr] = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[
-        e.key
-      ] ?? [0, 0];
+      const [dc, dr] = {
+        ArrowUp: [0, -1],
+        ArrowDown: [0, 1],
+        ArrowLeft: [-ahead, 0],
+        ArrowRight: [ahead, 0],
+      }[e.key] ?? [0, 0];
       const next = items
         .filter((i) => i !== cur)
         .map((i) => ({ i, p: cells.get(i.key)! }))
@@ -351,7 +356,7 @@ export function DesktopIcons() {
                 d && 'pointer-events-none z-10 opacity-80',
               )}
               style={{
-                left: 8 + c * cw,
+                insetInlineStart: 8 + c * cw,
                 top: 8 + r * ch,
                 width: cw - 6,
                 height: ch - 4,

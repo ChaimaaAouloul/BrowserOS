@@ -60,7 +60,7 @@ const Row = memo(function Row({ r, book, get, from, to, at }: RowProps) {
       <th
         scope="row"
         className={cx(
-          'sticky left-0 z-10 border-r border-b border-line bg-sunken text-xs font-normal',
+          'sticky left-0 z-10 border-e border-b border-line bg-sunken text-xs font-normal',
           from >= 0 ? 'font-semibold text-fg' : 'text-muted',
         )}
       >
@@ -78,7 +78,7 @@ const Row = memo(function Row({ r, book, get, from, to, at }: RowProps) {
             data-c={c}
             data-r={r}
             className={cx(
-              'overflow-hidden border-r border-b border-line px-1.5 text-ellipsis whitespace-nowrap',
+              'overflow-hidden border-e border-b border-line px-1.5 text-ellipsis whitespace-nowrap',
               res.error && 'text-danger',
               st?.bold && 'font-bold',
               c === at && 'outline-2 -outline-offset-2 outline-accent',
@@ -487,6 +487,7 @@ export default function Sheets() {
       <div
         ref={grid}
         role="application"
+        dir="ltr"
         aria-label={`Grid. Cell ${id}, ${display(get(id)) || 'empty'}. Type to edit, arrows to move.`}
         tabIndex={0}
         className="relative min-h-0 flex-1 overflow-auto text-sm outline-none select-none"
@@ -514,13 +515,13 @@ export default function Sheets() {
           </colgroup>
           <thead>
             <tr>
-              <td className="sticky top-0 left-0 z-20 border-r border-b border-line bg-sunken" />
+              <td className="sticky top-0 left-0 z-20 border-e border-b border-line bg-sunken" />
               {Array.from({ length: COLS }, (_, c) => (
                 <th
                   key={c}
                   scope="col"
                   className={cx(
-                    'sticky top-0 z-10 h-6.5 border-r border-b border-line bg-sunken text-xs',
+                    'sticky top-0 z-10 h-6.5 border-e border-b border-line bg-sunken text-xs',
                     c >= x0 && c <= x1 ? 'font-semibold' : 'font-normal text-muted',
                   )}
                   onPointerDown={(e) => (e.stopPropagation(), setAt([c, 0]), setEnd([c, ROWS - 1]))}
@@ -657,7 +658,7 @@ function Chart({
       onClose={onClose}
       footer={
         <>
-          <Button onClick={() => setKind(kind === 'bar' ? 'line' : 'bar')} className="mr-auto">
+          <Button onClick={() => setKind(kind === 'bar' ? 'line' : 'bar')} className="me-auto">
             {kind === 'bar' ? 'Show as line' : 'Show as bars'}
           </Button>
           <Button onClick={() => void save()}>Save picture</Button>

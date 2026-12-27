@@ -16,7 +16,7 @@ export function PresetCard({ id, selected, onPick }: { id: string; selected: boo
       aria-pressed={selected}
       onClick={onPick}
       className={cx(
-        'group flex flex-col rounded-[calc(var(--radius)*1.4)] p-1.5 text-left outline-offset-0',
+        'group flex flex-col rounded-[calc(var(--radius)*1.4)] p-1.5 text-start outline-offset-0',
         selected ? 'bg-tint outline-2 outline-accent' : 'hover:bg-raised',
       )}
     >

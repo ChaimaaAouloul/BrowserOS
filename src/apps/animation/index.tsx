@@ -243,7 +243,7 @@ export default function Animation() {
           />
         ))}
         <Slider
-          className="ml-2 w-28 shrink-0"
+          className="ms-2 w-28 shrink-0"
           label="Size"
           value={size}
           min={2}

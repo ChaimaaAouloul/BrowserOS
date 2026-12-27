@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-27 11:02 CET — Right to left
+
+- Layout ready for languages written from right to left: windows, panels, menus, icons and widgets mirror themselves; keyboards, boards, notes, sheets and books keep their real left
+- Letters for the Arabic script (Vazirmatn, OFL), loaded only when needed
+- The Arabic words are being written, so the language is not offered yet
+
 ## 2026-12-27 10:56 CET — Spanish
 
 - The interface speaks Spanish too: about 3,700 texts written by hand, with the quiz bank, recipes, story and typing texts. Not reviewed by a native speaker yet

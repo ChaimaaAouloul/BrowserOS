@@ -42,7 +42,7 @@ export default function Units() {
     <div className="flex h-full flex-col @lg:flex-row">
       <nav
         aria-label="Kinds of units"
-        className="flex flex-none gap-1 overflow-x-auto border-line bg-sunken p-2 @max-lg:border-b @lg:w-40 @lg:flex-col @lg:border-r"
+        className="flex flex-none gap-1 overflow-x-auto border-line bg-sunken p-2 @max-lg:border-b @lg:w-40 @lg:flex-col @lg:border-e"
       >
         {Object.keys(UNITS).map((g) => (
           <button
@@ -79,7 +79,7 @@ export default function Units() {
               type="button"
               aria-live="polite"
               title="Copy"
-              className="h-14 truncate rounded-ui bg-tint px-3 text-left text-2xl font-semibold tabular-nums"
+              className="h-14 truncate rounded-ui bg-tint px-3 text-start text-2xl font-semibold tabular-nums"
               onClick={() =>
                 out &&
                 void navigator.clipboard.writeText(out).then(

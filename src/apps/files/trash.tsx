@@ -80,7 +80,7 @@ export default function Trash() {
               <span className="text-xs text-muted">
                 from {fs.getNode(n.trashedFrom ?? '')?.name ?? 'a deleted folder'}
               </span>
-              <span className="w-14 text-right text-xs text-muted">
+              <span className="w-14 text-end text-xs text-muted">
                 {n.kind === 'file' && formatBytes(n.size)}
               </span>
             </label>

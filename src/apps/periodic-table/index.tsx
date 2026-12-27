@@ -96,9 +96,9 @@ export default function PeriodicTable() {
     <div className="flex h-full flex-col">
       <Toolbar>
         <span className="relative shrink-0">
-          <Search size={15} className="absolute top-1/2 left-2.5 -translate-y-1/2 text-muted" />
+          <Search size={15} className="absolute top-1/2 start-2.5 -translate-y-1/2 text-muted" />
           <input
-            className="field w-44 pl-8!"
+            className="field w-44 ps-8!"
             type="search"
             aria-label="Find an element"
             placeholder="Find an element"
@@ -126,6 +126,7 @@ export default function PeriodicTable() {
         <div
           className="mx-auto grid max-w-[76rem] min-w-[46rem] grid-cols-18 gap-[3px]"
           role="group"
+          dir="ltr"
           aria-label="Elements"
         >
           {DATA.map((e) => {
@@ -136,7 +137,7 @@ export default function PeriodicTable() {
                 key={e.n}
                 onClick={() => setSel(e)}
                 className={cx(
-                  'relative flex aspect-square flex-col justify-between overflow-hidden rounded-[calc(var(--radius)*0.5)] p-[8%] text-left leading-none text-[#1c2f36] transition-[opacity,translate] hover:-translate-y-0.5',
+                  'relative flex aspect-square flex-col justify-between overflow-hidden rounded-[calc(var(--radius)*0.5)] p-[8%] text-start leading-none text-[#1c2f36] transition-[opacity,translate] hover:-translate-y-0.5',
                   !hits.has(e.n) && 'opacity-15',
                 )}
                 style={{

@@ -119,7 +119,7 @@ export default function Anatomy() {
             ))}
           </svg>
         </div>
-        <aside className="flex-none overflow-y-auto border-line bg-sunken p-4 @max-2xl:max-h-[45%] @max-2xl:border-t @2xl:w-72 @2xl:border-l">
+        <aside className="flex-none overflow-y-auto border-line bg-sunken p-4 @max-2xl:max-h-[45%] @max-2xl:border-t @2xl:w-72 @2xl:border-s">
           <div aria-live="polite">
             {ask && (
               <>
@@ -171,7 +171,7 @@ export default function Anatomy() {
                   onPointerEnter={() => setHover(p.id)}
                   onPointerLeave={() => setHover(null)}
                   className={cx(
-                    'rounded-ui px-2 py-1.5 text-left text-sm hover:bg-tint',
+                    'rounded-ui px-2 py-1.5 text-start text-sm hover:bg-tint',
                     sel === p.id && 'bg-accent text-on-accent hover:bg-accent',
                   )}
                 >

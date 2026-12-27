@@ -1,5 +1,5 @@
 // i18n: list
-import { tr } from '@/i18n';
+import { ahead, tr } from '@/i18n';
 import { Pause, Play, Plus, SkipForward, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { scoreName } from '@/os/achievements';
@@ -48,7 +48,7 @@ function CalendarWidget() {
   return (
     <button
       type="button"
-      className="block w-56 p-3 text-left"
+      className="block w-56 p-3 text-start"
       onClick={() => launch('calendar')}
       aria-label="Open calendar"
     >
@@ -105,7 +105,7 @@ function PomodoroWidget() {
         {p.endsAt ? (
           <Pause size={18} fill="currentColor" />
         ) : (
-          <Play size={18} fill="currentColor" className="ml-0.5" />
+          <Play size={18} fill="currentColor" className="ms-0.5" />
         )}
       </button>
       <div className="flex-1">
@@ -423,8 +423,9 @@ function WidgetBox({ w }: { w: WidgetPlacement }) {
       removeEventListener('resize', f);
     };
   }, []);
-  // Negative x means "from the right edge", so layouts survive a change of screen size.
-  const left = clamp(w.x < 0 ? size.vw + w.x - size.w : w.x, 0, Math.max(0, size.vw - size.w));
+  // Negative x means "from the far edge", so layouts survive a change of screen size.
+  const at = w.x < 0 ? size.vw + w.x - size.w : w.x;
+  const left = clamp(ahead < 0 ? size.vw - size.w - at : at, 0, Math.max(0, size.vw - size.w));
   const top = clamp(w.y + 30, 34, Math.max(34, size.vh - size.h - 8));
   const drag = (e: React.PointerEvent) => {
     if (e.button !== 0 || (e.target as HTMLElement).closest('input, textarea')) return;
@@ -447,6 +448,7 @@ function WidgetBox({ w }: { w: WidgetPlacement }) {
       removeEventListener('pointerup', up);
       if (!moved) return;
       addEventListener('click', (ev) => ev.stopPropagation(), { capture: true, once: true });
+      if (ahead < 0) x = innerWidth - size.w - x;
       const right = x + size.w / 2 > innerWidth / 2;
       setSettings({
         widgets: useSettings.getState().widgets.map((o) =>

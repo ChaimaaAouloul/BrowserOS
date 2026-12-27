@@ -37,7 +37,7 @@ export default function AppLibrary() {
         <h3 className="font-semibold">
           {a.name}
           {!seen.includes(a.id) && (
-            <span className="ml-2 rounded-full bg-tint px-1.5 py-0.5 text-[11px] font-medium">Not tried</span>
+            <span className="ms-2 rounded-full bg-tint px-1.5 py-0.5 text-[11px] font-medium">Not tried</span>
           )}
         </h3>
         <p className="text-[0.8125rem] leading-snug text-muted">{a.description}</p>
@@ -65,11 +65,11 @@ export default function AppLibrary() {
     <div className="flex h-full flex-col">
       <header className="grid gap-2 border-b border-line bg-sunken p-2">
         <label className="relative">
-          <Search size={15} className="absolute top-1/2 left-2.5 -translate-y-1/2 text-muted" />
+          <Search size={15} className="absolute top-1/2 start-2.5 -translate-y-1/2 text-muted" />
           <input
             aria-label="Search apps"
             placeholder={`Search ${APPS.length} apps`}
-            className="field w-full pl-8"
+            className="field w-full ps-8"
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />

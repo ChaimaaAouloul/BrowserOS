@@ -78,7 +78,7 @@ export default function Quiz() {
           <li key={k}>
             <button
               onClick={() => start(k)}
-              className="grid min-h-24 w-full content-between rounded-ui p-4 text-left text-[#1c2f36] transition-[translate] hover:-translate-y-0.5"
+              className="grid min-h-24 w-full content-between rounded-ui p-4 text-start text-[#1c2f36] transition-[translate] hover:-translate-y-0.5"
               style={{ background: TILE[i % TILE.length] }}
             >
               <span className="text-lg font-bold">{tr(k)}</span>
@@ -98,7 +98,7 @@ export default function Quiz() {
       {own.length === 0 && <p className="text-muted">Write questions for a class, a party or an exam.</p>}
       <ul className="grid gap-1">
         {own.map((o) => (
-          <li key={o.id} className="flex items-center gap-2 rounded-ui bg-sunken p-2 pl-4">
+          <li key={o.id} className="flex items-center gap-2 rounded-ui bg-sunken p-2 ps-4">
             <span className="min-w-0 flex-1 truncate font-semibold">{o.name}</span>
             <span className="text-sm text-muted">
               {o.items.length === 1 ? '1 question' : `${o.items.length} questions`}

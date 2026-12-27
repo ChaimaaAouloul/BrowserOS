@@ -82,11 +82,11 @@ export default function Notes() {
         <>
           <div className="flex gap-1.5 p-2">
             <label className="relative min-w-0 flex-1">
-              <Search size={15} className="absolute top-1/2 left-2.5 -translate-y-1/2 text-muted" />
+              <Search size={15} className="absolute top-1/2 start-2.5 -translate-y-1/2 text-muted" />
               <input
                 aria-label="Search notes"
                 placeholder="Search or #tag"
-                className="field w-full pl-8"
+                className="field w-full ps-8"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
               />

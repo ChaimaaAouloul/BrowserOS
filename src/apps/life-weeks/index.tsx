@@ -133,7 +133,7 @@ export default function LifeWeeks() {
   })();
   return (
     <div className="flex h-full flex-col @2xl:flex-row-reverse">
-      <aside className="flex-none overflow-y-auto border-line bg-sunken p-4 @max-2xl:max-h-[45%] @max-2xl:border-b @2xl:w-64 @2xl:border-l">
+      <aside className="flex-none overflow-y-auto border-line bg-sunken p-4 @max-2xl:max-h-[45%] @max-2xl:border-b @2xl:w-64 @2xl:border-s">
         <p className="text-3xl font-bold tabular-nums">{lived.toLocaleString('en')}</p>
         <p className="text-sm text-muted">
           weeks so far.{' '}
@@ -145,7 +145,7 @@ export default function LifeWeeks() {
             <li key={s.id}>
               <button
                 onClick={() => setEdit(s)}
-                className="flex w-full items-center gap-2 rounded-ui px-2 py-1.5 text-left hover:bg-tint"
+                className="flex w-full items-center gap-2 rounded-ui px-2 py-1.5 text-start hover:bg-tint"
               >
                 <span className="size-3.5 flex-none rounded-[3px]" style={{ background: s.color }} />
                 <span className="min-w-0 flex-1 truncate">{s.name}</span>

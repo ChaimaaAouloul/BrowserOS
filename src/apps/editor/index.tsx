@@ -98,7 +98,7 @@ export default function Editor() {
             <div
               ref={gutter}
               aria-hidden
-              className="overflow-hidden bg-sunken py-3 pr-2 pl-3 text-right text-muted select-none"
+              className="overflow-hidden bg-sunken py-3 pe-2 ps-3 text-end text-muted select-none"
             >
               {Array.from({ length: lines }, (_, i) => (
                 <div key={i}>{i + 1}</div>

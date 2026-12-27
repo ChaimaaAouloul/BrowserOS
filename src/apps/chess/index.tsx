@@ -202,7 +202,7 @@ export default function ChessApp() {
       {solo && c !== me && thinking && <span className="text-muted">thinking</span>}
       <span className="flex">
         {taken(c).map((t, i) => (
-          <span key={i} className="-ml-1.5 size-5 first:ml-0">
+          <span key={i} className="-ms-1.5 size-5 first:ms-0">
             <Piece t={t} c={c === 'w' ? 'b' : 'w'} />
           </span>
         ))}

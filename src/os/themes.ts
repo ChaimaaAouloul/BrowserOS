@@ -313,6 +313,6 @@ export function themeVars(t: Theme, accent: string | null): Record<string, strin
     '--win-radius': `${t.winRadius}px`,
     '--icon-radius': t.iconRadius,
     '--win-shadow': t.shadow ?? SOFT,
-    '--font-ui': t.font,
+    '--font-ui': t.font.replace(', ', ", 'Vazirmatn Variable', "),
   };
 }

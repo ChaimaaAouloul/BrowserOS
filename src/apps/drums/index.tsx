@@ -184,14 +184,14 @@ export default function Drums() {
           onClick={save}
         />
       </Toolbar>
-      <div className="min-h-0 flex-1 overflow-auto p-3" tabIndex={-1}>
+      <div dir="ltr" className="min-h-0 flex-1 overflow-auto p-3" tabIndex={-1}>
         <div className="grid min-w-[620px] gap-1.5">
           {DRUMS.map((d, r) => (
             <div key={d} className="flex items-center gap-1.5">
               <button
                 type="button"
                 className={cx(
-                  'sticky left-0 z-10 flex h-10 w-28 shrink-0 items-center gap-2 rounded-ui bg-raised px-2 text-left text-sm font-medium active:scale-95',
+                  'sticky left-0 z-10 flex h-10 w-28 shrink-0 items-center gap-2 rounded-ui bg-raised px-2 text-start text-sm font-medium active:scale-95',
                   beat.muted.includes(d) && 'text-muted line-through',
                 )}
                 title={`Key ${r + 1}. Right-click to mute.`}
@@ -216,7 +216,7 @@ export default function Drums() {
                   aria-label={`${d}, step ${i + 1}${v === 2 ? ', accent' : ''}`}
                   className={cx(
                     'relative h-10 min-w-0 flex-1 rounded-[6px]',
-                    i % 4 === 0 && i > 0 && 'ml-1.5',
+                    i % 4 === 0 && i > 0 && 'ms-1.5',
                   )}
                   style={{
                     background: v

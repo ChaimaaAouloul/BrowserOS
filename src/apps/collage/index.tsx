@@ -196,7 +196,7 @@ export default function Collage() {
             }}
           />
         </div>
-        <div className="grid flex-none grid-cols-1 content-start gap-4 overflow-y-auto border-line bg-sunken p-4 @max-2xl:max-h-[45%] @max-2xl:border-t @2xl:w-60 @2xl:border-l">
+        <div className="grid flex-none grid-cols-1 content-start gap-4 overflow-y-auto border-line bg-sunken p-4 @max-2xl:max-h-[45%] @max-2xl:border-t @2xl:w-60 @2xl:border-s">
           {all.length > 1 && (
             <div role="group" aria-label="Layout" className="grid grid-cols-5 gap-2 @2xl:grid-cols-4">
               {all.map((l, i) => (

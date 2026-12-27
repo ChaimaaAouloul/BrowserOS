@@ -104,7 +104,7 @@ export function QuizRound({
               aria-pressed={pick === o}
               onClick={() => choose(o)}
               className={cx(
-                'flex min-h-12 items-center gap-3 rounded-ui border px-4 py-2 text-left',
+                'flex min-h-12 items-center gap-3 rounded-ui border px-4 py-2 text-start',
                 pick === undefined
                   ? 'border-line bg-raised hover:bg-tint'
                   : o === q.answer
