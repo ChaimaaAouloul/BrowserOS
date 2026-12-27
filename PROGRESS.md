@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-27 16:56 CET — End of the second day
+
+- Final checks of the day on the last version: 163 of 163 Playwright tests in Chromium, the tests for everyday apps and the Calendar in Firefox, the unit tests, and the live site in four languages
+- Not verified: real iPhone and iPad, real microphone and screen recording, sounds by ear, our files in the real Word, Excel and PowerPoint, Spanish and Arabic by a native speaker
+- Next steps: the reviews above; then apps from a link in a sandbox, and sync between a person's own devices (ROADMAP.md)
+
 ## 2026-12-27 16:44 CET — Start on slow disks
 
 - Firefox sometimes seemed to hang at the start in tests. Measured: the page always starts, but opening IndexedDB waited up to 38 seconds for the hard disk while two browsers and a test run shared it. The spinner covers this now, a needless write at every start is gone, and the tests of the other browsers wait longer
