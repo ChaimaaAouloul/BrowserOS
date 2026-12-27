@@ -3733,5 +3733,14 @@
   "Soft": "Suave",
   "Loading": "Cargando",
   "Tech": "Técnica",
-  "Timer finished": "Temporizador terminado"
+  "Timer finished": "Temporizador terminado",
+  "Note {0}, {1} left": "Anotar {0}, quedan {1}",
+  "Write {0}, {1} left": "Escribir {0}, quedan {1}",
+  "asleep": "duerme",
+  "hungry": "tiene hambre",
+  "bored": "se aburre",
+  "dirty": "necesita un baño",
+  "sleepy": "tiene sueño",
+  "delighted": "feliz",
+  "content": "a gusto"
 }

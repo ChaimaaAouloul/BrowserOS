@@ -126,7 +126,7 @@ function World() {
             </p>
             <Button
               tone="ghost"
-              aria-label={`Remove ${z}`}
+              aria-label={`Remove ${tr(z.split('/').pop()!.replace(/_/g, ' '))}`}
               icon={<Trash2 size={15} />}
               onClick={() => setZones(zones.filter((x) => x !== z))}
             />

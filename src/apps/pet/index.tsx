@@ -153,7 +153,7 @@ export default function PetApp() {
           preserveAspectRatio="xMidYMax slice"
           className="absolute inset-0 size-full"
           role="img"
-          aria-label={`${pet.name} the ${pet.kind} is ${m}`}
+          aria-label={`${pet.name}, ${tr(pet.kind[0].toUpperCase() + pet.kind.slice(1))}: ${tr(m)}`}
         >
           <rect width="320" height="240" fill={night ? '#2c3550' : '#f3dfc1'} />
           <g fill={night ? '#35405f' : '#ecd3ae'}>

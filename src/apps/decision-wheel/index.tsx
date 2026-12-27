@@ -252,7 +252,7 @@ function Chance({ coin }: { coin: boolean }) {
         )}
       </div>
       <p role="status" className="text-3xl font-bold tabular-nums">
-        {coin ? face : dice.reduce((a, b) => a + b, 0)}
+        {coin ? tr(face) : dice.reduce((a, b) => a + b, 0)}
       </p>
       <div className="flex items-center gap-3">
         <Button tone="primary" className="min-h-11! px-6" icon={<Dices size={17} />} onClick={go}>

@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-27 11:44 CET — Words left in English
+
+- Opened all 91 apps in Arabic with their tabs and options, and looked for English words left on screen
+- Fixed in every language: moods in Journal, heads or tails, the number keys of Sudoku, city names in Clock, background colours in Collage and the mood of the pet, most of them read by screen readers only
+- Random clicks in Arabic: 91 apps on a computer and 91 on a phone, 0 findings
+- CONTRIBUTING explains how to add a language and how to write a layout that also runs from right to left
+
 ## 2026-12-27 11:37 CET — Websites
 
 - Website in Arabic (/ar/) and Spanish (/es/), with their own screenshots; the footer links every language

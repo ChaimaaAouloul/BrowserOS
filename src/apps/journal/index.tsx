@@ -147,7 +147,7 @@ export default function Journal() {
                       type="button"
                       key={k}
                       disabled={k > today}
-                      aria-label={`${long(k)}${x ? `, ${x.mood >= 0 ? MOODS[x.mood] : 'written'}` : ''}`}
+                      aria-label={`${long(k)}${x ? `, ${x.mood >= 0 ? tr(MOODS[x.mood]) : tr('written')}` : ''}`}
                       aria-current={k === day ? 'date' : undefined}
                       className={cx(
                         'grid aspect-square place-items-center rounded-full tabular-nums disabled:text-muted',

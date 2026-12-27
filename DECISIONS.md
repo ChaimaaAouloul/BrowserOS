@@ -19,4 +19,6 @@
 - **Safari private windows refuse Blobs in IndexedDB**, so contents are stored as plain bytes there and turned back into Blobs when read.
 - **Firefox and Safari tests do not hold back a release.** They run on every change and show up red when they fail.
 - **Translation at build time, English as the key.** No translation library and no key files: contributors write plain English and the build does the rest. Changing the language reloads the page, which keeps every text in constants simple.
+- **Right to left with logical classes, no second stylesheet.** Boards, pianos, maps, code and spreadsheets keep left to right, as on paper.
+- **Western digits in Arabic**, as used in Morocco and the rest of the Maghreb, so numbers read the same in every app.
 - **The word game stays in English** in the French version, and says so. A good French list of five-letter words needs its own work.

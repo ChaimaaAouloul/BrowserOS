@@ -168,7 +168,7 @@ export default function Sudoku() {
               <button
                 key={d}
                 type="button"
-                aria-label={`${pencil ? 'Note' : 'Enter'} ${d}, ${left(d)} left`}
+                aria-label={pencil ? `Note ${d}, ${left(d)} left` : `Write ${d}, ${left(d)} left`}
                 disabled={left(d) <= 0}
                 className={cx(
                   'h-11 rounded-ui bg-raised text-xl font-semibold hover:bg-tint disabled:opacity-30',

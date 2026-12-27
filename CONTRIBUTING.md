@@ -36,7 +36,9 @@ npm run test:e2e              # needs the build
 
 ## Translate it
 
-Write the interface in English, as usual: the build finds the texts and looks them up. For a new language, copy `src/i18n/fr.json`, translate the right-hand side (keep `{0}`, `{1}`), and add the language in `src/i18n/index.ts`. `i18n/context.mjs` lists words that mean two things. If a sentence is new or changed, `npm test` tells you which translation is missing.
+Write the interface in English, as usual: the build finds the texts and looks them up. For a new language, copy `src/i18n/fr.json`, translate the right-hand side (keep `{0}`, `{1}`), and add the language in `src/i18n/index.ts`. For the website, translate `site/fr.json` the same way, and add the language in `scripts/site.mjs` and in the footer of `site/index.html`. `i18n/context.mjs` lists words that mean two things. If a sentence is new or changed, `npm test` tells you which translation is missing.
+
+Arabic runs from right to left. Use `ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-` and `text-start` in class names, not `ml-`, `pr-`, `left-` or `text-left`, and the page mirrors itself. Boards, keyboards, maps and drawings stay as they are, with `dir="ltr"`.
 
 ## Bugs
 

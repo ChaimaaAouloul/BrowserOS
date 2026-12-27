@@ -3552,5 +3552,14 @@
   "Soft": "Doux",
   "Loading": "Chargement",
   "Tech": "Technique",
-  "Timer finished": "Minuteur terminé"
+  "Timer finished": "Minuteur terminé",
+  "Note {0}, {1} left": "Noter {0}, il en reste {1}",
+  "Write {0}, {1} left": "Écrire {0}, il en reste {1}",
+  "asleep": "dort",
+  "hungry": "a faim",
+  "bored": "s’ennuie",
+  "dirty": "a besoin d’un bain",
+  "sleepy": "a sommeil",
+  "delighted": "aux anges",
+  "content": "de bonne humeur"
 }

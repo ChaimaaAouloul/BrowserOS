@@ -1,4 +1,5 @@
 // i18n: list
+import { tr } from '@/i18n';
 import { Dices, ImagePlus, Save, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -234,7 +235,7 @@ export default function Collage() {
               <button
                 key={c}
                 type="button"
-                aria-label={`${NAMES[i]} background`}
+                aria-label={`${tr(NAMES[i])} background`}
                 aria-pressed={bg === c}
                 className="size-7 rounded-full border border-muted aria-pressed:outline-3 aria-pressed:outline-offset-1 aria-pressed:outline-accent"
                 style={{ background: c }}
