@@ -1,3 +1,5 @@
+// i18n: values
+import { tr } from '@/i18n';
 import {
   ArrowDownToLine,
   ArrowUpToLine,
@@ -307,7 +309,7 @@ export default function CozyRoom() {
                   ? {
                       role: 'button',
                       tabIndex: 0,
-                      'aria-label': edit ? k.name : `${k.name}: ${k.act}`,
+                      'aria-label': edit ? k.name : `${tr(k.name)}: ${tr(k.act ?? '')}`,
                       'aria-pressed': edit ? sel === i.id : undefined,
                     }
                   : { pointerEvents: 'none' as const })}

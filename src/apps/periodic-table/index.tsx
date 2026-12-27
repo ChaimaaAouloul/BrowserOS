@@ -1,6 +1,8 @@
+// i18n: values
 import { Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import DATA from '@/data/elements.json';
+import { tr } from '@/i18n';
+import RAW from '@/data/elements.json';
 import { cx, shuffle, useAppData } from '@/os/sdk';
 import { Button, Segmented, Sheet, Slider, Toolbar } from '@/ui';
 import { QuizRound, type Question } from '@/ui/quiz';
@@ -8,6 +10,7 @@ import { USES } from './uses';
 
 export type Element = (typeof DATA)[number];
 /** Tile colour and matching dark ink per family. */
+const DATA = RAW.map((e) => ({ ...e, name: tr(e.name) }));
 const FAMILY: Record<string, string> = {
   Nonmetal: '#8fc7a2',
   'Noble gas': '#b9b2dc',
@@ -167,7 +170,7 @@ export default function PeriodicTable() {
                   {Object.entries(STATE).map(([k, v]) => (
                     <span key={k} className="flex items-center gap-1.5">
                       <span className="size-3 rounded-full" style={{ background: v }} />
-                      {k}
+                      {tr(k)}
                     </span>
                   ))}
                   <span>Grey is not known</span>
@@ -186,7 +189,7 @@ export default function PeriodicTable() {
                     )}
                   >
                     <span className="size-3 rounded-full" style={{ background: v }} />
-                    {k}
+                    {tr(k)}
                   </button>
                 ))}
               </div>
@@ -210,9 +213,9 @@ export default function PeriodicTable() {
             <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-1.5 text-sm">
               {[
                 ['Number', sel.n],
-                ['Family', sel.group],
+                ['Family', tr(sel.group)],
                 ['Atomic mass', sel.mass],
-                ['At room temperature', sel.state],
+                ['At room temperature', sel.state && tr(sel.state)],
                 ['Melts at', C(sel.melt)],
                 ['Boils at', C(sel.boil)],
                 ['Density', sel.density === null ? 'Not known' : `${sel.density} g/cm³`],

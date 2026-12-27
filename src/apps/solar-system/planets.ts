@@ -1,3 +1,4 @@
+// i18n: all
 /** Mean orbital elements at J2000 and their change per century (Standish, JPL, valid 1800 to 2050). */
 export interface Planet {
   id: string;

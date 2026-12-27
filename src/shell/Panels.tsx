@@ -1,3 +1,5 @@
+// i18n: list
+import { tr } from '@/i18n';
 import {
   File as FileIcon,
   Folder,
@@ -154,7 +156,7 @@ export function Launcher() {
               cat === c ? 'bg-panel-fg text-[var(--panel-solid)]' : 'hover:bg-current/10',
             )}
           >
-            {c}
+            {tr(c)}
           </button>
         ))}
       </div>
@@ -180,7 +182,7 @@ export function Launcher() {
             return (
               list.length > 0 && (
                 <section key={c} className="mb-3">
-                  <h2 className="px-2 py-1 text-[0.8125rem] font-semibold opacity-75">{c}</h2>
+                  <h2 className="px-2 py-1 text-[0.8125rem] font-semibold opacity-75">{tr(c)}</h2>
                   <div className="grid grid-cols-[repeat(auto-fill,minmax(92px,1fr))] gap-1">
                     {list.map((a) => tile(a.id))}
                   </div>

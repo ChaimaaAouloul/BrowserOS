@@ -1,3 +1,4 @@
+// i18n: values
 import { Eraser, Lightbulb, PencilLine, Undo2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { clockText } from '@/lib/recorder';

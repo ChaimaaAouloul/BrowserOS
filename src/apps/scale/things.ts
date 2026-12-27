@@ -1,3 +1,4 @@
+// i18n: all
 export interface Thing {
   /** Longest side, in metres. */
   m: number;

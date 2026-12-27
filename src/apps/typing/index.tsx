@@ -1,3 +1,4 @@
+// i18n: values
 import { RotateCcw } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { submitScore } from '@/os/achievements';

@@ -1,3 +1,5 @@
+// i18n: list
+import { tr } from '@/i18n';
 import { Maximize, Music, Pause, Play, SkipBack, SkipForward, Video, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -386,7 +388,9 @@ export default function Slideshow() {
               onChange={(e) => patch({ move: e.target.value as Move })}
             >
               {MOVES.map((m) => (
-                <option key={m}>{m}</option>
+                <option key={m} value={m}>
+                  {tr(m)}
+                </option>
               ))}
             </select>
           </Field>

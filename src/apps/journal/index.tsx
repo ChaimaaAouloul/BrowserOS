@@ -1,3 +1,5 @@
+// i18n: list
+import { tr } from '@/i18n';
 import { ArrowLeft, ChevronLeft, ChevronRight, Download, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { addDays, cx, dayKey, fromDayKey, saveAs, useAppData, useSettings } from '@/os/sdk';
@@ -220,8 +222,8 @@ export default function Journal() {
           <button
             key={m}
             type="button"
-            aria-label={m}
-            title={m}
+            aria-label={tr(m)}
+            title={tr(m)}
             aria-pressed={e.mood === i}
             className={cx(
               'rounded-full p-1 transition-opacity',

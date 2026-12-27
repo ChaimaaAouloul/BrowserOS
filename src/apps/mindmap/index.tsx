@@ -1,3 +1,5 @@
+// i18n: list
+import { tr } from '@/i18n';
 import {
   ChevronsDownUp,
   CornerDownRight,
@@ -31,7 +33,7 @@ import {
 } from './logic';
 
 const BRANCH = ['#c8623a', '#2f7fb0', '#3f8f6d', '#a8812a', '#8a5f9e', '#b84f5f', '#4f8c92'];
-const topic = (text: string, kids: Topic[] = []): Topic => ({ id: uid(), text, kids });
+const topic = (text: string, kids: Topic[] = []): Topic => ({ id: uid(), text: tr(text), kids });
 const starter = () =>
   topic('My idea', [
     topic('Why', [topic('What it changes')]),
@@ -443,7 +445,7 @@ export default function MindMap() {
               key={l}
               tone="ghost"
               className="text-panel-fg!"
-              aria-label={l}
+              aria-label={tr(l)}
               icon={<Icon size={15} />}
               onClick={() => {
                 const r = box.current!.getBoundingClientRect();

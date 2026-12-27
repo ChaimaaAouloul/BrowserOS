@@ -1,3 +1,5 @@
+// i18n: list
+import { tr } from '@/i18n';
 import { ArrowLeft, CalendarDays, Flag, Inbox, ListPlus, Star, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { Task } from '@/lib/data-types';
@@ -51,13 +53,13 @@ export default function Tasks() {
     e.preventDefault();
     let title = text.trim();
     if (!title) return;
-    // "Call mum !!! tomorrow" works too.
+    // "Call mum !!! tomorrow" works too, in every language of the interface.
     const bang = /(?:^|\s)(!{1,3})(?=\s|$)/.exec(title);
     if (bang) title = title.replace(bang[0], ' ').trim();
     let due: string | null = view === '@today' ? today : null;
-    const day = /\s(today|tomorrow)$/i.exec(` ${title}`)?.[1].toLowerCase();
+    const day = /\s(today|tomorrow|aujourd['’]hui|demain)$/i.exec(` ${title}`)?.[1].toLowerCase();
     if (day && title.toLowerCase() !== day) {
-      due = day === 'today' ? today : dayKey(addDays(new Date(), 1));
+      due = /^(today|auj)/.test(day) ? today : dayKey(addDays(new Date(), 1));
       title = title.slice(0, -day.length).trim();
     }
     setTasks((l) => [
@@ -142,7 +144,7 @@ export default function Tasks() {
               onClick={() => (setView(s.id), setOpen(true))}
             >
               {s.icon ? <s.icon size={16} /> : <span className="mx-1 size-2 rounded-full bg-accent" />}
-              <span className="flex-1 truncate">{s.name}</span>
+              <span className="flex-1 truncate">{tr(s.name)}</span>
               <span className="text-xs text-muted tabular-nums">
                 {tasks.filter((t) => !t.done && match(t, s.id)).length || ''}
               </span>
@@ -170,7 +172,7 @@ export default function Tasks() {
           icon={<ArrowLeft size={17} />}
           onClick={() => setOpen(false)}
         />
-        <h1 className="flex-1 truncate text-xl font-bold">{name}</h1>
+        <h1 className="flex-1 truncate text-xl font-bold">{tr(name)}</h1>
         {view[0] !== '@' && lists.length > 1 && (
           <Button
             tone="ghost"
@@ -277,7 +279,7 @@ export default function Tasks() {
               >
                 {PRIO.map((p, i) => (
                   <option key={p} value={i}>
-                    {p}
+                    {tr(p)}
                   </option>
                 ))}
               </select>
@@ -290,7 +292,9 @@ export default function Tasks() {
               onChange={(e) => setEdit({ ...edit, list: e.target.value })}
             >
               {lists.map((l) => (
-                <option key={l}>{l}</option>
+                <option key={l} value={l}>
+                  {tr(l)}
+                </option>
               ))}
             </select>
           </Field>

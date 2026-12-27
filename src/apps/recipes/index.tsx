@@ -1,3 +1,4 @@
+import { tr } from '@/i18n';
 import { ArrowLeft, Clock, Heart, Minus, Plus, Search, ShoppingBasket, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { askConfirm, clamp, cx, launch, toast, uid, useAppData, useWindow } from '@/os/sdk';
@@ -251,7 +252,7 @@ export default function Recipes() {
               {r.steps.map((s, i) => (
                 <li key={i} className="flex gap-3 leading-relaxed">
                   <b className="w-5 shrink-0 text-accent tabular-nums">{i + 1}</b>
-                  {s}
+                  {tr(s)}
                 </li>
               ))}
             </ol>
@@ -308,7 +309,9 @@ export default function Recipes() {
           <option value="">All</option>
           <option value="*">Favourites</option>
           {tags.map((t) => (
-            <option key={t}>{t}</option>
+            <option key={t} value={t}>
+              {tr(t)}
+            </option>
           ))}
         </select>
         <Button

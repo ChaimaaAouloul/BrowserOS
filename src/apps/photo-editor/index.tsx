@@ -1,3 +1,4 @@
+// i18n: values
 import {
   Contrast,
   FlipHorizontal2,

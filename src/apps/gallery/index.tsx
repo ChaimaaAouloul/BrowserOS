@@ -1,3 +1,5 @@
+// i18n: list
+import { tr } from '@/i18n';
 import {
   ChevronLeft,
   ChevronRight,
@@ -279,7 +281,7 @@ function Viewer({
               ['In', fs.pathString(node.parentId!)],
             ].map(([k, val]) => (
               <div key={k} className="col-span-2 grid grid-cols-subgrid">
-                <dt className="opacity-70">{k}</dt>
+                <dt className="opacity-70">{tr(k)}</dt>
                 <dd className="wrap-anywhere">{val}</dd>
               </div>
             ))}

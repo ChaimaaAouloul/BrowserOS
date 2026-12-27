@@ -1,3 +1,4 @@
+// i18n: list
 import { Dices, ImagePlus, Save, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import {

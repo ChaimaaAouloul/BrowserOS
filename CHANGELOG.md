@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- BrowserOS speaks French: it follows the language of the browser, or your choice in Settings
 - Backups can be protected with a password
 - Drop or import a whole folder: its structure is kept
 - New widgets: Habits, Countdowns, Ambient sounds

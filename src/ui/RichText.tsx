@@ -1,3 +1,5 @@
+// i18n: list
+import { tr } from '@/i18n';
 import DOMPurify from 'dompurify';
 import {
   Bold,
@@ -170,7 +172,7 @@ export function RichText({
     <Button
       key={c}
       tone="ghost"
-      aria-label={name}
+      aria-label={tr(name)}
       pressed={!!on[c]}
       icon={<Icon size={16} />}
       onMouseDown={(e) => e.preventDefault()}
@@ -180,7 +182,7 @@ export function RichText({
   const act = (name: string, Icon: typeof Bold, run: () => void) => (
     <Button
       tone="ghost"
-      aria-label={name}
+      aria-label={tr(name)}
       icon={<Icon size={16} />}
       onMouseDown={(e) => e.preventDefault()}
       onClick={run}

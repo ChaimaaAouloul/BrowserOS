@@ -1,3 +1,4 @@
+// i18n: list
 import { shuffle } from '@/os/sdk';
 
 export const TOPICS = ['Add', 'Subtract', 'Multiply', 'Divide', 'Powers', 'Percent', 'Equations'] as const;

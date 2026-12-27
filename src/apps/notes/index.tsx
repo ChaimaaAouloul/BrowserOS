@@ -1,3 +1,5 @@
+// i18n: list
+import { tr } from '@/i18n';
 import { ArrowLeft, FileDown, FolderPlus, Pin, Plus, Search, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { askConfirm, askText, cx, saveAs, uid, useAppData } from '@/os/sdk';
@@ -124,7 +126,7 @@ export default function Notes() {
                   }
                 }}
               >
-                {f}
+                {tr(f)}
               </button>
             ))}
             <button
@@ -211,7 +213,9 @@ export default function Notes() {
               onChange={(e) => patch({ folder: e.target.value })}
             >
               {folders.map((f) => (
-                <option key={f}>{f}</option>
+                <option key={f} value={f}>
+                  {tr(f)}
+                </option>
               ))}
             </select>
             <input

@@ -1,3 +1,5 @@
+// i18n: list
+import { tr } from '@/i18n';
 import type { AppManifest, Category } from '@/os/types';
 
 type Extra = Partial<
@@ -13,14 +15,16 @@ const app = (
   extra: Extra = {},
 ): AppManifest => ({
   id,
-  name,
+  name: tr(name),
   category,
-  description,
+  description: tr(description),
   size,
   min: [Math.min(320, size[0]), Math.min(260, size[1])],
   version: '1.0.0',
   load,
   ...extra,
+  // English words keep working in every language.
+  keywords: `${extra.keywords ?? ''} ${tr(extra.keywords ?? '')} ${name}`,
 });
 
 /** Every app on this list is implemented. Order matters: the first app that opens a file type is its default. */

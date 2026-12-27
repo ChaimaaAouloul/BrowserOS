@@ -1,3 +1,5 @@
+// i18n: list
+import { tr } from '@/i18n';
 import { Dices } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { clamp, cx, play, prefersReducedMotion, useAppData } from '@/os/sdk';
@@ -158,7 +160,7 @@ function Wheel() {
         <div className="flex flex-wrap gap-1.5">
           {Object.entries(IDEAS).map(([k, v]) => (
             <Button key={k} disabled={busy} onClick={() => (setText(v), setWon(null))}>
-              {k}
+              {tr(k)}
             </Button>
           ))}
         </div>

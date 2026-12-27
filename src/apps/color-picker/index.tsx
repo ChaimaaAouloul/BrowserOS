@@ -1,3 +1,4 @@
+// i18n: values
 import { Copy, ImageUp, Pipette, Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import { contrast, hslToRgb, palette, rgbToCmyk, rgbToHsl, toHex, toRgb, type Rgb } from '@/lib/color';

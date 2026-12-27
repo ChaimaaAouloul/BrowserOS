@@ -1,3 +1,5 @@
+// i18n: values
+import { tr } from '@/i18n';
 import { ArrowDownUp } from 'lucide-react';
 import { cx, toast, useAppData } from '@/os/sdk';
 import { Button, Field } from '@/ui';
@@ -29,7 +31,9 @@ export default function Units() {
     <Field label={label}>
       <select className="field min-h-10!" value={value} onChange={(e) => f(e.target.value)}>
         {names.map((u) => (
-          <option key={u}>{u}</option>
+          <option key={u} value={u}>
+            {tr(u)}
+          </option>
         ))}
       </select>
     </Field>
@@ -90,7 +94,7 @@ export default function Units() {
           </div>
         </div>
         <h2 className="mt-7 mb-1 text-sm font-semibold text-muted">
-          {Number.isNaN(n) ? 'Enter a number' : `${pretty(n)} ${from} in other units`}
+          {Number.isNaN(n) ? 'Enter a number' : `${pretty(n)} ${tr(from)} in other units`}
         </h2>
         <ul className="divide-y divide-line">
           {names
@@ -100,7 +104,7 @@ export default function Units() {
                 key={u}
                 className={cx('flex justify-between gap-4 py-1.5 text-sm', u === to && 'font-semibold')}
               >
-                <span>{u}</span>
+                <span>{tr(u)}</span>
                 <span className="tabular-nums">
                   {Number.isNaN(n) ? '' : pretty(convert(group, n, from, u))}
                 </span>

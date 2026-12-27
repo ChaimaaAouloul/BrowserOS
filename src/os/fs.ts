@@ -1,3 +1,5 @@
+// i18n: list
+import { tr } from '@/i18n';
 import { create } from 'zustand';
 import * as db from './db';
 import { mimeOf } from './mime';
@@ -81,12 +83,14 @@ export async function initFs(): Promise<boolean> {
   const now = Date.now();
   const missing: FsNode[] = [];
   const need = (id: string, name: string, parentId: string | null) => {
+    // Built-in folders follow the language of the interface; only their id matters.
+    if (map[id]) map[id] = { ...map[id], name };
     if (!map[id])
       missing.push({ id, parentId, name, kind: 'dir', mime: '', size: 0, created: now, modified: now });
   };
-  need(ROOT, 'Home', null);
-  for (const [id, name] of Object.entries(FOLDERS)) need(id, name, ROOT);
-  need(TRASH, 'Trash', null);
+  need(ROOT, tr('Home'), null);
+  for (const [id, name] of Object.entries(FOLDERS)) need(id, tr(name), ROOT);
+  need(TRASH, tr('Trash'), null);
   useFs.setState({ nodes: map, ready: true });
   const fresh = all.length === 0;
   if (missing.length) await commit(missing);

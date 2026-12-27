@@ -1,3 +1,5 @@
+// i18n: list
+import { tr } from '@/i18n';
 import { Pause, Play, Plus, SkipForward, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { launch } from '@/os/registry';
@@ -15,7 +17,9 @@ function ClockWidget() {
   const now = useNow(1000);
   const { hour12, userName } = useSettings();
   const h = now.getHours();
-  const greet = h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+  const greet = tr(
+    h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening',
+  );
   return (
     <div className="w-56 p-4">
       <p className="text-5xl leading-none font-light tracking-tight tabular-nums">
@@ -220,8 +224,8 @@ function QuoteWidget() {
   const [q, who] = PROVERBS[Math.floor(now.getTime() / 86_400_000) % PROVERBS.length];
   return (
     <figure className="w-60 p-4">
-      <blockquote className="leading-snug font-medium text-pretty">{q}</blockquote>
-      <figcaption className="mt-2 text-xs opacity-75">{who}</figcaption>
+      <blockquote className="leading-snug font-medium text-pretty">{tr(q)}</blockquote>
+      <figcaption className="mt-2 text-xs opacity-75">{tr(who)}</figcaption>
     </figure>
   );
 }
@@ -235,7 +239,7 @@ function ScoresWidget() {
       <p className="px-1 pb-1 font-semibold">Best scores</p>
       {list.map(([k, v]) => (
         <p key={k} className="flex justify-between gap-2 px-1 py-0.5">
-          <span className="truncate">{k}</span>
+          <span className="truncate">{tr(k)}</span>
           <span className="font-semibold tabular-nums">{v}</span>
         </p>
       ))}
@@ -368,7 +372,7 @@ function SoundsWidget() {
               )}
               onClick={() => setAmbience(on ? { playing: false } : { levels: v, playing: true })}
             >
-              <span className={on ? '' : 'text-panel-fg'}>{k}</span>
+              <span className={on ? '' : 'text-panel-fg'}>{tr(k)}</span>
             </button>
           );
         })}

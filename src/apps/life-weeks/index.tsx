@@ -1,3 +1,4 @@
+// i18n: list
 import { Plus, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {

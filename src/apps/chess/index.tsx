@@ -1,3 +1,5 @@
+// i18n: values
+import { tr } from '@/i18n';
 import { Chess, type Square } from 'chess.js';
 import { ArrowUpDown, Download, Lightbulb, Undo2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -213,7 +215,7 @@ export default function ChessApp() {
   const top: Color = flipped ? 'w' : 'b';
   return (
     <Game
-      stats={[['Turn', over ? 'Over' : g.turn() === 'w' ? 'White' : 'Black']]}
+      stats={[['Turn', tr(over ? 'Over' : g.turn() === 'w' ? 'White' : 'Black')]]}
       level={level}
       levels={LEVELS}
       onLevel={(l) => newGame({ level: l })}
@@ -255,7 +257,7 @@ export default function ChessApp() {
                         <button
                           type="button"
                           data-sq={sq}
-                          aria-label={`${sq}${p ? `, ${p.color === 'w' ? 'white' : 'black'} ${NAMES[p.type]}` : ''}${target ? ', possible move' : ''}`}
+                          aria-label={`${sq}${p ? `, ${p.color === 'w' ? 'white' : 'black'} ${tr(NAMES[p.type])}` : ''}${target ? ', possible move' : ''}`}
                           className="absolute inset-0 -outline-offset-3"
                           style={{
                             background: check

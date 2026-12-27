@@ -1,3 +1,4 @@
+// i18n: list
 import { Mic, Pause, Pencil, Play, Square, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { audioType, captureError, clockText, extFor, stamp, useRecorder } from '@/lib/recorder';

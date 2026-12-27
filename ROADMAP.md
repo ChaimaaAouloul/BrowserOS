@@ -4,7 +4,7 @@ What is planned, roughly in order. Nothing here is promised for a date.
 
 ## Next
 
-- Translations, starting with French, Spanish and Arabic (right to left)
+- Translations: French is done; Spanish and Arabic (right to left) are next
 - A pass on real iPhones and iPads
 - Save straight into a folder of the computer, in browsers that allow it
 

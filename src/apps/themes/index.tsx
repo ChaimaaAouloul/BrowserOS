@@ -1,3 +1,4 @@
+// i18n: list
 import { Check, Download, Link2, Plus, Trash2, Upload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import {

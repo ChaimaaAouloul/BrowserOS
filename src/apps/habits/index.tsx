@@ -1,3 +1,5 @@
+// i18n: list
+import { tr } from '@/i18n';
 import { Check, Flame, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { addDays, askConfirm, cx, dayKey, fromDayKey, play, uid, useAppData, useSettings } from '@/os/sdk';
@@ -58,8 +60,8 @@ export default function Habits() {
             Pick an idea or create your own.
             <span className="flex flex-wrap justify-center gap-2">
               {IDEAS.map((n) => (
-                <Button key={n} onClick={() => setHabits((l) => [...l, make(n)])}>
-                  {n}
+                <Button key={n} onClick={() => setHabits((l) => [...l, make(tr(n))])}>
+                  {tr(n)}
                 </Button>
               ))}
             </span>

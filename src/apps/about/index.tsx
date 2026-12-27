@@ -1,3 +1,4 @@
+// i18n: values
 import { APPS } from '@/os/registry';
 import { useNow, useFs } from '@/os/sdk';
 import { Logo } from '@/shell/Bar';

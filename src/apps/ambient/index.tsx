@@ -1,3 +1,5 @@
+// i18n: values
+import { tr } from '@/i18n';
 import {
   AudioWaveform,
   Bird,
@@ -67,7 +69,7 @@ export default function Ambient() {
               <input
                 type="range"
                 className={cx('w-full', v ? 'accent-(--color-on-accent)' : 'accent-(--color-accent)')}
-                aria-label={`${k} volume`}
+                aria-label={`${tr(k)} volume`}
                 min={0}
                 max={1}
                 step={0.05}

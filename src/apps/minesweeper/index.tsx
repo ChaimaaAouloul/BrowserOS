@@ -1,3 +1,4 @@
+// i18n: values
 import { Flag } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { submitScore } from '@/os/achievements';

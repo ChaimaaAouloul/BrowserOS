@@ -1,3 +1,4 @@
+// i18n: values
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { cx, fromDayKey, dayKey, useAppData, useCanvasSize, useFrame } from '@/os/sdk';
@@ -192,7 +193,7 @@ export default function SolarSystem() {
             width={size.w * size.dpr}
             height={size.h * size.dpr}
             role="img"
-            aria-label={`The solar system on ${dayKey(shown)}`}
+            aria-label={`The solar system on ${shown.toLocaleDateString(undefined, { dateStyle: 'long' })}`}
             className="absolute inset-0 size-full cursor-grab touch-none"
             onWheel={(e) => zoom(Math.exp(-e.deltaY * 0.0015))}
             onPointerDown={(e) => {

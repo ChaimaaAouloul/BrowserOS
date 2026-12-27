@@ -1,3 +1,5 @@
+// i18n: values
+import { tr } from '@/i18n';
 import { Pin, PinOff, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { APPS, launch, searchApps } from '@/os/registry';
@@ -40,7 +42,7 @@ export default function AppLibrary() {
         </h3>
         <p className="text-[0.8125rem] leading-snug text-muted">{a.description}</p>
         {a.permissions && (
-          <p className="text-xs text-muted">Asks for: {a.permissions.map((p) => perm[p]).join(', ')}</p>
+          <p className="text-xs text-muted">Asks for: {a.permissions.map((p) => tr(perm[p])).join(', ')}</p>
         )}
         <div className="mt-2 flex gap-1.5">
           <Button tone="primary" onClick={() => launch(a.id)}>

@@ -1,3 +1,4 @@
+// i18n: values
 import { useState } from 'react';
 import { launch, isMac, useWindow } from '@/os/sdk';
 import { Button, Segmented } from '@/ui';

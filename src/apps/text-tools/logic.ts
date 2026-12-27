@@ -1,3 +1,4 @@
+// i18n: list
 import { shuffle } from '@/os/util';
 
 const words = (s: string) => s.match(/[\p{L}\p{N}]+/gu) ?? [];

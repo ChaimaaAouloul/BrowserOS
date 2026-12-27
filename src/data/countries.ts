@@ -1,3 +1,4 @@
+import { lang, tr } from '@/i18n';
 import raw from './countries.json';
 
 export interface Country {
@@ -15,4 +16,17 @@ export interface Country {
   c3: string;
   un: number;
 }
-export const COUNTRIES: Country[] = raw;
+/** Country names come from the browser itself, the rest from the dictionary. */
+const names = lang === 'en' ? null : new Intl.DisplayNames(lang, { type: 'region' });
+export const COUNTRIES: Country[] = !names
+  ? raw
+  : raw
+      .map((c) => ({
+        ...c,
+        name: names.of(c.code.toUpperCase()) ?? c.name,
+        capital: tr(c.capital),
+        sub: tr(c.sub),
+        money: tr(c.money),
+        langs: c.langs.split(', ').map(tr).join(', '),
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name, lang));

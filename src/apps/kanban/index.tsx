@@ -1,3 +1,5 @@
+// i18n: list
+import { tr } from '@/i18n';
 import { ArrowLeft, ArrowRight, MoreHorizontal, Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { askConfirm, askText, cx, openMenu, uid, useAppData } from '@/os/sdk';
@@ -381,8 +383,8 @@ export default function Kanban() {
               <button
                 key={c}
                 type="button"
-                aria-label={COLOR_NAMES[i]}
-                title={COLOR_NAMES[i]}
+                aria-label={tr(COLOR_NAMES[i])}
+                title={tr(COLOR_NAMES[i])}
                 aria-pressed={edit.card.color === c}
                 className="size-8 rounded-full border border-muted aria-pressed:outline-3 aria-pressed:outline-offset-2 aria-pressed:outline-accent"
                 style={{ background: c || 'var(--surface)' }}

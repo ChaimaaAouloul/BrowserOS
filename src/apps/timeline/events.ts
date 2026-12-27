@@ -1,3 +1,4 @@
+// i18n: all
 export interface Moment {
   /** Negative years are before our era. */
   year: number;

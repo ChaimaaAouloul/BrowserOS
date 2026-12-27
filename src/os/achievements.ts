@@ -1,3 +1,4 @@
+// i18n: all
 import { getAppData, setAppData } from './appdata';
 import { notify } from './ui-state';
 

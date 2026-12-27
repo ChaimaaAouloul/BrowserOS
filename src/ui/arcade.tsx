@@ -1,3 +1,4 @@
+// i18n: values
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useCanvasSize, useFrame, useWindow } from '@/os/sdk';
 

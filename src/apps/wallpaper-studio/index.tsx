@@ -1,3 +1,5 @@
+// i18n: values
+import { tr } from '@/i18n';
 import { Dices, Download, Image as Pic, Minus, Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { hslToRgb, toHex } from '@/lib/color';
@@ -85,7 +87,7 @@ export default function WallpaperStudio() {
         <canvas
           ref={canvas}
           role="img"
-          aria-label={`Preview, ${look.style}`}
+          aria-label={`Preview, ${tr(look.style)}`}
           className="absolute inset-0 size-full"
         />
       </div>

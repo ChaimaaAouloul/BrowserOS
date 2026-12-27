@@ -1,3 +1,6 @@
+// i18n: lines
+import { tr } from '@/i18n';
+
 /** One plain sentence per element, in atomic order. */
 export const USES = `The most common element in the universe. Stars run on it.
 Fills balloons and cools the magnets in MRI scanners.
@@ -116,4 +119,6 @@ Named after the Flerov laboratory in Russia.
 Named after the Moscow region.
 Named after Livermore, California.
 Named after Tennessee.
-Named after Yuri Oganessian. The heaviest element known.`.split('\n');
+Named after Yuri Oganessian. The heaviest element known.`
+  .split('\n')
+  .map(tr);

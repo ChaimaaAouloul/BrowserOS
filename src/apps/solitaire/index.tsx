@@ -1,3 +1,5 @@
+// i18n: values
+import { tr } from '@/i18n';
 import { Lightbulb, Undo2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { clockText } from '@/lib/recorder';
@@ -251,7 +253,7 @@ export default function Solitaire() {
               <button
                 key={k.c}
                 type="button"
-                aria-label={`${NAMES[rank(k.c)]} of ${SUITS[suit(k.c)]}`}
+                aria-label={`${tr(NAMES[rank(k.c)])} of ${tr(SUITS[suit(k.c)])}`}
                 className={cx('absolute rounded-[8%/6%]', tip === k.c && 'outline-4 outline-[#f2b33d]')}
                 style={style}
                 onClick={(e) => !e.detail && send(k.from, k.c)}

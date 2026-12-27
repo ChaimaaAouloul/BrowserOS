@@ -1,3 +1,4 @@
+// i18n: all
 import { useEffect, useRef, useState } from 'react';
 import { toastError } from '@/os/sdk';
 

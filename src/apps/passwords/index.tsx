@@ -1,3 +1,4 @@
+// i18n: values
 import { Copy, RefreshCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { cx, toast, useAppData } from '@/os/sdk';

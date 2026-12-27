@@ -1,3 +1,4 @@
+// i18n: values
 import { Circle, Pause, Play, Square } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { captureError, clockText, extFor, stamp, useRecorder, videoType } from '@/lib/recorder';

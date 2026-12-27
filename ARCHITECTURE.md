@@ -43,6 +43,10 @@ The registry holds a manifest for each app: name, category, size, file types, an
 
 A theme is eight colours, a font, radii and a window style, applied as CSS variables. Apps use names such as `bg-surface`, `text-muted` and `bg-accent`, never fixed colours, unless the colour is content. A shared desktop is a JSON of appearance keys only, packed into the link after `#`, which browsers do not send to the server.
 
+## Languages (`i18n/`, `src/i18n/`)
+
+The source is written in English. A small Vite plugin (`i18n/transform.mjs`) wraps the texts the interface shows (JSX text, labels, messages, whole sentences) in a lookup, and leaves alone everything people type or save. Words held in variables are marked with `tr()`, or by a comment on the first line of the file. The dictionary is a separate file, loaded before the rest and only when needed, so the English version does not carry it. Changing the language reloads the page.
+
 ## Trust
 
 - Settings, shared looks and backups are validated field by field. A backup is checked completely before one byte is replaced, then written in a single transaction.

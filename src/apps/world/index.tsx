@@ -1,3 +1,5 @@
+// i18n: list
+import { tr } from '@/i18n';
 import {
   geoDistance,
   geoGraticule10,
@@ -238,7 +240,7 @@ export default function World() {
   const found = useMemo(() => {
     const s = q.trim().toLowerCase();
     return COUNTRIES.filter(
-      (c) => !s || `${c.name} ${c.capital} ${c.region} ${c.sub}`.toLowerCase().includes(s),
+      (c) => !s || `${c.name} ${c.capital} ${tr(c.region)} ${c.sub}`.toLowerCase().includes(s),
     );
   }, [q]);
   const flag = (c: Country, cls: string) =>
@@ -318,7 +320,7 @@ export default function World() {
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
         {[
           ['Capital', sel.capital],
-          ['Region', sel.sub || sel.region],
+          ['Region', sel.sub || tr(sel.region)],
           ['Area', `${Math.round(sel.area).toLocaleString('en')} km²`],
           ['Languages', sel.langs],
           ['Currency', sel.money],
@@ -326,7 +328,7 @@ export default function World() {
           ([k, v]) =>
             v && (
               <div key={k} className="col-span-2 grid grid-cols-subgrid">
-                <dt className="text-muted">{k}</dt>
+                <dt className="text-muted">{tr(k)}</dt>
                 <dd>{v}</dd>
               </div>
             ),

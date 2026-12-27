@@ -1,3 +1,4 @@
+// i18n: list
 import { Bell, BellOff, LayoutGrid, Search, SlidersHorizontal } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { appById, launch } from '@/os/registry';

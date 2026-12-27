@@ -1,3 +1,4 @@
+// i18n: values
 import { Lock, Trophy } from 'lucide-react';
 import { ACHIEVEMENTS } from '@/os/achievements';
 import { askConfirm, cx, useAppData } from '@/os/sdk';

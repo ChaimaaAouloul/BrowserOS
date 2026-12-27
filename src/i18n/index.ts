@@ -1,0 +1,43 @@
+import { createElement, Fragment, type ReactNode } from 'react';
+
+/** Interface languages. English is the source; the others are dictionaries in this folder. */
+export const LANGUAGES = { en: 'English', fr: 'Français' } as const;
+export type Language = keyof typeof LANGUAGES;
+
+function chosen(): Language {
+  try {
+    const s = JSON.parse(localStorage.getItem('browseros.settings') ?? '{}') as { lang?: string };
+    if (s.lang && s.lang in LANGUAGES) return s.lang as Language;
+  } catch {
+    /* Unreadable settings: fall back to the language of the browser. */
+  }
+  const first = typeof navigator === 'undefined' ? 'en' : (navigator.language ?? 'en').slice(0, 2);
+  return first in LANGUAGES ? (first as Language) : 'en';
+}
+export const lang = chosen();
+// Loaded before any other module runs, so texts in constants are translated too.
+const SECOND = '\u0004'; // Between a word and the app where it has another meaning, see i18n/context.mjs.
+const dict: Record<string, string> =
+  lang === 'fr' ? ((await import('./fr.json')).default as Record<string, string>) : {};
+if (typeof document !== 'undefined') document.documentElement.lang = lang;
+
+/** For a text held in a variable. Use it for the app's own words only, never for what people wrote. */
+export const tr = (text: string): string =>
+  Object.hasOwn(dict, text) ? dict[text] : text.includes(SECOND) ? text.split(SECOND)[0] : text;
+/** Locale for dates and numbers; undefined leaves it to the browser. */
+export const __loc = (): string | undefined => (lang === 'en' ? undefined : lang);
+
+// Those below are written by the build, see i18n/transform.mjs.
+export function __t(key: string, ...v: unknown[]): string {
+  const s = tr(key);
+  return v.length ? s.replace(/\{(\d+)\}/g, (_, i: string) => String(v[+i] ?? '')) : s;
+}
+export function __x(key: string, v: ReactNode[]): ReactNode {
+  const parts = tr(key).split(/\{(\d+)\}/);
+  return createElement(Fragment, null, ...parts.map((p, i) => (i % 2 ? v[+p] : p)));
+}
+export const __d = <T>(v: T, app?: string): T => {
+  if (typeof v !== 'string') return v;
+  const own = v + SECOND + app;
+  return tr(app && Object.hasOwn(dict, own) ? own : v) as T;
+};

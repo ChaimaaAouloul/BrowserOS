@@ -7,11 +7,12 @@ Mis à jour le 27 décembre 2026.
 - Bureau complet dans le navigateur : 91 applications, 16 thèmes, 12 widgets, fichiers, corbeille, sauvegarde avec mot de passe, fonctionnement hors connexion.
 - Site : https://chaimaaaouloul.github.io/BrowserOS/ (le bureau est à l'adresse `/app/`).
 - Dépôt public, description, sujets, README avec animations, documentation.
+- Interface en français : elle suit la langue du navigateur, ou le choix fait dans Réglages > Apparence.
 - Tests : unitaires, dans Chromium, Firefox et le moteur de Safari à chaque modification. Un robot a fait environ 16 000 actions au hasard, sur ordinateur et téléphone, sans plantage.
 
 ## Reste à faire
 
-- Traductions (français, espagnol, arabe).
+- Traductions espagnole et arabe.
 - Essais sur un vrai iPhone et un vrai iPad, micro et enregistrement d'écran avec un vrai appareil, sons à l'oreille.
 - Publier les annonces de `LAUNCH.md` : ce sont des brouillons, rien n'a été posté.
 

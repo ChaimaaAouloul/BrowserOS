@@ -1,3 +1,4 @@
+// i18n: all
 import { splitName } from './util';
 
 const BY_EXT: Record<string, string> = {

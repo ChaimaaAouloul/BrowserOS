@@ -1,3 +1,4 @@
+// i18n: values
 import { useMemo } from 'react';
 import { appById, APPS, launch } from '@/os/registry';
 import { useNow } from '@/os/sdk';

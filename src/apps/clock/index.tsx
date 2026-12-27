@@ -1,3 +1,5 @@
+// i18n: list
+import { tr } from '@/i18n';
 import { Pause, Play, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import type { Alarm, Countdown } from '@/shell/services';
@@ -78,7 +80,7 @@ function World() {
   const offset = (z: string) => {
     const at = (tz?: string) => new Date(now.toLocaleString('en-US', { timeZone: tz })).getTime();
     const h = Math.round((at(z) - at()) / 900_000) / 4;
-    return h === 0 ? 'Same time as here' : `${Math.abs(h)} h ${h > 0 ? 'ahead' : 'behind'}`;
+    return h === 0 ? 'Same time as here' : `${Math.abs(h)} h ${tr(h > 0 ? 'ahead' : 'behind')}`;
   };
   return (
     <div className="grid gap-4">
@@ -212,7 +214,7 @@ function Alarms() {
                   patch(a.id, { days: a.days.includes(d) ? a.days.filter((x) => x !== d) : [...a.days, d] })
                 }
               >
-                {DAYS[d]}
+                {tr(DAYS[d])}
               </button>
             ))}
           </div>
@@ -314,7 +316,7 @@ function Timer() {
                 value={v}
                 onChange={(e) => set(Math.max(0, Math.min(max, +e.target.value || 0)))}
               />
-              {name}
+              {tr(name)}
             </label>
           ))}
         </div>

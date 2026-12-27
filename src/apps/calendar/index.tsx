@@ -1,3 +1,4 @@
+// i18n: list
 import { ChevronLeft, ChevronRight, Download, Plus, Upload } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { occursOn } from '@/lib/calendar';

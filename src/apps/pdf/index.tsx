@@ -1,3 +1,5 @@
+// i18n: list
+import { tr } from '@/i18n';
 import {
   ArrowDown,
   ArrowUp,
@@ -207,7 +209,7 @@ export default function Pdf() {
           <Button
             key={t}
             tone="ghost"
-            aria-label={name}
+            aria-label={tr(name)}
             pressed={tool === t}
             icon={<Icon size={16} />}
             onClick={() => (setTool(t), t === 'sign' && !signature && setSigning(true))}

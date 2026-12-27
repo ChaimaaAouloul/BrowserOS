@@ -1,3 +1,5 @@
+// i18n: list
+import { tr } from '@/i18n';
 import {
   Brush,
   Circle,
@@ -479,8 +481,8 @@ export default function Paint() {
           {TOOLS.map(([id, Icon, name, key]) => (
             <Button
               key={id}
-              aria-label={name}
-              title={`${name} (${key.toUpperCase()})`}
+              aria-label={tr(name)}
+              title={`${tr(name)} (${key.toUpperCase()})`}
               pressed={tool === id}
               icon={<Icon size={17} />}
               onClick={() => setTool(id)}

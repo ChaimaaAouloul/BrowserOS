@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { LANGUAGES, type Language } from '@/i18n';
 import { THEMES, themeById, themeVars } from './themes';
 import { clamp } from './util';
 
@@ -15,6 +16,8 @@ export interface WidgetPlacement {
 }
 
 export interface Settings {
+  /** 'auto' follows the browser. A change needs a reload. */
+  lang: 'auto' | Language;
   theme: string;
   accent: string | null;
   wallpaper: Wallpaper;
@@ -45,6 +48,7 @@ export interface Settings {
 }
 
 export const DEFAULTS: Settings = {
+  lang: 'auto',
   theme: 'daylight',
   accent: null,
   wallpaper: { kind: 'builtin', id: 'ridgeline' },
@@ -102,6 +106,7 @@ export function sanitizeSettings(raw: unknown): Partial<Settings> {
     Array.isArray(v) && v.length < 300 && v.every((x) => typeof x === 'string' && ID.test(x));
   const pair = (v: unknown) => Array.isArray(v) && v.length === 2 && v.every(num);
 
+  pick('lang', oneOf('auto', ...Object.keys(LANGUAGES)));
   pick('theme', (v) => THEMES.some((t) => t.id === v));
   pick('accent', (v) => v === null || (typeof v === 'string' && HEX.test(v)));
   pick('wallpaper', isWallpaper);

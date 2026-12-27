@@ -1,3 +1,4 @@
+// i18n: values
 import { Copy, CornerDownLeft, Delete } from 'lucide-react';
 import { useState } from 'react';
 import { cx, dayKey, play, toast, useAppData, useKeys } from '@/os/sdk';

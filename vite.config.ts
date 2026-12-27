@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import tailwind from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { fileURLToPath } from 'node:url';
+import { i18n } from './i18n/transform.mjs';
 
 /** The desktop may talk to its own address only: the browser itself refuses to send anything elsewhere. */
 const CSP = [
@@ -37,6 +38,7 @@ export default defineConfig({
         },
       ],
     },
+    i18n(),
     react(),
     tailwind(),
     VitePWA({

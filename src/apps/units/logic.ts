@@ -1,3 +1,4 @@
+// i18n: list
 /** Factors to the base unit of each group (first one listed as 1). Exact where the definition is exact. */
 export const UNITS: Record<string, Record<string, number>> = {
   Length: {

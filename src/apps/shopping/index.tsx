@@ -1,3 +1,4 @@
+// i18n: list
 import { ClipboardPaste, Plus, Printer, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { askConfirm, askText, cx, play, toast, uid, useAppData } from '@/os/sdk';

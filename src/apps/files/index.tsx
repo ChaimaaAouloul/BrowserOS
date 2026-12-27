@@ -1,3 +1,5 @@
+// i18n: list
+import { tr } from '@/i18n';
 import {
   ArrowUp,
   Clipboard,
@@ -236,7 +238,7 @@ export default function Files() {
               }
               size={20}
             />
-            {name}
+            {tr(name)}
           </button>
         ))}
         <button type="button" className="row" onClick={() => openFile('trash')}>

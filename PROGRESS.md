@@ -1,5 +1,14 @@
 # Progress
 
+## 2026-12-27 10:02 CET — BrowserOS speaks French
+
+- French interface: about 3,600 texts, for the desktop and all 91 apps. BrowserOS follows the language of the browser; Settings > Appearance > Language changes it
+- The build wraps the texts, English stays in the source. What people write is never translated (tested)
+- A script opened every app in French and listed the English that was left; the rest was fixed by hand, including words with two meanings (Draw: a tie or a pen)
+- New tests: every sentence has a French version, values such as {0} are kept, and two browser tests in French
+- Tasks understand "demain" and "aujourd'hui"; file sizes follow the language
+- Next: French on phones, random clicks in French, Spanish and Arabic
+
 ## 2026-12-27 09:24 CET — Random clicks
 
 - `scripts/monkey.mjs`: clicks and types at random in every app, then reloads. Three runs, about 16,000 actions, desktop and phone sizes: no crash and no console error

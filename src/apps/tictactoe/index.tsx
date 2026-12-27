@@ -1,3 +1,4 @@
+// i18n: values
 import { useEffect, useState } from 'react';
 import { unlock } from '@/os/achievements';
 import { play, useAppData } from '@/os/sdk';

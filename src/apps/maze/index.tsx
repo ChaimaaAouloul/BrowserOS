@@ -1,3 +1,4 @@
+// i18n: values
 import { Lightbulb, Moon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { clockText } from '@/lib/recorder';

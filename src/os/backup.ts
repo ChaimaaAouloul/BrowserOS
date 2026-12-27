@@ -1,3 +1,4 @@
+// i18n: all
 import { strFromU8, strToU8, unzip, zip, type Zippable } from 'fflate';
 import { allAppData, flush, forgetAppData } from './appdata';
 import * as db from './db';

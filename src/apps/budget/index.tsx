@@ -1,3 +1,5 @@
+// i18n: list
+import { tr } from '@/i18n';
 import { ChevronLeft, ChevronRight, Download, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { cx, dayKey, saveAs, toast, uid, useAppData } from '@/os/sdk';
@@ -103,7 +105,9 @@ export default function Budget() {
           onChange={(e) => setCurrency(e.target.value)}
         >
           {CURRENCIES.map((c) => (
-            <option key={c}>{c}</option>
+            <option key={c} value={c}>
+              {c}
+            </option>
           ))}
         </select>
         <Button
@@ -144,7 +148,7 @@ export default function Budget() {
             ['Left', income - spent],
           ].map(([k, v]) => (
             <div key={k} className="rounded-ui bg-sunken p-4">
-              <dt className="text-sm text-muted">{k}</dt>
+              <dt className="text-sm text-muted">{tr(String(k))}</dt>
               <dd
                 className={cx(
                   'truncate text-xl font-bold tabular-nums @2xl:text-3xl',
@@ -181,7 +185,7 @@ export default function Budget() {
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{e.note || e.cat}</span>
                     <span className="block text-xs text-muted">
-                      {e.cat}
+                      {tr(e.cat)}
                       {e.monthly && ', every month'}
                     </span>
                   </span>
@@ -217,7 +221,7 @@ export default function Budget() {
               return (
                 <li key={c}>
                   <div className="flex justify-between text-sm">
-                    <span>{c}</span>
+                    <span>{tr(c)}</span>
                     <span className={cx('tabular-nums', over && 'font-semibold text-danger')}>
                       {money(used)}
                       {max ? ` of ${money(max)}` : ''}
@@ -299,7 +303,9 @@ export default function Budget() {
                 onChange={(e) => setEdit({ ...edit, cat: e.target.value })}
               >
                 {(edit.kind === 'in' ? INCOME : CATS).map((c) => (
-                  <option key={c}>{c}</option>
+                  <option key={c} value={c}>
+                    {tr(c)}
+                  </option>
                 ))}
               </select>
             </Field>
@@ -352,7 +358,7 @@ export default function Budget() {
         >
           <div className="grid grid-cols-2 gap-3">
             {CATS.map((c) => (
-              <Field key={c} label={c}>
+              <Field key={c} label={tr(c)}>
                 <input
                   className="field"
                   inputMode="decimal"

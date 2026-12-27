@@ -1,3 +1,4 @@
+// i18n: values
 import { Copy, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 import { saveAs, toast, toastError, useAppData } from '@/os/sdk';

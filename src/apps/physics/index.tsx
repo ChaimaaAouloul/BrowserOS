@@ -1,3 +1,4 @@
+// i18n: values
 import { Anchor, Circle, Eraser, Hand, Pause, Play, Spline, Square, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { cx, useCanvasSize, useFrame, useWindow } from '@/os/sdk';

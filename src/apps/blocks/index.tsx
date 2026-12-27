@@ -1,3 +1,4 @@
+// i18n: values
 import { ArrowDown, ArrowDownToLine, ArrowLeft, ArrowRight, Repeat, RotateCw } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { submitScore } from '@/os/achievements';

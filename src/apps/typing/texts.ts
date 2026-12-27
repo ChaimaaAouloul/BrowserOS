@@ -1,3 +1,4 @@
+// i18n: all
 export const TEXTS = [
   'The ferry left before sunrise, and the whole island seemed to be asleep except for one baker who waved from an open door.',
   'A good map does not show everything. It leaves out what you do not need, so that the path you want is easy to see.',

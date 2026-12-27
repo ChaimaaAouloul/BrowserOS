@@ -1,3 +1,5 @@
+// i18n: list
+import { tr } from '@/i18n';
 import { ChevronLeft, ChevronRight, ShoppingBasket, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { addDays, dayKey, launch, openMenu, toast, useAppData } from '@/os/sdk';
@@ -103,7 +105,7 @@ export default function MealPlanner() {
                       title={r ? 'Open the recipe' : undefined}
                       onClick={() => r && launch('recipes', { item: r.id })}
                     >
-                      <span className="block text-xs">{m}</span>
+                      <span className="block text-xs">{tr(m)}</span>
                       <span className="block truncate font-semibold">{name(v)}</span>
                     </button>
                     <button
@@ -118,8 +120,8 @@ export default function MealPlanner() {
                   <input
                     key={m}
                     className="field h-11!"
-                    aria-label={`${m}, ${d.toLocaleDateString('en', { weekday: 'long' })}`}
-                    placeholder={m}
+                    aria-label={`${tr(m)}, ${d.toLocaleDateString('en', { weekday: 'long' })}`}
+                    placeholder={tr(m)}
                     list="meal-names"
                     onContextMenu={(e) => {
                       e.preventDefault();

@@ -1,3 +1,4 @@
+// i18n: values
 import { useMemo, useState } from 'react';
 import { svgToPng } from '@/lib/svg';
 import { contrast } from '@/lib/color';

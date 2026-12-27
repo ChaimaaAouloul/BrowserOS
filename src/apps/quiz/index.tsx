@@ -1,3 +1,5 @@
+// i18n: list
+import { tr } from '@/i18n';
 import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { askConfirm, shuffle, uid, useAppData } from '@/os/sdk';
@@ -28,7 +30,7 @@ function countries(): Question[] {
         .slice(-3)
         .map((x) => x.capital),
     ]),
-    note: `It is in ${c.region}.`,
+    note: `It is in ${tr(c.region)}.`,
   }));
 }
 const blank = (): Item => ({ ask: '', answer: '', wrong: ['', '', ''], note: '' });
@@ -79,7 +81,7 @@ export default function Quiz() {
               className="grid min-h-24 w-full content-between rounded-ui p-4 text-left text-[#1c2f36] transition-[translate] hover:-translate-y-0.5"
               style={{ background: TILE[i % TILE.length] }}
             >
-              <span className="text-lg font-bold">{k}</span>
+              <span className="text-lg font-bold">{tr(k)}</span>
               <span className="text-sm">
                 {scores[`quiz-${k}`] === undefined ? '10 questions' : `Best ${scores[`quiz-${k}`]}%`}
               </span>

@@ -1,3 +1,4 @@
+// i18n: values
 import { useState } from 'react';
 import { submitScore } from '@/os/achievements';
 import { cx, play, shuffle } from '@/os/sdk';

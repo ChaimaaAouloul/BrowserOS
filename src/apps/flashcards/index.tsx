@@ -1,3 +1,5 @@
+// i18n: list
+import { tr } from '@/i18n';
 import { ArrowLeft, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { askConfirm, askText, dayKey, play, shuffle, toast, uid, useAppData, useKeys } from '@/os/sdk';
@@ -106,7 +108,7 @@ export default function Flashcards() {
                       title={`Key ${k}`}
                       onClick={() => grade(g)}
                     >
-                      {label}
+                      {tr(label)}
                       <span className="text-xs font-normal text-muted">
                         {n ? `${n} day${n > 1 ? 's' : ''}` : 'soon'}
                       </span>

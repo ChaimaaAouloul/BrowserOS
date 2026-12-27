@@ -1,3 +1,4 @@
+// i18n: values
 import { Undo2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { unlock } from '@/os/achievements';

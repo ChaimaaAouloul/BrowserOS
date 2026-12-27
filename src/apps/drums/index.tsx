@@ -1,3 +1,4 @@
+// i18n: values
 import { Dices, Download, Eraser, Pause, Play } from 'lucide-react';
 import { useState } from 'react';
 import { DRUMS, hit, render, type Drum } from '@/lib/synth';

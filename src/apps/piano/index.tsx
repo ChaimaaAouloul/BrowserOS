@@ -1,3 +1,4 @@
+// i18n: values
 import { Circle, Play, Save, Square } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { INSTRUMENTS, noteName, render, startNote, type Instrument } from '@/lib/synth';

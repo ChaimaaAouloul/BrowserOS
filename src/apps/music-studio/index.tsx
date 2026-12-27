@@ -1,3 +1,4 @@
+// i18n: values
 import { Download, Eraser, Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import {

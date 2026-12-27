@@ -1,3 +1,4 @@
+// i18n: values
 import { useEffect, useRef, useState } from 'react';
 import { submitScore } from '@/os/achievements';
 import { play, useAppData, useCanvasSize, useFrame, useKeys, useWindow } from '@/os/sdk';

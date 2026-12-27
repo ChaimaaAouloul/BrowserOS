@@ -1,3 +1,5 @@
+// i18n: list
+import { tr } from '@/i18n';
 import { Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Upload, Volume2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -175,7 +177,7 @@ export default function Music() {
         <Button tone="ghost" aria-label="Next" icon={<SkipForward size={18} />} onClick={() => skip(1)} />
         <Button
           tone="ghost"
-          aria-label={`Repeat: ${prefs.repeat}`}
+          aria-label={`Repeat: ${tr(prefs.repeat)}`}
           pressed={prefs.repeat !== 'off'}
           icon={prefs.repeat === 'one' ? <Repeat1 size={16} /> : <Repeat size={16} />}
           onClick={() =>

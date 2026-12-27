@@ -31,7 +31,12 @@ npm run test:e2e              # needs the build
 - An app: follow the [tutorial](docs/APP_TUTORIAL.md).
 - A theme: eight colours in `src/os/themes.ts`.
 - A wallpaper: one drawing function in `src/os/wallpapers.ts`.
+- A better word in `src/i18n/fr.json`.
 - More quiz questions, recipes or history events in the folders of those apps.
+
+## Translate it
+
+Write the interface in English, as usual: the build finds the texts and looks them up. For a new language, copy `src/i18n/fr.json`, translate the right-hand side (keep `{0}`, `{1}`), and add the language in `src/i18n/index.ts`. `i18n/context.mjs` lists words that mean two things. If a sentence is new or changed, `npm test` tells you which translation is missing.
 
 ## Bugs
 

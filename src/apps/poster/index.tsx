@@ -1,3 +1,5 @@
+// i18n: list
+import { tr } from '@/i18n';
 import {
   AlignCenter,
   AlignLeft,
@@ -500,7 +502,9 @@ export default function Poster() {
                   }}
                 >
                   {Object.keys(SIZES).map((s) => (
-                    <option key={s}>{s}</option>
+                    <option key={s} value={s}>
+                      {tr(s)}
+                    </option>
                   ))}
                 </select>
               </Field>
@@ -537,7 +541,7 @@ export default function Poster() {
                 onClick={() => void choose(p)}
               >
                 <Mini page={p} />
-                {name}
+                {tr(name)}
               </button>
             ))}
           </div>

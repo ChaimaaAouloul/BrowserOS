@@ -1,3 +1,4 @@
+import { tr } from '@/i18n';
 /**
  * Everything an app may use. Apps import from here and from "@/ui", nothing else in src/os.
  */
@@ -187,7 +188,7 @@ export function useDocument(o: {
         toast('Saved', { tone: 'success' });
         return true;
       }
-      const name = cur?.name ?? latest.current.untitled + latest.current.ext;
+      const name = cur?.name ?? tr(latest.current.untitled) + latest.current.ext;
       const blob = typeof data === 'string' ? new Blob([data], { type: mimeOf(name, 'text/plain') }) : data;
       const made = await saveAs(blob, name, cur?.parentId ?? latest.current.folder);
       if (!made) return false;
@@ -203,7 +204,7 @@ export function useDocument(o: {
   const leave = async (): Promise<boolean> => {
     if (!dirtyRef.current) return true;
     const a = await askConfirm({
-      title: `Save changes to “${node?.name ?? latest.current.untitled}”?`,
+      title: `Save changes to “${node?.name ?? tr(latest.current.untitled)}”?`,
       body: 'If you do not save, your latest changes will be lost.',
       ok: 'Save',
       extra: 'Do not save',
@@ -224,7 +225,7 @@ export function useDocument(o: {
     setCloseGuard(win.id, () => leaveRef.current());
     return () => setCloseGuard(win.id, null);
   }, [win.id]);
-  const title = `${node?.name ?? o.untitled}${dirty ? ' •' : ''}`;
+  const title = `${node?.name ?? tr(o.untitled)}${dirty ? ' •' : ''}`;
   useEffect(() => setTitle(win.id, title), [win.id, title]);
   useShortcut('s', () => void saveRef.current());
 

@@ -1,3 +1,5 @@
+// i18n: list
+import { tr } from '@/i18n';
 import { Bath, Bone, Hand, Moon, Sun, ToyBrick } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { askConfirm, cx, play, useAppData, useWindow } from '@/os/sdk';
@@ -276,10 +278,10 @@ export default function PetApp() {
             ] as const
           ).map(([k, v, c]) => (
             <div key={k} className="text-xs">
-              {k}
+              {tr(k)}
               <div
                 role="meter"
-                aria-label={k}
+                aria-label={tr(k)}
                 aria-valuenow={Math.round(v)}
                 aria-valuemin={0}
                 aria-valuemax={100}
@@ -364,14 +366,14 @@ function Adopt({ done }: { done: (p: Pet) => void }) {
         label="Animal"
         value={kind}
         onChange={setKind}
-        options={KINDS.map((k) => ({ value: k, label: k[0].toUpperCase() + k.slice(1) }))}
+        options={KINDS.map((k) => ({ value: k, label: tr(k[0].toUpperCase() + k.slice(1)) }))}
       />
       <div className="flex justify-center gap-2.5">
         {COLORS.map((c, i) => (
           <button
             key={c}
             type="button"
-            aria-label={COLOR_NAMES[i]}
+            aria-label={tr(COLOR_NAMES[i])}
             aria-pressed={c === color}
             className="size-9 rounded-full aria-pressed:outline-3 aria-pressed:outline-offset-2 aria-pressed:outline-accent"
             style={{ background: c }}

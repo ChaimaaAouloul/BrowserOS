@@ -1,3 +1,4 @@
+// i18n: values
 import { Fish as FishIcon, Lamp, Leaf, Maximize, Minus, Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { cx, play, uid, useAppData, useCanvasSize, useFrame } from '@/os/sdk';

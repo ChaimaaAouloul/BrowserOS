@@ -1,3 +1,4 @@
+import { tr } from '@/i18n';
 import { Children, useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { ICONS } from '@/os/icons';
 import { cx } from '@/os/util';
@@ -60,7 +61,7 @@ export function Button({ tone = 'plain', icon, pressed, className, children, ...
 export function Toolbar({
   children,
   className,
-  label = 'Toolbar',
+  label = tr('Toolbar'),
 }: {
   children: ReactNode;
   className?: string;
@@ -108,7 +109,7 @@ export function Segmented<T extends string | number>({
           title,
         } = typeof o === 'object'
           ? (o as { value: T; label: ReactNode; title?: string })
-          : { value: o as T, label: String(o), title: undefined };
+          : { value: o as T, label: tr(String(o)), title: undefined };
         return (
           <button
             key={v}

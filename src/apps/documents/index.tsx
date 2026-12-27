@@ -1,3 +1,5 @@
+// i18n: list
+import { tr } from '@/i18n';
 import { AlignCenter, AlignLeft, AlignRight, FilePlus, FolderOpen, Printer, Save } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { openMenu, saveAs, uid, useDocument } from '@/os/sdk';
@@ -36,7 +38,7 @@ export default function Documents() {
         ? page(doc.node.name, html.current)
         : JSON.stringify({ format: 'browseros-doc', version: 1, html: sanitizeHtml(html.current) }),
   });
-  const name = (doc.node?.name ?? 'Untitled document').replace(/\.\w+$/, '');
+  const name = (doc.node?.name ?? tr('Untitled document')).replace(/\.\w+$/, '');
   const print = () => {
     const f = document.createElement('iframe');
     f.style.cssText = 'position:fixed;width:0;height:0;border:0';

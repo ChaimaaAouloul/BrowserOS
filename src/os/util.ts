@@ -1,16 +1,17 @@
+import { __loc, tr } from '@/i18n';
 export const uid = () => crypto.randomUUID().replace(/-/g, '').slice(0, 16);
 export const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
 export function formatBytes(n: number): string {
-  if (n < 1000) return `${n} B`;
-  const u = ['KB', 'MB', 'GB', 'TB'];
+  if (n < 1000) return `${n} ${tr('B')}`;
+  const u = ['KB', 'MB', 'GB', 'TB'].map(tr);
   let i = -1;
   do {
     n /= 1000;
     i++;
   } while (n >= 999.5 && i < u.length - 1);
-  return `${n < 10 ? n.toFixed(1) : Math.round(n)} ${u[i]}`;
+  return `${(n < 10 ? Number(n.toFixed(1)) : Math.round(n)).toLocaleString(__loc() ?? 'en', { minimumFractionDigits: n < 10 ? 1 : 0 })} ${u[i]}`;
 }
 
 /** Local calendar day as YYYY-MM-DD (never UTC, so "today" is the user's today). */

@@ -1,3 +1,5 @@
+// i18n: list
+import { tr } from '@/i18n';
 import {
   ArrowUpRight,
   Circle,
@@ -325,8 +327,8 @@ export default function Whiteboard() {
           <button
             key={c}
             type="button"
-            aria-label={NAMES[i]}
-            title={NAMES[i]}
+            aria-label={tr(NAMES[i])}
+            title={tr(NAMES[i])}
             aria-pressed={i === color}
             className="size-6 shrink-0 rounded-full aria-pressed:outline-2 aria-pressed:outline-offset-2 aria-pressed:outline-accent pointer-coarse:size-9"
             style={{ background: c }}
@@ -467,8 +469,8 @@ export default function Whiteboard() {
               key={t}
               tone="ghost"
               className="text-panel-fg! aria-pressed:text-fg! pointer-coarse:min-h-9! pointer-coarse:w-9!"
-              aria-label={name}
-              title={`${name} (${k.toUpperCase()})`}
+              aria-label={tr(name)}
+              title={`${tr(name)} (${k.toUpperCase()})`}
               pressed={tool === t}
               icon={<Icon size={17} />}
               onClick={() => (setTool(t), t !== 'select' && setSel(null))}

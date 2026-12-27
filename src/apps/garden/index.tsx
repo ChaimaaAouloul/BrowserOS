@@ -1,3 +1,4 @@
+// i18n: values
 import { Coins, Droplets, Plus, Shovel } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { unlock } from '@/os/achievements';

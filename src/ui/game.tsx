@@ -1,3 +1,4 @@
+import { tr } from '@/i18n';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, RotateCcw } from 'lucide-react';
 import { useRef, type ReactNode } from 'react';
 import { cx, useAppData } from '@/os/sdk';
@@ -33,7 +34,7 @@ export function Game<L extends string>({
         <dl className="flex gap-4">
           {stats.map(([k, v]) => (
             <div key={k}>
-              <dt className="text-xs text-muted">{k}</dt>
+              <dt className="text-xs text-muted">{tr(k)}</dt>
               <dd className="min-w-6 text-lg leading-none font-bold tabular-nums">{v}</dd>
             </div>
           ))}
@@ -61,7 +62,7 @@ export function Game<L extends string>({
               <h2 className="text-xl font-bold">{message.title}</h2>
               {message.body && <p className="text-sm text-muted">{message.body}</p>}
               <Button tone="primary" className="mt-2 min-h-10! px-5" onClick={message.onClick ?? onNew}>
-                {message.button ?? 'Play again'}
+                {tr(message.button ?? 'Play again')}
               </Button>
             </div>
           </div>
@@ -93,7 +94,7 @@ export function DPad({ onDir }: { onDir: (d: Dir) => void }) {
   const b = (d: Dir, Icon: typeof ArrowUp, cls: string) => (
     <button
       type="button"
-      aria-label={d}
+      aria-label={tr(d)}
       className={cx(
         'grid size-14 place-items-center rounded-2xl bg-raised active:bg-accent active:text-on-accent',
         cls,

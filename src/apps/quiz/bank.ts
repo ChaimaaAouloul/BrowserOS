@@ -1,3 +1,6 @@
+// i18n: lines
+import { tr } from '@/i18n';
+
 /** Question | right answer | three wrong answers | note */
 const RAW: Record<string, string> = {
   Science: `What gas do plants take in to make food?|Carbon dioxide|Oxygen|Nitrogen|Helium|They give oxygen back.
@@ -66,7 +69,7 @@ export const BANK: Record<string, Item[]> = Object.fromEntries(
   Object.entries(RAW).map(([k, v]) => [
     k,
     v.split('\n').map((l) => {
-      const p = l.split('|');
+      const p = tr(l).split('|');
       return { ask: p[0], answer: p[1], wrong: p.slice(2, 5), note: p[5] };
     }),
   ]),

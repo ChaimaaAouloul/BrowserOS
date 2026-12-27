@@ -1,3 +1,4 @@
+// i18n: values
 import {
   Accessibility,
   ArrowLeft,
@@ -9,6 +10,8 @@ import {
   Volume2,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { flush } from '@/os/appdata';
+import { LANGUAGES } from '@/i18n';
 import { setSettings, useSettings } from '@/os/settings';
 import { ACCENTS, themeById } from '@/os/themes';
 import { cx, formatBytes, launch, play, toast, useFs, useWindow } from '@/os/sdk';
@@ -109,6 +112,24 @@ export default function Settings() {
           format={(v) => `${Math.round(v * 100)}%`}
           onChange={(v) => setSettings({ fontScale: v })}
         />
+        <Row label="Language">
+          <select
+            aria-label="Language"
+            className="field w-48"
+            value={s.lang}
+            onChange={(e) => {
+              setSettings({ lang: e.target.value as typeof s.lang });
+              void flush().then(() => location.reload());
+            }}
+          >
+            <option value="auto">Same as the browser</option>
+            {Object.entries(LANGUAGES).map(([id, name]) => (
+              <option key={id} value={id} lang={id}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </Row>
         <Row label="Your name">
           <input
             aria-label="Your name"

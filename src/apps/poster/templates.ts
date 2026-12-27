@@ -1,3 +1,4 @@
+// i18n: all
 import type { Item, Page } from './draw';
 
 type I = Omit<Partial<Item>, 'id'> & Pick<Item, 'kind' | 'x' | 'y' | 'w' | 'color'>;

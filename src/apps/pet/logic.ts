@@ -1,3 +1,4 @@
+// i18n: all
 export interface Pet {
   name: string;
   kind: 'cat' | 'dog' | 'dragon' | 'bunny';

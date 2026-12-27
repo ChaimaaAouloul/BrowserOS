@@ -1,3 +1,4 @@
+// i18n: values
 import { useEffect, useRef, useState } from 'react';
 import { dayKey, prefersReducedMotion, play, useAppData, useFrame } from '@/os/sdk';
 import { Button, Segmented } from '@/ui';

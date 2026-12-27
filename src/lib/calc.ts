@@ -1,3 +1,4 @@
+// i18n: list
 /** Recursive-descent expression evaluator. No eval, no Function. */
 export type Angle = 'deg' | 'rad';
 const FUNCS: Record<string, (x: number, a: Angle) => number> = {

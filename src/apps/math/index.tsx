@@ -1,3 +1,4 @@
+// i18n: values
 import { Crosshair, ImageDown, Minus, Plus, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { submitScore } from '@/os/achievements';

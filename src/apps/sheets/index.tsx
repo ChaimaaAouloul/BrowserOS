@@ -1,3 +1,5 @@
+// i18n: list
+import { tr } from '@/i18n';
 import {
   AlignCenter,
   AlignLeft,
@@ -397,7 +399,7 @@ export default function Sheets() {
           <Button
             key={a}
             tone="ghost"
-            aria-label={`Align ${a}`}
+            aria-label={`Align ${tr(a)}`}
             pressed={st.align === a}
             icon={<Icon size={16} />}
             onClick={() => style({ align: st.align === a ? undefined : a })}
@@ -415,8 +417,8 @@ export default function Sheets() {
             <button
               key={f}
               type="button"
-              aria-label={FILL_NAMES[i]}
-              title={FILL_NAMES[i]}
+              aria-label={tr(FILL_NAMES[i])}
+              title={tr(FILL_NAMES[i])}
               className="size-6 shrink-0 rounded-full border border-muted pointer-coarse:size-9"
               style={{ background: f || 'linear-gradient(135deg, #fff 46%, #c5382b 46% 54%, #fff 54%)' }}
               onClick={() => (style({ fill: f || undefined }), setFillOpen(false))}
@@ -475,7 +477,7 @@ export default function Sheets() {
                     setDraft(draft!.slice(0, -hint!.length) + s + '(')
                   )}
                 >
-                  {s}
+                  {tr(s)}
                 </button>
               </li>
             ))}

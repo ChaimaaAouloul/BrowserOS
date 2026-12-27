@@ -1,3 +1,4 @@
+// i18n: values
 import { Minus, Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { clamp, cx, prefersReducedMotion, useCanvasSize, useFrame, useKeys } from '@/os/sdk';
@@ -37,7 +38,7 @@ export default function Scale() {
   const box = useRef<HTMLDivElement>(null);
   const probe = useRef<HTMLCanvasElement>(null);
   const { w, h } = useCanvasSize(probe);
-  const start = LOG[THINGS.findIndex((t) => t.name === 'Person')];
+  const start = LOG[THINGS.findIndex((t) => t.m === 1.7)];
   const [z, setZ] = useState(start);
   const goal = useRef(start);
   const [moving, setMoving] = useState(false);

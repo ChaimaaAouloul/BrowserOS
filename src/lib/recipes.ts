@@ -1,3 +1,5 @@
+// i18n: list
+import { tr } from '@/i18n';
 import { uid } from '@/os/sdk';
 
 export interface Recipe {
@@ -40,12 +42,16 @@ const r = (
   ingredients: string,
   steps: string,
 ): Omit<Recipe, 'id'> => ({
-  name,
+  name: tr(name),
   minutes,
   serves,
-  tags: tags.split(','),
-  ingredients: ingredients.split(';').map((s) => s.trim()),
-  steps: steps.split('\n').map((s) => s.trim()),
+  tags: tags.split(',').map(tr),
+  ingredients: tr(ingredients)
+    .split(';')
+    .map((s) => s.trim()),
+  steps: tr(steps)
+    .split('\n')
+    .map((s) => s.trim()),
 });
 const STARTERS = [
   r(

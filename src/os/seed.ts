@@ -1,3 +1,5 @@
+// i18n: list
+import { tr } from '@/i18n';
 import { createFile } from './fs';
 import { canvasBlob } from './util';
 import { drawStudio } from './wallpapers';
@@ -7,8 +9,8 @@ export async function seedFiles(): Promise<void> {
   try {
     await createFile(
       'documents',
-      'Welcome.md',
-      `# Welcome to BrowserOS
+      tr('Welcome.md'),
+      tr(`# Welcome to BrowserOS
 
 This is a real file. Edit it, rename it, or drag it to the Trash.
 
@@ -19,7 +21,7 @@ This is a real file. Edit it, rename it, or drag it to the Trash.
 - Drop files from your computer onto the desktop to bring them in.
 - Press **Ctrl K** to find any app, file or theme.
 - Drag a window to a screen edge to snap it.
-`,
+`),
     );
     for (const [name, style, colors, seed] of [
       ['Tide.png', 'waves', ['#f3e3c3', '#e8a35c', '#2f7f86', '#12343b'], 4],
@@ -30,7 +32,7 @@ This is a real file. Edit it, rename it, or drag it to the Trash.
       c.width = 1200;
       c.height = 800;
       drawStudio(c.getContext('2d')!, 1200, 800, { style, colors: [...colors], seed, detail: 0.4 });
-      await createFile('pictures', name, await canvasBlob(c));
+      await createFile('pictures', tr(name), await canvasBlob(c));
     }
   } catch {
     /* Starter files are optional. */

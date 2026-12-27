@@ -1,3 +1,4 @@
+// i18n: all
 export interface Part {
   id: string;
   name: string;

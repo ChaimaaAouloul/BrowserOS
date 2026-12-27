@@ -1,3 +1,4 @@
+import { tr } from '@/i18n';
 import {
   Camera,
   Captions,
@@ -49,7 +50,7 @@ export default function Video() {
   useEffect(() => {
     if (win.params.fileId) setCur(win.params.fileId);
   }, [win.params.fileId]);
-  const title = file?.name.replace(/\.\w+$/, '') ?? 'Video Player';
+  const title = file?.name.replace(/\.\w+$/, '') ?? tr('Video Player');
   const setTitle = win.setTitle;
   useEffect(() => setTitle(title), [title, setTitle]);
   useEffect(() => {

@@ -1,3 +1,4 @@
+// i18n: list
 import { ArrowUpToLine, ImagePlus, Save, StickyNote, Trash2, Type } from 'lucide-react';
 import { useRef, useState } from 'react';
 import {
