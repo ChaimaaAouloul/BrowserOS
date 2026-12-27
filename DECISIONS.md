@@ -37,3 +37,5 @@ A tab that closes does not wait for IndexedDB. Tests in Firefox on a busy machin
 - **The search of the desktop leaves the journal out.** Ctrl+K finds notes, tasks, events and recipes, but not the journal: private lines should not appear on a screen that others may see. The journal has its own search.
 - **Reading aloud uses only voices of the device.** Some browsers offer voices that send the text to a server; they are not listed.
 - **Search ignores accents, find and replace does not.** Replacing "ou" must not touch "où".
+- **200 + 10% is 220 in the calculator**, as on phones and pocket calculators: a percentage added or taken away is a part of what stands before it. 50 × 10% stays 5.
+- **Closing the Voice or Screen Recorder keeps the recording** instead of throwing it away.

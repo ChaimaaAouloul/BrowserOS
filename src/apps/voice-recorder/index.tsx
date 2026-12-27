@@ -8,6 +8,7 @@ import {
   formatBytes,
   fs,
   splitName,
+  toast,
   toastError,
   trashWithUndo,
   useAppData,
@@ -28,14 +29,14 @@ export default function VoiceRecorder() {
   const analyser = useRef<AnalyserNode | null>(null);
   const levels = useRef<number[]>([]);
   const size = useCanvasSize(canvas);
-  const rec = useRecorder((blob, seconds) => {
+  const rec = useRecorder((blob, seconds, closed) => {
     analyser.current = null;
     // Chrome writes audio in a .webm container; mark it as audio so other apps recognise it.
     const b = new Blob([blob], { type: blob.type.startsWith('audio/') ? blob.type : 'audio/webm' });
-    fs.createFile('music', `Voice ${stamp()}${extFor(b.type, true)}`, b).then(
-      (n) => setLengths((l) => ({ ...l, [n.id]: seconds })),
-      toastError,
-    );
+    fs.createFile('music', `Voice ${stamp()}${extFor(b.type, true)}`, b).then((n) => {
+      setLengths((l) => ({ ...l, [n.id]: seconds }));
+      if (closed) toast(`Saved to ${fs.pathString(n.id)}`, { tone: 'success' });
+    }, toastError);
   });
   const start = async () => {
     try {

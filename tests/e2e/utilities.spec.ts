@@ -89,3 +89,16 @@ test('images, archive and QR codes', async ({ page }) => {
   await expect(page.getByText('Saved to /Pictures/QR code.png')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('calculator: the number e and percentages', async ({ page }) => {
+  await start(page, { widgets: [] });
+  await open(page, 'Calculator');
+  const w = win(page, 'calculator');
+  await expect(w.getByRole('button', { name: 'equals' })).toBeVisible();
+  await page.keyboard.type('2e+3');
+  await page.keyboard.press('Enter');
+  await expect(w.locator('output')).toHaveText(/^8\.43656/);
+  await page.keyboard.press('Escape');
+  await page.keyboard.type('200+10%');
+  await expect(w.getByText('= 220')).toBeVisible();
+});

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Calculator: 200 + 10% gives 220, "2e + 3" uses the number e, sin(180) is exactly 0
+- Voice and Screen Recorder: closing the window keeps the recording
 - Video Player: subtitles beside the film come along, keys for volume (arrows, M) and full screen (F), full screen on iPhone, and the place is kept when the window closes
 - E-book Reader: no more empty pages at the end of a chapter
 - Files, Notes and Tasks stay quick with thousands of items; arrow keys keep the chosen file in sight; importing many files is much quicker

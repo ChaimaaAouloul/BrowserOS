@@ -35,7 +35,7 @@ export function captureError(e: unknown, what: string): Error {
 }
 
 /** MediaRecorder with a clock that stops while paused. Tracks are released when finished or closed. */
-export function useRecorder(onDone: (blob: Blob, seconds: number) => void) {
+export function useRecorder(onDone: (blob: Blob, seconds: number, closed: boolean) => void) {
   const [state, setState] = useState<RecState>('idle');
   const [seconds, setSeconds] = useState(0);
   const rec = useRef<MediaRecorder | null>(null);
@@ -43,6 +43,7 @@ export function useRecorder(onDone: (blob: Blob, seconds: number) => void) {
   const clock = useRef({ sum: 0, from: 0 });
   const done = useRef(onDone);
   done.current = onDone;
+  const closed = useRef(false);
   const elapsed = () =>
     clock.current.sum + (clock.current.from ? (performance.now() - clock.current.from) / 1000 : 0);
   const free = () => {
@@ -54,14 +55,15 @@ export function useRecorder(onDone: (blob: Blob, seconds: number) => void) {
     const h = setInterval(() => setSeconds(elapsed()), 200);
     return () => clearInterval(h);
   }, [state]);
-  useEffect(
-    () => () => {
-      if (rec.current) rec.current.onstop = null;
-      if (rec.current?.state !== 'inactive') rec.current?.stop();
-      free();
-    },
-    [],
-  );
+  useEffect(() => {
+    closed.current = false;
+    return () => {
+      // Closing the window keeps what was recorded: the recorder still hands it over.
+      closed.current = true;
+      if (rec.current && rec.current.state !== 'inactive') rec.current.stop();
+      else free();
+    };
+  }, []);
   const start = (stream: MediaStream, all: MediaStream[], type: string) => {
     const parts: Blob[] = [];
     const r = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
@@ -76,7 +78,7 @@ export function useRecorder(onDone: (blob: Blob, seconds: number) => void) {
       setState('idle');
       setSeconds(0);
       const t = (r.mimeType || type).split(';')[0];
-      if (parts.length) done.current(new Blob(parts, { type: t }), s);
+      if (parts.length) done.current(new Blob(parts, { type: t }), s, closed.current);
     };
     r.start(1000);
     clock.current = { sum: 0, from: performance.now() };

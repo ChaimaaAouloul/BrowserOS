@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-27 19:51 CET — Calculator, recorders
+
+- Calculator: "2 e + 3" was read as 2000 (two thousand in scientific writing) and is 8.44 now; 200 + 10% is 220; sin(180) is 0; 1.5.2 is refused
+- Voice and Screen Recorder: closing the window threw the recording away without a word; it is saved now (checked with a simulated microphone)
+
 ## 2026-12-27 19:47 CET — Video Player
 
 - Video Player: subtitles named like the film are found by themselves; arrows, M and F on the keyboard

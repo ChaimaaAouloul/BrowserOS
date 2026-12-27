@@ -34,7 +34,7 @@ const SCI = [
   'asin(',
   'acos(',
   'atan(',
-  'e',
+  'ℯ',
   'ln(',
   'log(',
   '√(',
@@ -103,8 +103,9 @@ export default function Calculator() {
       Escape: 'AC',
       ',': '.',
       p: 'π',
+      e: 'ℯ',
     };
-    const k = m[e.key] ?? (/^[0-9+().%^!e]$/.test(e.key) ? e.key : '');
+    const k = m[e.key] ?? (/^[0-9+().%^!]$/.test(e.key) ? e.key : '');
     if (!k) return;
     e.preventDefault();
     press(k);
@@ -189,7 +190,7 @@ export default function Calculator() {
           {mode === 'scientific' && (
             <div className="grid grid-cols-4 gap-1.5 @xl:grid-cols-8">
               {SCI.map((k) => (
-                <Button key={k} onClick={() => press(k)}>
+                <Button key={k} aria-label={k === 'ℯ' ? 'e' : undefined} onClick={() => press(k)}>
                   {k.replace('(', '')}
                 </Button>
               ))}

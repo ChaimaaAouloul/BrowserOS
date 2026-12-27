@@ -2,12 +2,12 @@
 /** Recursive-descent expression evaluator. No eval, no Function. */
 export type Angle = 'deg' | 'rad';
 const FUNCS: Record<string, (x: number, a: Angle) => number> = {
-  sin: (x, a) => Math.sin(toRad(x, a)),
-  cos: (x, a) => Math.cos(toRad(x, a)),
+  sin: (x, a) => zero(Math.sin(toRad(x, a))),
+  cos: (x, a) => zero(Math.cos(toRad(x, a))),
   tan: (x, a) => {
     const r = toRad(x, a);
     if (Math.abs(Math.cos(r)) < 1e-15) throw new Error('tan is undefined here');
-    return Math.tan(r);
+    return zero(Math.tan(r));
   },
   asin: (x, a) => fromRad(Math.asin(x), a),
   acos: (x, a) => fromRad(Math.acos(x), a),
@@ -25,6 +25,8 @@ const FUNCS: Record<string, (x: number, a: Angle) => number> = {
   ceil: Math.ceil,
   round: Math.round,
 };
+/** sin(180) is 0, not the 0.00000000000000012 that pi in binary leaves. */
+const zero = (v: number) => (Math.abs(v) < 1e-15 ? 0 : v);
 const toRad = (x: number, a: Angle) => (a === 'deg' ? (x * Math.PI) / 180 : x);
 const fromRad = (x: number, a: Angle) => (a === 'deg' ? (x * 180) / Math.PI : x);
 
@@ -42,6 +44,8 @@ export function calculate(src: string, angle: Angle = 'deg', vars: Record<string
     .replace(/[÷:]/g, '/')
     .replace(/[−–]/g, '-')
     .replace(/π/g, 'pi')
+    // The number e as the calculator writes it: "2ℯ+3" is not "2e+3", which is 2000.
+    .replace(/ℯ/g, '(e)')
     .replace(/√/g, 'sqrt')
     .replace(/(\d),(\d{3})(?!\d)/g, '$1$2')
     .replace(/\s+/g, '');
@@ -54,9 +58,14 @@ export function calculate(src: string, angle: Angle = 'deg', vars: Record<string
   const sum = (): number => {
     let v = product();
     for (;;) {
-      if (eat('+')) v += product();
-      else if (eat('-')) v -= product();
-      else return v;
+      const sign = eat('+') ? 1 : eat('-') ? -1 : 0;
+      if (!sign) return v;
+      // 200 + 10% is 220, as on every pocket calculator: the part is taken of what stands before.
+      const part = /^(\d+\.?\d*|\.\d+)%(?=[-+)]|$)/.exec(s.slice(i));
+      if (part) {
+        i += part[0].length;
+        v += (sign * v * parseFloat(part[1])) / 100;
+      } else v += sign * product();
     }
   };
   const product = (): number => {
@@ -67,7 +76,9 @@ export function calculate(src: string, angle: Angle = 'deg', vars: Record<string
         const d = unary();
         if (d === 0) fail('Cannot divide by zero');
         v /= d;
-      } else if (i < s.length && /[a-z(\d.]/i.test(s[i]))
+      } else if (s[i] === '.')
+        fail(); // 1.5.2
+      else if (i < s.length && /[a-z(\d]/i.test(s[i]))
         v *= power(); // Implicit: 2pi, 3(4+1)
       else return v;
     }
