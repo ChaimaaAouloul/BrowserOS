@@ -701,3 +701,32 @@ test('text editor: code has colours, lines move with Tab, and a web page has a s
   // The browser says that the script of the page was stopped: that is the point.
   expect(errors.filter((e) => !/sandbox|script/i.test(e))).toEqual([]);
 });
+
+test('journal shows the same day of other years, and a countdown tells when its day comes', async ({
+  page,
+}) => {
+  const errors = watch(page);
+  await page.clock.setSystemTime(new Date(2026, 4, 12, 10, 0));
+  await start(page, { widgets: [] });
+  await open(page, 'Journal');
+  const j = win(page, 'journal');
+  await j.getByLabel('Journal entry').fill('Un été à la mer');
+  await j.getByRole('button', { name: 'Good', exact: true }).click();
+  await expect(j.getByRole('img', { name: 'Moods of the month: Good 1' })).toBeVisible();
+  await j.getByLabel('Search journal').fill('ete');
+  await expect(j.getByRole('button', { name: /Un été à la mer/ })).toBeVisible();
+  await open(page, 'Countdowns');
+  const c = win(page, 'countdowns');
+  await c.getByRole('button', { name: 'New countdown' }).click();
+  await page.getByLabel('Name', { exact: true }).fill('Trip to Fez');
+  await page.getByLabel('Date', { exact: true }).fill('2027-05-12');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(c.getByText('365')).toBeVisible();
+  await page.waitForTimeout(800);
+  await page.clock.setSystemTime(new Date(2027, 4, 12, 9, 0));
+  await page.reload();
+  await expect(page.getByText('Today is the day').first()).toBeVisible();
+  await expect(j.getByRole('heading', { name: 'On this day' })).toBeVisible();
+  await expect(j.getByRole('button', { name: /2026 ?Un été à la mer/ })).toBeVisible();
+  expect(errors).toEqual([]);
+});

@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-27 19:01 CET — Search and journal
+
+- Search without accents in the whole desktop: files, apps, notes, journal, books, PDF, music, recipes, countries, cards; "ete" finds "été", "احمد" finds "أحمد". Find and replace stays exact on purpose
+- Journal: "On this day" with other years, moods of the month, the calendar follows the day shown, translated export
+- Countdowns: a notice from 8 in the morning when the day has come
+- Pomodoro: the notice for a break had a word in English in the other languages
+
 ## 2026-12-27 18:53 CET — Flashcards
 
 - Flashcards: a language for each side to hear it (button or S), study from back to front, search in long decks, save the list to a file that can be pasted back

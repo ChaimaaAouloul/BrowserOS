@@ -3,7 +3,7 @@ import { Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { tr } from '@/i18n';
 import RAW from '@/data/elements.json';
-import { cx, shuffle, useAppData } from '@/os/sdk';
+import { fold, cx, shuffle, useAppData } from '@/os/sdk';
 import { Button, Segmented, Sheet, Slider, Toolbar } from '@/ui';
 import { QuizRound, type Question } from '@/ui/quiz';
 import { USES } from './uses';
@@ -76,7 +76,7 @@ export default function PeriodicTable() {
       new Set(
         DATA.filter(
           (e) =>
-            (!s || e.name.toLowerCase().includes(s) || e.s.toLowerCase() === s || String(e.n) === s) &&
+            (!s || fold(e.name).includes(fold(s)) || e.s.toLowerCase() === s || String(e.n) === s) &&
             (!family || e.group === family),
         ).map((e) => e.n),
       ),

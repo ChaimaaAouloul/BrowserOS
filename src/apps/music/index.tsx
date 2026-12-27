@@ -18,6 +18,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { readTags, type Tags } from '@/lib/audio-tags';
 import {
+  matches,
   askText,
   audio,
   cx,
@@ -77,7 +78,6 @@ export default function Music() {
   const list = lists.find((l) => l.id === from);
   const byId = useMemo(() => new Map(files.map((f) => [f.id, f])), [files]);
   const titleOf = (id: string) => tags[id]?.title ?? nameOf(byId.get(id)?.name ?? '');
-  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   /** By artist and album, then as the files are named, which keeps the order of an album. */
   const library = useMemo(() => {
     const key = (id: string) => (tags[id]?.artist ? `${tags[id].artist} ${tags[id].album ?? ''}` : '\uffff');
@@ -89,8 +89,8 @@ export default function Music() {
       .map((f) => f.id);
   }, [files, tags]);
   const visible = (list ? list.songs : from === LOVED ? loved : library).filter((id) => {
-    const text = `${byId.get(id)?.name} ${Object.values(tags[id] ?? {}).join(' ')}`.toLowerCase();
-    return byId.has(id) && words.every((w) => text.includes(w));
+    const text = `${byId.get(id)?.name} ${Object.values(tags[id] ?? {}).join(' ')}`;
+    return byId.has(id) && matches(text, q.trim());
   });
   const mixed = useMemo(() => mixUp(line), [line]);
   const queue = (prefs.shuffle ? mixed : line).filter((id) => byId.has(id));
@@ -439,7 +439,7 @@ export default function Music() {
         ))}
         {files.length > 0 && !visible.length && (
           <li className="p-4 text-center text-sm text-muted">
-            {words.length
+            {q.trim()
               ? 'Nothing matches your search.'
               : 'This list is empty. Add music to it with the button at the end of a title.'}
           </li>

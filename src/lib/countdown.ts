@@ -6,6 +6,8 @@ export interface Count {
   date: string;
   color: string;
   yearly: boolean;
+  /** The day it was written: an event of that same day needs no announcement. */
+  made?: string;
 }
 /** Days from `today` to the event; yearly ones look at the next time, others may be negative. */
 export function daysTo(c: Pick<Count, 'date' | 'yearly'>, today: string): number {

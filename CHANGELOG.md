@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Every search ignores accents and capitals, and the ways of writing alif, hamza and taa marbuta
+- Journal: the same day of other years, moods of the month
+- Countdowns tell you when their day has come
 - Flashcards: hear each side in its language, study from the back, search the cards and save them to a file
 - E-book Reader: read aloud with the voices of your device, following the text and turning the pages; speed and voice to choose
 - Text Editor: colours for code in 30 kinds of files, Tab and Shift+Tab on several lines, new lines keep their indent, and a safe preview of web pages

@@ -3,6 +3,7 @@ import { tr } from '@/i18n';
 import { ArrowLeft, Download, Languages, Pencil, Plus, Search, Trash2, Volume2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import {
+  matches,
   askConfirm,
   askText,
   dayKey,
@@ -194,10 +195,8 @@ export default function Flashcards() {
     );
   if (deck) {
     const due = dueOf(deck).length;
-    const q = find.trim().toLowerCase();
-    const cards = q
-      ? deck.cards.filter((c) => `${c.front}\n${c.back}`.toLowerCase().includes(q))
-      : deck.cards;
+    const q = find.trim();
+    const cards = q ? deck.cards.filter((c) => matches(`${c.front}\n${c.back}`, q)) : deck.cards;
     const langs = [...new Set(voices.map((v) => v.lang.slice(0, 2).toLowerCase()))]
       .map((l) => [l, langName(l)])
       .sort((a, b) => a[1].localeCompare(b[1]));

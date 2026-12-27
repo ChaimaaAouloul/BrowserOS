@@ -1,4 +1,5 @@
 // i18n: list
+import { matches } from '@/os/util';
 import { tr } from '@/i18n';
 import { create } from 'zustand';
 import * as db from './db';
@@ -321,13 +322,11 @@ export async function deleteForever(ids: string[]): Promise<void> {
 export const emptyTrash = () => deleteForever(listDir(TRASH).map((n) => n.id));
 
 export function search(query: string, limit = 50, within?: string): FsNode[] {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  if (!words.length) return [];
+  const words = query.trim();
+  if (!words) return [];
   const all = nodes();
   return Object.values(all)
-    .filter(
-      (n) => n.parentId && words.every((w) => n.name.toLowerCase().includes(w)) && !isTrashed(n.id, all),
-    )
+    .filter((n) => n.parentId && matches(n.name, words) && !isTrashed(n.id, all))
     .filter((n) => !within || within === ROOT || pathOf(n.id, all).some((p) => p.id === within))
     .sort((a, b) => b.modified - a.modified)
     .slice(0, limit);

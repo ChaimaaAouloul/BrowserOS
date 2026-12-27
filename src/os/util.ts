@@ -92,3 +92,24 @@ export const prefersReducedMotion = () =>
 /** Direction of a text drawn on a canvas, from its first letter. */
 export const textDir = (s = ''): 'rtl' | 'ltr' =>
   /[\u0590-\u08ff\ufb1d-\ufefc]/.test(/\p{L}/u.exec(s)?.[0] ?? '') ? 'rtl' : 'ltr';
+
+/** For searching: no capitals, no accents. "ete" finds "Été", and "احمد" finds "أحمد". */
+export const fold = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\p{M}\u0640]/gu, '')
+    .replace(/œ/g, 'oe')
+    .replace(/æ/g, 'ae')
+    .replace(/ß/g, 'ss')
+    .replace(/ø/g, 'o')
+    .replace(/ı/g, 'i')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي');
+/** Does the text hold every word of the search? */
+export const matches = (text: string, query: string) => {
+  const t = fold(text);
+  return fold(query)
+    .split(/\s+/)
+    .every((w) => t.includes(w));
+};

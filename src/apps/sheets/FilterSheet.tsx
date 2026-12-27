@@ -1,3 +1,4 @@
+import { matches } from '@/os/util';
 import { useMemo, useState } from 'react';
 import { tr } from '@/i18n';
 import { cleanFilter, entriesOf, type Filter } from '@/lib/filter';
@@ -31,7 +32,7 @@ export function FilterSheet({
   const [word, setWord] = useState('');
   const entries = useMemo(() => entriesOf(get, styles, area, c), [get, styles, area, c]);
   const hidden = new Set(off[c]);
-  const seen = entries.filter(([t]) => t.toLowerCase().includes(word.trim().toLowerCase()));
+  const seen = entries.filter(([t]) => matches(t, word.trim()));
   const put = (texts: string[], show: boolean) => {
     const next = new Set(hidden);
     for (const t of texts)

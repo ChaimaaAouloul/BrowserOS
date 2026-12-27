@@ -3025,7 +3025,6 @@
   "This browser blocks storage, so your work disappears when the tab closes.": "يحظر هذا المتصفح التخزين، لذا يختفي عملك عند إغلاق علامة التبويب.",
   "Focus session done": "انتهت جلسة التركيز",
   "Break is over": "انتهت الاستراحة",
-  "Time for a {0} break.": "حان وقت استراحة {0}.",
   "Ready for the next session?": "هل أنت مستعد للجلسة التالية؟",
   "Your countdown is done.": "انتهى العد التنازلي.",
   "Alarm {0}": "منبه {0}",
@@ -4482,5 +4481,10 @@
   "Save the cards to a file": "حفظ البطاقات في ملف",
   "Search the cards": "البحث في البطاقات",
   "Show the back first": "إظهار الوجه الخلفي أولًا",
-  "This device has no voice to say the cards aloud. You can add some in its settings.": "لا يوجد في هذا الجهاز صوت لنطق البطاقات. يمكنك إضافة أصوات من إعداداته."
+  "This device has no voice to say the cards aloud. You can add some in its settings.": "لا يوجد في هذا الجهاز صوت لنطق البطاقات. يمكنك إضافة أصوات من إعداداته.",
+  "Today is the day": "اليوم هو الموعد",
+  "On this day": "في مثل هذا اليوم",
+  "Moods of the month: {0}": "مزاج هذا الشهر: {0}",
+  "Time for a short break.": "حان وقت استراحة قصيرة.",
+  "Time for a long break.": "حان وقت استراحة طويلة."
 }

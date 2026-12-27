@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { tr } from '@/i18n';
 import type { CalEvent, Capsule } from '@/lib/data-types';
+import { daysTo, type Count } from '@/lib/countdown';
 import { startsOn } from '@/lib/calendar';
 import { POMO_KEY, POMO_START, pomoFinish, pomoLeft, type PomoState } from '@/lib/pomodoro';
 import { moveOldTimer, TIMERS, type Countdown } from '@/lib/timers';
@@ -139,7 +140,11 @@ export function useServices(): void {
         setAppData(POMO_KEY, next);
         alertUser(
           p.phase === 'focus' ? 'Focus session done' : 'Break is over',
-          p.phase === 'focus' ? `Time for a ${next.phase} break.` : 'Ready for the next session?',
+          p.phase !== 'focus'
+            ? 'Ready for the next session?'
+            : next.phase === 'long'
+              ? 'Time for a long break.'
+              : 'Time for a short break.',
           'pomodoro',
           `pomodoro ${p.endsAt}`,
         );
@@ -188,6 +193,21 @@ export function useServices(): void {
           capsules.map((c) => (due.includes(c) ? { ...c, told: true } : c)),
         );
         for (const c of due) alertUser('A time capsule is ready', c.title, 'time-capsule', `capsule ${c.id}`);
+      }
+      // The day of a countdown, from eight in the morning, once.
+      if (now.getHours() >= 8) {
+        const today = dayKey(now);
+        const told = getAppData<Record<string, string>>('countdowns.told', {});
+        const arrived = getAppData<Count[]>('countdowns', []).filter(
+          (c) => c.date !== (c.made ?? '') && told[c.id] !== today && daysTo(c, today) === 0,
+        );
+        if (arrived.length) {
+          setAppData('countdowns.told', {
+            ...told,
+            ...Object.fromEntries(arrived.map((c) => [c.id, today])),
+          });
+          for (const c of arrived) alertUser('Today is the day', c.name, 'countdowns', `countdown ${c.id}`);
+        }
       }
       const sent = new Set(getAppData<string[]>('calendar.sent', []));
       const before = sent.size;

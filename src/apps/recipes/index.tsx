@@ -1,7 +1,7 @@
 import { tr } from '@/i18n';
 import { ArrowLeft, Clock, Heart, Minus, Plus, Search, ShoppingBasket, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { askConfirm, clamp, cx, launch, toast, uid, useAppData, useWindow } from '@/os/sdk';
+import { fold, askConfirm, clamp, cx, launch, toast, uid, useAppData, useWindow } from '@/os/sdk';
 import { addAmounts, firstList, type List } from '@/lib/shopping';
 import { scale, starters, stepMinutes, type Recipe } from '@/lib/recipes';
 import { Button, Empty, Field, Sheet } from '@/ui';
@@ -303,12 +303,12 @@ export default function Recipes() {
     );
   }
   const tags = [...new Set(all.flatMap((x) => x.tags))].sort();
-  const s = q.trim().toLowerCase();
+  const s = fold(q.trim());
   const list = all
     .filter(
       (x) =>
         (!tag || (tag === '*' ? x.fav : x.tags.includes(tag))) &&
-        (!s || x.name.toLowerCase().includes(s) || x.ingredients.some((i) => i.toLowerCase().includes(s))),
+        (!s || fold(x.name).includes(s) || x.ingredients.some((i) => fold(i).includes(s))),
     )
     .sort((a, b) => Number(!!b.fav) - Number(!!a.fav) || a.name.localeCompare(b.name));
   return (

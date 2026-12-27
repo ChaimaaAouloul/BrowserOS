@@ -164,7 +164,7 @@ export function searchBook(b: Book, query: string, limit = 200): Hit[] {
   if (!query.trim()) return out;
   for (let ch = 0; ch < b.chapters.length && out.length < limit; ch++) {
     const { body } = new DOMParser().parseFromString(b.chapters[ch].html, 'text/html');
-    const ranges = rangesOf(body, query);
+    const ranges = rangesOf(body, query, true);
     for (let k = 0; k < ranges.length && out.length < limit; k++) {
       const r = ranges[k];
       const from = r.startContainer.textContent!.slice(0, r.startOffset);

@@ -5,7 +5,7 @@ import { useMemo, useRef, useState } from 'react';
 import { clockText, leftOf, newTimer, useTimers, type Countdown } from '@/lib/timers';
 import { nextRing, type Alarm } from '@/shell/services';
 import { CITIES } from './cities';
-import { cx, uid, useAppData, useFrame, useNow, useSettings } from '@/os/sdk';
+import { fold, cx, uid, useAppData, useFrame, useNow, useSettings } from '@/os/sdk';
 import { Button, Empty, Segmented } from '@/ui';
 
 const pad = (n: number, l = 2) => String(Math.floor(n)).padStart(l, '0');
@@ -62,8 +62,7 @@ function parts(d: Date, timeZone?: string) {
 }
 
 /** Without accents and capitals: "Fès" and "fes" are the same. */
-const plain = (s: string) =>
-  s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/_/g, ' ').trim();
+const plain = (s: string) => fold(s).replace(/_/g, ' ').trim();
 const last = (z: string) => z.split('/').pop()!.replace(/_/g, ' ');
 /** A clock is kept as "Africa/Casablanca", or "Africa/Casablanca#Fez" for a city without a zone of its own. */
 const zoneOf = (key: string) => key.split('#')[0];

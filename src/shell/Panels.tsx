@@ -21,7 +21,7 @@ import { play } from '@/os/sound';
 import { themeById, THEMES } from '@/os/themes';
 import type { Category } from '@/os/types';
 import { clearNotices, openPanel, removeNotice, toast, useUi } from '@/os/ui-state';
-import { cx } from '@/os/util';
+import { matches, cx } from '@/os/util';
 import { closeWindow, DESKS, focusWindow, goToDesk, useWm } from '@/os/wm';
 import { AppIcon, Button, Empty, Slider, Switch } from '@/ui';
 import { appMenu } from './Bar';
@@ -249,9 +249,8 @@ export function SearchPanel() {
             sub: pathString(n.id),
             run: () => openFile(n.id),
           });
-      const l = t.toLowerCase();
       for (const th of THEMES)
-        if (`${th.name} theme`.toLowerCase().includes(l))
+        if (matches(`${th.name} theme`, t))
           out.push({
             key: `t-${th.id}`,
             icon: <AppIcon id="themes" size={30} />,

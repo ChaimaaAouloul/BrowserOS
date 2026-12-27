@@ -135,7 +135,7 @@ function Reader({ id, onClose }: { id: string; onClose: () => void }) {
   useLayoutEffect(() => {
     const el = flow.current;
     if (!seek || seek.ch !== ch || !el || !box.w) return;
-    const all = rangesOf(el, seek.q);
+    const all = rangesOf(el, seek.q, true);
     const r = all[seek.k];
     if (!r) return;
     const [here, word] = [el.getBoundingClientRect(), r.getBoundingClientRect()];

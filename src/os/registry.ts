@@ -1,3 +1,4 @@
+import { fold } from '@/os/util';
 import { APPS } from '@/apps';
 import { trackLaunch } from './achievements';
 import { getNode, type FsNode } from './fs';
@@ -36,19 +37,14 @@ export function openFile(id: string, withApp?: string): void {
 }
 
 export function searchApps(q: string): AppManifest[] {
-  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const words = fold(q).split(/\s+/).filter(Boolean);
   if (!words.length) return APPS;
   const score = (a: AppManifest) => {
-    const name = a.name.toLowerCase();
-    const all = `${name} ${a.category} ${a.keywords ?? ''} ${a.description}`.toLowerCase();
+    const name = fold(a.name);
+    const keys = fold(a.keywords ?? '');
+    const all = `${name} ${keys} ${fold(`${a.category} ${a.description}`)}`;
     if (!words.every((w) => all.includes(w))) return 0;
-    return name.startsWith(words[0])
-      ? 4
-      : name.includes(words[0])
-        ? 3
-        : (a.keywords ?? '').includes(words[0])
-          ? 2
-          : 1;
+    return name.startsWith(words[0]) ? 4 : name.includes(words[0]) ? 3 : keys.includes(words[0]) ? 2 : 1;
   };
   return APPS.map((a) => [score(a), a] as const)
     .filter(([s]) => s)

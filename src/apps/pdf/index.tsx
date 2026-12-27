@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import {
+  fold,
   askText,
   clamp,
   cx,
@@ -117,11 +118,10 @@ export default function Pdf() {
   };
   const search = async (e: React.FormEvent) => {
     e.preventDefault();
-    const q = find!.trim().toLowerCase();
+    const q = fold(find!.trim());
     if (!q) return;
     const found: number[] = [];
-    for (const [i, l] of leaves.entries())
-      if ((await pageText(l.page)).toLowerCase().includes(q)) found.push(i);
+    for (const [i, l] of leaves.entries()) if (fold(await pageText(l.page)).includes(q)) found.push(i);
     setHits(found);
     if (found.length) go(found.find((i) => i > current) ?? found[0]);
   };

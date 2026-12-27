@@ -2,7 +2,7 @@
 import { tr } from '@/i18n';
 import { ArrowLeft, FileDown, FolderPlus, Pin, Plus, Search, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { askConfirm, askText, cx, deleteWithUndo, saveAs, uid, useAppData } from '@/os/sdk';
+import { fold, matches, askConfirm, askText, cx, deleteWithUndo, saveAs, uid, useAppData } from '@/os/sdk';
 import { Button, Empty, Split } from '@/ui';
 import { htmlToText, RichText, sanitizeHtml } from '@/ui/RichText';
 
@@ -35,8 +35,8 @@ export default function Notes() {
       .filter((n) =>
         words.every((w) =>
           w[0] === '#'
-            ? n.tags.some((t) => t.startsWith(w.slice(1)))
-            : `${htmlToText(n.html)} ${n.tags.join(' ')}`.toLowerCase().includes(w),
+            ? n.tags.some((t) => fold(t).startsWith(fold(w.slice(1))))
+            : matches(`${htmlToText(n.html)} ${n.tags.join(' ')}`, w),
         ),
       )
       .sort((a, b) => +b.pinned - +a.pinned || b.updated - a.updated);

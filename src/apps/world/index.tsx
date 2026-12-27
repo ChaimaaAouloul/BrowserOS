@@ -13,7 +13,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { feature } from 'topojson-client';
 import type { GeometryCollection, Topology } from 'topojson-specification';
 import { submitScore } from '@/os/achievements';
-import { cx, play, shuffle, useAppData, useCanvasSize, useFrame } from '@/os/sdk';
+import { matches, cx, play, shuffle, useAppData, useCanvasSize, useFrame } from '@/os/sdk';
 import { COUNTRIES, type Country } from '@/data/countries';
 import { Button, Segmented, Toolbar } from '@/ui';
 
@@ -272,10 +272,8 @@ export default function World() {
   };
   const cur = quiz?.list[quiz.at];
   const found = useMemo(() => {
-    const s = q.trim().toLowerCase();
-    return COUNTRIES.filter(
-      (c) => !s || `${c.name} ${c.capital} ${tr(c.region)} ${c.sub}`.toLowerCase().includes(s),
-    );
+    const s = q.trim();
+    return COUNTRIES.filter((c) => matches(`${c.name} ${c.capital} ${tr(c.region)} ${c.sub}`, s));
   }, [q]);
   const flag = (c: Country, cls: string) =>
     flags[c.code] ? (

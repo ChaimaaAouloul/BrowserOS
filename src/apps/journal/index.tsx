@@ -2,7 +2,7 @@
 import { tr } from '@/i18n';
 import { ArrowLeft, ChevronLeft, ChevronRight, Download, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { addDays, cx, dayKey, fromDayKey, saveAs, useAppData, useSettings } from '@/os/sdk';
+import { addDays, cx, dayKey, fromDayKey, matches, saveAs, useAppData, useSettings } from '@/os/sdk';
 import { Button, Split } from '@/ui';
 
 interface Entry {
@@ -64,10 +64,23 @@ export default function Journal() {
   }, [all, today]);
   const found = q.trim()
     ? Object.entries(all)
-        .filter(([, x]) => x.text.toLowerCase().includes(q.trim().toLowerCase()))
+        .filter(([, x]) => matches(x.text, q.trim()))
         .sort((a, b) => b[0].localeCompare(a[0]))
     : null;
-  const pick = (k: string) => (setDay(k), setOpen(true));
+  const show = (k: string) => {
+    setDay(k);
+    const d = fromDayKey(k);
+    setMonth(new Date(d.getFullYear(), d.getMonth(), 1));
+  };
+  const pick = (k: string) => (show(k), setOpen(true));
+  /** The same day of other years. */
+  const memories = Object.keys(all)
+    .filter((k) => k !== day && k.slice(4) === day.slice(4) && all[k].text.trim())
+    .sort()
+    .reverse();
+  const moods = Object.entries(all).flatMap(([k, x]) =>
+    x.mood >= 0 && k.startsWith(dayKey(month).slice(0, 7)) ? x.mood : [],
+  );
   const words = e.text.trim() ? e.text.trim().split(/\s+/).length : 0;
   const long = (k: string) =>
     fromDayKey(k).toLocaleDateString(undefined, {
@@ -165,6 +178,23 @@ export default function Journal() {
                   );
                 })}
               </div>
+              {moods.length > 0 && (
+                <div
+                  role="img"
+                  aria-label={`Moods of the month: ${MOODS.map(
+                    (m, i) => [tr(m), moods.filter((x) => x === i).length] as const,
+                  )
+                    .filter(([, n]) => n)
+                    .map(([m, n]) => `${m} ${n}`)
+                    .join(', ')}`}
+                  className="flex h-2.5 gap-0.5 overflow-hidden rounded-full"
+                >
+                  {MOODS.map((m, i) => {
+                    const n = moods.filter((x) => x === i).length;
+                    return n > 0 && <span key={m} style={{ flex: n, background: MOOD_COLORS[i] }} />;
+                  })}
+                </div>
+              )}
               <p className="text-sm text-muted">
                 {streak > 1 ? `${streak} days in a row. ` : ''}
                 {Object.keys(all).length} {Object.keys(all).length === 1 ? 'entry' : 'entries'}, private to
@@ -180,7 +210,7 @@ export default function Journal() {
                       .sort()
                       .map(
                         ([k, x]) =>
-                          `# ${long(k)}\n\n${x.mood >= 0 ? `Mood: ${MOODS[x.mood]}\n\n` : ''}${x.text}\n`,
+                          `# ${long(k)}\n\n${x.mood >= 0 ? `${tr('Mood')}: ${tr(MOODS[x.mood])}\n\n` : ''}${x.text}\n`,
                       )
                       .join('\n'),
                     'Journal.md',
@@ -207,14 +237,14 @@ export default function Journal() {
           tone="ghost"
           aria-label="Day before"
           icon={<ChevronLeft size={17} />}
-          onClick={() => setDay(dayKey(addDays(fromDayKey(day), -1)))}
+          onClick={() => show(dayKey(addDays(fromDayKey(day), -1)))}
         />
         <Button
           tone="ghost"
           aria-label="Day after"
           disabled={day >= today}
           icon={<ChevronRight size={17} />}
-          onClick={() => setDay(dayKey(addDays(fromDayKey(day), 1)))}
+          onClick={() => show(dayKey(addDays(fromDayKey(day), 1)))}
         />
       </header>
       <div role="group" aria-label="Mood" className="flex gap-1.5 px-4 py-3">
@@ -244,6 +274,22 @@ export default function Journal() {
         value={e.text}
         onChange={(x) => set({ text: x.target.value })}
       />
+      {memories.length > 0 && (
+        <section className="mx-4 grid max-h-40 gap-1 overflow-y-auto border-t border-line py-2">
+          <h2 className="text-sm font-semibold">On this day</h2>
+          {memories.map((k) => (
+            <button
+              type="button"
+              key={k}
+              className="flex gap-3 rounded-ui px-1 py-1 text-start text-sm hover:bg-sunken"
+              onClick={() => show(k)}
+            >
+              <span className="flex-none font-medium tabular-nums">{k.slice(0, 4)}</span>
+              <span className="truncate text-muted">{all[k].text}</span>
+            </button>
+          ))}
+        </section>
+      )}
       <p className="px-4 py-2 text-xs text-muted">
         {words} {words === 1 ? 'word' : 'words'}, saved automatically
       </p>

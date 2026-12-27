@@ -2938,7 +2938,6 @@
   "This browser blocks storage, so your work disappears when the tab closes.": "Este navegador bloquea el almacenamiento, así que tu trabajo desaparece al cerrar la pestaña.",
   "Focus session done": "Sesión de concentración terminada",
   "Break is over": "Se acabó la pausa",
-  "Time for a {0} break.": "Es hora de una pausa {0}.",
   "Ready for the next session?": "¿Listo para la próxima sesión?",
   "Your countdown is done.": "Tu cuenta atrás ha terminado.",
   "Alarm {0}": "Alarma {0}",
@@ -4157,5 +4156,10 @@
   "Save the cards to a file": "Guardar las tarjetas en un archivo",
   "Search the cards": "Buscar en las tarjetas",
   "Show the back first": "Mostrar primero el reverso",
-  "This device has no voice to say the cards aloud. You can add some in its settings.": "Este dispositivo no tiene voces para leer las tarjetas. Puedes añadirlas en sus ajustes."
+  "This device has no voice to say the cards aloud. You can add some in its settings.": "Este dispositivo no tiene voces para leer las tarjetas. Puedes añadirlas en sus ajustes.",
+  "Today is the day": "Hoy es el día",
+  "On this day": "En un día como hoy",
+  "Moods of the month: {0}": "Ánimo del mes: {0}",
+  "Time for a short break.": "Es hora de una pausa corta.",
+  "Time for a long break.": "Es hora de una pausa larga."
 }

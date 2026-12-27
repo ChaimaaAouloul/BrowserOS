@@ -13,7 +13,14 @@ export default function Countdowns() {
     .map((c) => ({ ...c, d: daysTo(c, today) }))
     .sort((a, b) => Number(a.d < 0) - Number(b.d < 0) || (a.d < 0 ? b.d - a.d : a.d - b.d));
   const add = () =>
-    setEdit({ id: uid(), name: '', date: today, color: COLORS[list.length % COLORS.length], yearly: false });
+    setEdit({
+      id: uid(),
+      name: '',
+      date: today,
+      color: COLORS[list.length % COLORS.length],
+      yearly: false,
+      made: today,
+    });
   return (
     <div className="flex h-full flex-col">
       <Toolbar>
