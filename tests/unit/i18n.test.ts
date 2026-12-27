@@ -35,7 +35,10 @@ describe('translation', () => {
     'has every sentence in %s',
     (_, d) => {
       const missing = [...allKeys()]
-        .filter(([k, file]) => file !== 'countries' && !(k in d) && /^\p{Lu}[^<>#:;/]*? \p{Ll}{2,}/u.test(k))
+        .filter(
+          ([k, file]) =>
+            file !== 'countries' && !(k in d) && /^(\{\d\})?\p{Lu}[^<>#:;/]*? \p{Ll}{2,}/u.test(k),
+        )
         .map(([k, file]) => `${file}: ${k}`)
         .filter((k) => !/Lorem ipsum|sans-serif|Pixel art|Drum and bass/.test(k));
       expect(missing).toEqual([]);

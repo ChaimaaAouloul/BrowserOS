@@ -127,7 +127,7 @@ export function ChartSheet({
               checked={stacked}
               onChange={(e) => setStacked(e.target.checked)}
             />
-            Put the series on top of each other
+            <span>Put the series on top of each other</span>
           </label>
         )}
         <div role="group" aria-label="Colours" className="flex flex-wrap gap-2">

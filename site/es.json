@@ -36,5 +36,8 @@
   "Get the code on GitHub": "Ver el código en GitHub",
   "Example app": "Aplicación de ejemplo",
   "This page counts visits with Cloudflare Web Analytics, without cookies. The desktop itself counts nothing.": "Esta página cuenta las visitas con Cloudflare Web Analytics, sin cookies. El escritorio no cuenta nada.",
-  "Report a problem": "Informar de un problema"
+  "Report a problem": "Informar de un problema",
+  "A spreadsheet with a chart in front of a presentation": "Una hoja de cálculo con un gráfico delante de una presentación",
+  "Write, count and present": "Escribir, calcular y presentar",
+  "Documents with tables and comments, sheets with formulas and charts, slides to show in full screen. They open Word, Excel and PowerPoint files and save them again.": "Documentos con tablas y comentarios, hojas con fórmulas y gráficos, presentaciones a pantalla completa. Abren archivos de Word, Excel y PowerPoint y también los guardan."
 }

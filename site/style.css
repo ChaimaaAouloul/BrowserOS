@@ -295,11 +295,15 @@ footer a:hover {
   color: var(--soft);
   font-size: 0.95rem;
 }
-.phone {
+.phone,
+.office {
   padding-block: 6rem;
 }
 .phone .split {
   grid-template-columns: 1.2fr 1fr;
+}
+.office .split {
+  grid-template-columns: 1.5fr 1fr;
 }
 .phones {
   display: flex;
@@ -383,10 +387,12 @@ footer a:last-child {
     max-width: none;
   }
   .split,
+  .office .split,
   .phone .split {
     grid-template-columns: 1fr;
     gap: 2.25rem;
   }
+  .office .split > :last-child,
   .phone .split > :last-child {
     order: -1;
   }
@@ -396,6 +402,7 @@ footer a:last-child {
   .themes,
   .apps,
   .files,
+  .office,
   .phone,
   .code {
     padding-block: 4rem;

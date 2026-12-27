@@ -65,7 +65,7 @@ for (const lang of ['ar', 'es', 'fr']) {
     )
     .replace(/<a href="(ar|es|fr)\/"/g, '<a href="../$1/"')
     .replace(/(href|src)="(app\/|shots\/|fonts\/|style\.css|site\.js|favicon\.svg|apple-touch)/g, '$1="../$2')
-    .replace(/\.\.\/shots\/(daylight|files|phone-home|phone-app)\.webp/g, `../shots/${lang}/$1.webp`);
+    .replace(/\.\.\/shots\/(daylight|files|office|phone-home|phone-app)\.webp/g, `../shots/${lang}/$1.webp`);
   mkdirSync(`${OUT}/${lang}`);
   writeFileSync(`${OUT}/${lang}/index.html`, html);
   rmSync(`${OUT}/${lang}.json`);

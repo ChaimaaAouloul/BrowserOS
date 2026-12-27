@@ -1,6 +1,6 @@
 // Takes the pictures used by the website and the README from a running build.
 // Run: npm run build && npm run preview, then: node scripts/screenshots.mjs [name ...]
-// In another language: LOCALE=fr-FR node scripts/screenshots.mjs daylight files phone-home phone-app
+// In another language: LOCALE=fr-FR node scripts/screenshots.mjs daylight files office phone-home phone-app
 import { chromium } from '@playwright/test';
 import { mkdirSync, readFileSync } from 'node:fs';
 
@@ -157,6 +157,41 @@ const SHOTS = {
         .getByRole('button', { name: t('Open') })
         .click();
       await in_(p, 'files').getByText(t('Pictures')).first().click();
+    },
+  },
+  office: {
+    wins: [
+      ['slides', 460, 280, 900, 540],
+      ['sheets', 116, 56, 850, 520],
+    ],
+    act: async (p) => {
+      const slides = in_(p, 'slides');
+      await slides.getByRole('button', { name: t('Present a project') }).dispatchEvent('click');
+      const sheets = in_(p, 'sheets');
+      await sheets.locator('#A1').click();
+      const rows = [
+        ['', 2025, 2026],
+        [t('Spring'), 120, 148],
+        [t('Summer'), 210, 262],
+        [t('Autumn'), 154, 171],
+        [t('Winter'), 96, 133],
+      ];
+      await p.evaluate(
+        (text) => {
+          const data = new DataTransfer();
+          data.setData('text/plain', text);
+          document.activeElement.dispatchEvent(
+            new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
+          );
+        },
+        rows.map((r) => r.join('\t')).join('\n'),
+      );
+      await sheets.locator('#B2').click();
+      await sheets.getByRole('button', { name: t('Chart'), exact: true }).click();
+      const dialog = sheets.getByRole('dialog');
+      await dialog.getByLabel(t('Title')).fill(t('Income'));
+      await dialog.getByRole('button', { name: t('Add'), exact: true }).click();
+      await sheets.locator('#A7').click();
     },
   },
   'phone-home': { w: 390, h: 844, wins: [] },

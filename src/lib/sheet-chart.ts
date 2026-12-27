@@ -65,6 +65,12 @@ export function chartFrom(area: Area, get: Get): Pick<SheetChart, 'names' | 'ser
   const first = named ? 1 : 0;
   let titled = false;
   for (let s = first; s < lines; s++) if (typeof at(s, 0) === 'string' && has(s, 1, isNumber)) titled = true;
+  // Years over the columns are titles too, when what is under them is not only years.
+  if (named && !titled && length > 1) {
+    const all = (i: number) =>
+      Array.from({ length: lines - 1 }, (_, s) => at(s + 1, i)).every((v) => v !== null && isYear(v));
+    titled = all(0) && !all(1);
+  }
   const from = titled ? 1 : 0;
   const series: SheetChart['series'] = [];
   for (let s = first; s < lines && series.length < 12; s++)

@@ -36,5 +36,8 @@
   "Get the code on GitHub": "الشيفرة على GitHub",
   "Example app": "تطبيق مثال",
   "This page counts visits with Cloudflare Web Analytics, without cookies. The desktop itself counts nothing.": "تحصي هذه الصفحة الزيارات بأداة Cloudflare Web Analytics دون ملفات تعريف الارتباط. أما سطح المكتب فلا يحصي شيئًا.",
-  "Report a problem": "الإبلاغ عن مشكلة"
+  "Report a problem": "الإبلاغ عن مشكلة",
+  "A spreadsheet with a chart in front of a presentation": "جدول بيانات مع مخطط أمام عرض تقديمي",
+  "Write, count and present": "اكتب واحسب وقدّم",
+  "Documents with tables and comments, sheets with formulas and charts, slides to show in full screen. They open Word, Excel and PowerPoint files and save them again.": "مستندات بجداول وتعليقات، وجداول بيانات بصيغ ومخططات، وعروض بملء الشاشة. تفتح ملفات Word وExcel وPowerPoint وتحفظها أيضًا."
 }

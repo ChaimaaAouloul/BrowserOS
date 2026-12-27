@@ -27,6 +27,8 @@ It is not an operating system. It is what an operating system feels like, withou
 
 Documents opens and writes Word files, Sheets does the same with Excel and CSV, Slides with PowerPoint, charts included, PDF annotates, signs and merges, and the E-book Reader opens EPUB. Pictures, music, videos and ZIP archives open too. Everything is read on your device.
 
+![Sheets with a chart, in front of a presentation](site/shots/office.webp)
+
 ## Your data stays with you
 
 - **No account, no server.** Files, notes and settings live in your browser's own storage.

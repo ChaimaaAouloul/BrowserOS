@@ -58,6 +58,19 @@ describe('charts on a sheet', () => {
       [6, -4],
     ]);
   });
+  it('take years over the columns as titles', () => {
+    const c = chartFrom(
+      [0, 0, 2, 2],
+      evaluator({ B1: '2025', C1: '2026', A2: 'Tea', B2: '3', C2: '4', A3: 'Milk', B3: '5', C3: '6' }),
+    );
+    expect(c).toEqual({
+      names: '=A2:A3',
+      series: [
+        { name: '=B1', values: '=B2:B3' },
+        { name: '=C1', values: '=C2:C3' },
+      ],
+    });
+  });
   it('go to Excel and come back', () => {
     const charts: SheetChart[] = [
       { ...base, ...chartFrom([0, 0, 2, 2], get)!, title: 'Boats' },

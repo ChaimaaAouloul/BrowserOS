@@ -139,6 +139,8 @@ async function embed(blob: Blob): Promise<string> {
   });
 }
 
+/** Is the marker on where the caret is? */
+const marked = () => /251, 227, 138/.test(document.queryCommandValue('hiliteColor'));
 const INLINE = ['bold', 'italic', 'underline', 'strikeThrough'];
 const STATES = [
   ...INLINE,
@@ -177,7 +179,11 @@ export function RichText({
     // Only reload when switching documents: typing must not reset the caret.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [docKey]);
-  const look = () => setOn(Object.fromEntries(STATES.map((c) => [c, document.queryCommandState(c)])));
+  const look = () =>
+    setOn({
+      ...Object.fromEntries(STATES.map((c) => [c, document.queryCommandState(c)])),
+      highlight: marked(),
+    });
   useEffect(() => {
     const f = () => {
       const s = getSelection();
@@ -341,9 +347,10 @@ export function RichText({
       onClick={() => cmd(c)}
     />
   );
-  const act = (name: string, Icon: typeof Bold, run: () => void) => (
+  const act = (name: string, Icon: typeof Bold, run: () => void, pressed?: boolean) => (
     <Button
       tone="ghost"
+      pressed={pressed}
       aria-label={tr(name)}
       icon={<Icon size={16} />}
       onMouseDown={(e) => e.preventDefault()}
@@ -370,11 +377,11 @@ export function RichText({
         {b('italic', 'Italic', Italic)}
         {b('underline', 'Underline', Underline)}
         {b('strikeThrough', 'Strikethrough', Strikethrough)}
-        {act('Highlight', Highlighter, () =>
-          cmd(
-            'hiliteColor',
-            /251, 227, 138/.test(document.queryCommandValue('hiliteColor')) ? 'transparent' : '#fbe38a',
-          ),
+        {act(
+          'Highlight',
+          Highlighter,
+          () => cmd('hiliteColor', marked() ? 'transparent' : '#fbe38a'),
+          !!on.highlight,
         )}
         <Divider />
         {paper && b('justifyLeft', 'Align left', AlignLeft)}

@@ -36,5 +36,8 @@
   "Get the code on GitHub": "Voir le code sur GitHub",
   "Example app": "Exemple d’application",
   "This page counts visits with Cloudflare Web Analytics, without cookies. The desktop itself counts nothing.": "Cette page compte les visites avec Cloudflare Web Analytics, sans cookies. Le bureau, lui, ne compte rien.",
-  "Report a problem": "Signaler un problème"
+  "Report a problem": "Signaler un problème",
+  "A spreadsheet with a chart in front of a presentation": "Un tableur avec un graphique devant une présentation",
+  "Write, count and present": "Écrire, compter et présenter",
+  "Documents with tables and comments, sheets with formulas and charts, slides to show in full screen. They open Word, Excel and PowerPoint files and save them again.": "Des documents avec tableaux et commentaires, un tableur avec formules et graphiques, des présentations en plein écran. Ils ouvrent les fichiers Word, Excel et PowerPoint et les enregistrent aussi."
 }

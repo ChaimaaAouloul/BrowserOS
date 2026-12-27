@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-27 13:57 CET — Checks after the office work
+
+- Every button of the changed apps pressed on desktop and phone: Highlight now shows when it is on
+- Two words that were still English in the other languages; the test sees that case now
+
 ## 2026-12-27 13:53 CET — Comments
 
 - Comments in Documents: select words, press Comment; the list sits beside the page (below it on a phone), a click on the words finds the comment
