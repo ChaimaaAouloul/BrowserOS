@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { strToU8, zipSync } from 'fflate';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { inMonth, toCents, type Entry } from '@/lib/budget';
+import { changeFrom, inMonth, inYear, stopFrom, toCents, type Entry } from '@/lib/budget';
 import { phaseAt } from '@/apps/breathing';
 import { daysTo } from '@/lib/countdown';
 import { pickIndex } from '@/apps/decision-wheel';
@@ -41,6 +41,29 @@ describe('money and days', () => {
   it('shows entries of one month', () => {
     const e = (date: string) => ({ id: date, date }) as Entry;
     expect(inMonth([e('2026-12-01'), e('2026-11-30')], '2026-12').map((x) => x.id)).toEqual(['2026-12-01']);
+  });
+  it('ends or changes one that repeats without touching the months before', () => {
+    const rent: Entry = {
+      id: 'r',
+      date: '2026-01-31',
+      cents: 100,
+      kind: 'out',
+      cat: 'Home',
+      note: '',
+      monthly: true,
+    };
+    const stopped = stopFrom([rent], 'r', '2026-04');
+    expect(stopped[0].until).toBe('2026-03');
+    expect(inMonth(stopped, '2026-03')).toHaveLength(1);
+    expect(inMonth(stopped, '2026-04')).toHaveLength(0);
+    expect(stopFrom([rent], 'r', '2026-01')).toEqual([]);
+    const l = changeFrom([rent], { ...rent, cents: 120 }, '2026-04', 's');
+    expect(
+      ['2026-02', '2026-03', '2026-04', '2026-12'].map((m) => inMonth(l, m).map((e) => e.cents)),
+    ).toEqual([[100], [100], [120], [120]]);
+    const { months, cats } = inYear(l, 2026, '2026-05');
+    expect(months.map((m) => m.out)).toEqual([100, 100, 100, 120, 120, 0, 0, 0, 0, 0, 0, 0]);
+    expect(cats).toEqual([['Home', 540]]);
   });
   it('counts days, yearly ones come round again', () => {
     expect(daysTo({ date: '2026-12-31', yearly: false }, '2026-12-26')).toBe(5);

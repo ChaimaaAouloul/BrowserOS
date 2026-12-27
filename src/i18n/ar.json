@@ -4291,5 +4291,15 @@
   "bit": "بت",
   "pascal": "باسكال",
   "hectopascal": "هكتوباسكال",
-  "Camera": "كاميرا"
+  "Camera": "كاميرا",
+  "This entry repeats every month": "يتكرر هذا البند كل شهر",
+  "Change it from {0} on, or in every month?": "هل تريد تغييره ابتداءً من {0} أم في كل الأشهر؟",
+  "From this month": "من هذا الشهر",
+  "Stop it from {0} on and keep the months before, or delete it everywhere?": "هل تريد إيقافه ابتداءً من {0} مع الاحتفاظ بالأشهر السابقة، أم حذفه من كل الأشهر؟",
+  "Stop it": "إيقافه",
+  "Delete everywhere": "الحذف من كل الأشهر",
+  "Previous year": "السنة السابقة",
+  "Next year": "السنة التالية",
+  "Month by month": "شهرًا بشهر",
+  "{0}: {1} in, {2} out": "{0}: الوارد {1}، الصادر {2}"
 }

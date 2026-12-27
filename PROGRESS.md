@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-27 15:50 CET — Budget
+
+- Budget: a view of the whole year, month by month, with where the money went
+- Budget: an entry that repeats can stop or change from one month on; earlier months keep what they were
+- Budget on a phone: amounts are no longer cut ("12,000" could read as "2,000…" in Arabic)
+- The filter test failed in Firefox on GitHub: it ticked a box that is drawn again; it clicks now
+
 ## 2026-12-27 15:44 CET — Translations
 
 - Pressed every button of every app in Arabic and read what appeared: folder names in the open and save dialogs and some labels for screen readers (Memory, Connect Four, Garden, Pet, Habits) were still in English; translated

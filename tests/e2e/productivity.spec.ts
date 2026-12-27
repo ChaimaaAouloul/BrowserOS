@@ -565,7 +565,7 @@ test('sheets: show only some rows, the others are safe', async ({ page }) => {
   };
   await s.locator('#A2').click();
   await menu('Show only some rows');
-  await s.getByRole('checkbox', { name: /milk/ }).uncheck();
+  await s.getByRole('checkbox', { name: /milk/ }).click();
   await s.getByRole('button', { name: 'Done' }).click();
   await expect(s.locator('#A3')).toHaveCount(0);
   await expect(s.getByText('3 of 5 rows shown')).toBeVisible();

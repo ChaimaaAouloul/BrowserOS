@@ -218,3 +218,34 @@ test('widgets: shopping, pet and recent files work from the desktop', async ({ p
   await expect(box('pet')).toContainText('Adopt');
   expect(errors).toEqual([]);
 });
+
+test('budget: a monthly expense can stop without losing the months before, and the year adds up', async ({
+  page,
+}) => {
+  const errors = watch(page);
+  await start(page);
+  await open(page, 'Budget');
+  const w = win(page, 'budget');
+  await w.getByRole('button', { name: 'Previous month' }).click();
+  await w.getByRole('button', { name: 'Add', exact: true }).click();
+  await w.getByLabel(/^Amount/).fill('50');
+  await w.getByLabel('Note').fill('Gym');
+  await w.getByLabel('Repeats every month').check();
+  await w.getByRole('button', { name: 'Save', exact: true }).click();
+  await w.getByRole('button', { name: 'Next month' }).click();
+  await w.getByRole('button', { name: /^Gym/ }).click();
+  await w.getByLabel(/^Amount/).fill('60');
+  await w.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'From this month' }).click();
+  await expect(w.getByRole('button', { name: /^Gym/ })).toContainText('60');
+  await w.getByRole('button', { name: 'Previous month' }).click();
+  await expect(w.getByRole('button', { name: /^Gym/ })).toContainText('50');
+  await w.getByRole('button', { name: 'Next month' }).click();
+  await w.getByRole('button', { name: /^Gym/ }).click();
+  await w.getByRole('button', { name: 'Delete' }).click();
+  await expect(w.getByText('Nothing this month')).toBeVisible();
+  await w.getByRole('button', { name: 'Year', exact: true }).click();
+  await w.getByRole('button', { name: /: MAD 0 in, MAD 50 out/ }).click();
+  await expect(w.getByRole('button', { name: /^Gym/ })).toContainText('50');
+  expect(errors).toEqual([]);
+});

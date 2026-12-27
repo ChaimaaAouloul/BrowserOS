@@ -4007,5 +4007,15 @@
   "bit": "bit",
   "pascal": "pascal",
   "hectopascal": "hectopascal",
-  "Camera": "Cámara"
+  "Camera": "Cámara",
+  "This entry repeats every month": "Este apunte se repite cada mes",
+  "Change it from {0} on, or in every month?": "¿Cambiarlo desde {0} o en todos los meses?",
+  "From this month": "Desde este mes",
+  "Stop it from {0} on and keep the months before, or delete it everywhere?": "¿Detenerlo desde {0} y conservar los meses anteriores, o eliminarlo de todos?",
+  "Stop it": "Detenerlo",
+  "Delete everywhere": "Eliminar de todos",
+  "Previous year": "Año anterior",
+  "Next year": "Año siguiente",
+  "Month by month": "Mes a mes",
+  "{0}: {1} in, {2} out": "{0}: entradas {1}, salidas {2}"
 }

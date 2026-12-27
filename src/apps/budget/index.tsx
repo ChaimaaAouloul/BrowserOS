@@ -2,9 +2,10 @@
 import { tr } from '@/i18n';
 import { ChevronLeft, ChevronRight, Download, Plus } from 'lucide-react';
 import { useState } from 'react';
-import { cx, dayKey, saveAs, toast, uid, useAppData } from '@/os/sdk';
-import { inCurrency, inMonth, toCents, type Entry } from '@/lib/budget';
+import { askConfirm, cx, dayKey, saveAs, toast, uid, useAppData } from '@/os/sdk';
+import { changeFrom, inCurrency, inMonth, stopFrom, toCents, type Entry } from '@/lib/budget';
 import { Button, Empty, Field, Segmented, Sheet, Toolbar } from '@/ui';
+import { Year } from './Year';
 
 const CATS = ['Home', 'Food', 'Transport', 'Health', 'Fun', 'Clothes', 'Bills', 'Other'];
 const INCOME = ['Salary', 'Gift', 'Other income'];
@@ -22,6 +23,7 @@ export default function Budget() {
   const [limits, setLimits] = useAppData<Record<string, number>>('budget.limits', {});
   const [currency, setCurrency] = useAppData('budget.currency', 'MAD');
   const [month, setMonth] = useState(() => dayKey(new Date()).slice(0, 7));
+  const [view, setView] = useState<'month' | 'year'>('month');
   const [edit, setEdit] = useState<Draft | null>(null);
   const [plan, setPlan] = useState<Record<string, string> | null>(null);
   const money = (c: number) => inCurrency(c, currency);
@@ -53,14 +55,72 @@ export default function Budget() {
     });
   };
   const cents = edit ? toCents(edit.amount) : 0;
+  const monthName = new Date(`${month}-15`).toLocaleDateString('en', { month: 'long', year: 'numeric' });
+  /** One that repeats and has months before this one: they should not change without asking. */
+  const hasPast = (e: Entry | undefined) => !!e?.monthly && e.date.slice(0, 7) < month;
+  const save = async () => {
+    if (!edit) return;
+    const { amount: _, ...rest } = edit;
+    const e: Entry = { ...rest, cents, note: edit.note.trim() };
+    const old = list.find((x) => x.id === e.id);
+    const same = old && (['cents', 'kind', 'cat', 'note', 'date'] as const).every((k) => old[k] === e[k]);
+    if (hasPast(old) && !e.monthly) setList(stopFrom(list, e.id, month));
+    else {
+      const answer =
+        hasPast(old) && !same
+          ? await askConfirm({
+              title: 'This entry repeats every month',
+              body: `Change it from ${monthName} on, or in every month?`,
+              ok: 'From this month',
+              extra: 'Every month',
+            })
+          : 'extra';
+      if (!answer) return;
+      if (answer === true) setList(changeFrom(list, e, month, uid()));
+      else setList(old ? list.map((x) => (x.id === e.id ? e : x)) : [...list, e]);
+    }
+    setMonth(e.monthly || hasPast(old) ? month : e.date.slice(0, 7));
+    setEdit(null);
+  };
+  const remove = async () => {
+    if (!edit) return;
+    const answer = hasPast(list.find((x) => x.id === edit.id))
+      ? await askConfirm({
+          title: 'This entry repeats every month',
+          body: `Stop it from ${monthName} on and keep the months before, or delete it everywhere?`,
+          ok: 'Stop it',
+          extra: 'Delete everywhere',
+        })
+      : 'extra';
+    if (!answer) return;
+    setList(answer === true ? stopFrom(list, edit.id, month) : list.filter((e) => e.id !== edit.id));
+    setEdit(null);
+  };
   return (
     <div className="flex h-full flex-col">
       <Toolbar>
-        <Button icon={<ChevronLeft size={16} />} aria-label="Previous month" onClick={() => move(-1)} />
+        <Button
+          icon={<ChevronLeft size={16} />}
+          aria-label={view === 'year' ? 'Previous year' : 'Previous month'}
+          onClick={() => move(view === 'year' ? -12 : -1)}
+        />
         <h2 className="min-w-32 text-center font-semibold">
-          {new Date(`${month}-15`).toLocaleDateString('en', { month: 'long', year: 'numeric' })}
+          {view === 'year' ? month.slice(0, 4) : monthName}
         </h2>
-        <Button icon={<ChevronRight size={16} />} aria-label="Next month" onClick={() => move(1)} />
+        <Button
+          icon={<ChevronRight size={16} />}
+          aria-label={view === 'year' ? 'Next year' : 'Next month'}
+          onClick={() => move(view === 'year' ? 12 : 1)}
+        />
+        <Segmented
+          label="View"
+          value={view}
+          onChange={setView}
+          options={[
+            { value: 'month', label: 'Month' },
+            { value: 'year', label: 'Year' },
+          ]}
+        />
         <span className="flex-1" />
         <Button tone="primary" icon={<Plus size={16} />} onClick={add}>
           Add
@@ -82,7 +142,7 @@ export default function Budget() {
           icon={<Download size={16} />}
           aria-label="Save this month as CSV"
           title="Save this month as CSV"
-          disabled={!now.length}
+          disabled={!now.length || view === 'year'}
           onClick={async () => {
             const rows = now.map((e) =>
               [
@@ -107,18 +167,30 @@ export default function Budget() {
           }}
         />
       </Toolbar>
-      <div className="grid min-h-0 flex-1 auto-rows-min gap-6 overflow-y-auto p-5 @2xl:grid-cols-[1fr_19rem]">
+      {view === 'year' && (
+        <Year
+          list={list}
+          year={+month.slice(0, 4)}
+          thisMonth={dayKey(new Date()).slice(0, 7)}
+          money={money}
+          onOpen={(m) => (setMonth(m), setView('month'))}
+        />
+      )}
+      <div
+        hidden={view === 'year'}
+        className="grid min-h-0 flex-1 auto-rows-min gap-6 overflow-y-auto p-5 @2xl:grid-cols-[1fr_19rem]"
+      >
         <dl className="grid grid-cols-3 gap-2 @2xl:col-span-2">
           {[
             ['Came in', income],
             ['Went out', spent],
             ['Left', income - spent],
           ].map(([k, v]) => (
-            <div key={k} className="rounded-ui bg-sunken p-4">
+            <div key={k} className="rounded-ui bg-sunken p-3 @md:p-4">
               <dt className="text-sm text-muted">{tr(String(k))}</dt>
               <dd
                 className={cx(
-                  'truncate text-xl font-bold tabular-nums @2xl:text-3xl',
+                  'text-sm font-bold tabular-nums wrap-anywhere @md:text-xl @2xl:text-3xl',
                   k === 'Left' && (v as number) < 0 && 'text-danger',
                 )}
               >
@@ -150,7 +222,7 @@ export default function Budget() {
                   }
                 >
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium">{e.note || e.cat}</span>
+                    <span className="block truncate font-medium">{e.note || tr(e.cat)}</span>
                     <span className="block text-xs text-muted">
                       {tr(e.cat)}
                       {e.monthly && ', every month'}
@@ -214,29 +286,8 @@ export default function Budget() {
           onClose={() => setEdit(null)}
           footer={
             <>
-              {list.some((e) => e.id === edit.id) && (
-                <Button
-                  onClick={() => {
-                    setList(list.filter((e) => e.id !== edit.id));
-                    setEdit(null);
-                  }}
-                >
-                  Delete
-                </Button>
-              )}
-              <Button
-                tone="primary"
-                disabled={!cents || !edit.date}
-                onClick={() => {
-                  const { amount: _, ...rest } = edit;
-                  const e: Entry = { ...rest, cents, note: edit.note.trim() };
-                  setList(
-                    list.some((x) => x.id === e.id) ? list.map((x) => (x.id === e.id ? e : x)) : [...list, e],
-                  );
-                  setMonth(e.monthly ? month : e.date.slice(0, 7));
-                  setEdit(null);
-                }}
-              >
+              {list.some((e) => e.id === edit.id) && <Button onClick={() => void remove()}>Delete</Button>}
+              <Button tone="primary" disabled={!cents || !edit.date} onClick={() => void save()}>
                 Save
               </Button>
             </>
