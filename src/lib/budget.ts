@@ -1,3 +1,4 @@
+import { readNumber } from '@/os/util';
 export interface Entry {
   id: string;
   date: string;
@@ -13,10 +14,7 @@ export interface Entry {
 }
 /** "12,50", "1 200" and "1,200.50" all mean what they look like. */
 export function toCents(s: string): number {
-  let t = s.replace(/[\s'’]/g, '');
-  if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(t)) t = t.replace(/,/g, '');
-  else if (/^\d{1,3}(\.\d{3})+,\d+$/.test(t)) t = t.replace(/\./g, '');
-  const n = Number(t.replace(',', '.'));
+  const n = readNumber(s);
   return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : 0;
 }
 /** Entries that count in a month ("2026-12"), with monthly ones repeated. */

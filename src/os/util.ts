@@ -113,3 +113,31 @@ export const matches = (text: string, query: string) => {
     .split(/\s+/)
     .every((w) => t.includes(w));
 };
+
+/** Digits of Arabic, Persian and Hindi keyboards as 0 to 9, with their decimal signs. */
+export const latinDigits = (s: string) =>
+  s
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660))
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0))
+    .replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x966))
+    .replace(/٫/g, '.')
+    .replace(/٬/g, ',');
+/**
+ * A number as people write it: "1 234,5", "1,234.5", "1.234,5", "١٢٫٥". NaN when it is none.
+ * "1,234" alone can be read in two ways: `comma` says that a comma starts the decimals.
+ */
+export function readNumber(text: string, comma = false): number {
+  let t = latinDigits(text)
+    .replace(/[\s'’]/g, '')
+    .replace(/^[−–]/, '-');
+  if (!t) return NaN;
+  const [c, p] = [t.lastIndexOf(','), t.lastIndexOf('.')];
+  if (c >= 0 && p >= 0) t = c > p ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
+  else if (/^-?\d{1,3}(,\d{3}){2,}$/.test(t) || (!comma && /^-?\d{1,3},\d{3}$/.test(t)))
+    t = t.replace(/,/g, '');
+  else if (/^-?\d{1,3}(\.\d{3}){2,}$/.test(t)) t = t.replace(/\./g, '');
+  else t = t.replace(',', '.');
+  return Number(t);
+}
+/** Does the language of the interface write 1,5 and not 1.5? */
+export const commaDecimals = (locale?: string) => (1.5).toLocaleString(locale).includes(',');

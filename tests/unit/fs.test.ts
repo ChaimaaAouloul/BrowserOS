@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { openDb } from '@/os/db';
 import * as fs from '@/os/fs';
-import { safeParts } from '@/lib/zip';
+import { extractZip, safeParts, zipNodes } from '@/lib/zip';
 
 beforeAll(async () => {
   await openDb('fs-test');
@@ -144,4 +144,21 @@ describe('many items together', () => {
     expect(ids.map((id) => fs.getNode(id)!.name)).toEqual(['s 3.txt', 's 4.txt']);
     await expect(fs.move([to.id, ids[0]], to.id)).rejects.toThrow('into itself');
   });
+});
+it('puts files of the same name in one archive, and takes them out again', async () => {
+  const [d, e, out] = [
+    await fs.createFolder('projects', 'Z1'),
+    await fs.createFolder('projects', 'Z2'),
+    await fs.createFolder('projects', 'Out'),
+  ];
+  const ids = [
+    (await fs.createFile(d.id, 'same.txt', 'one')).id,
+    (await fs.createFile(e.id, 'same.txt', 'two')).id,
+    e.id,
+  ];
+  const zip = new Uint8Array(await (await zipNodes(ids)).arrayBuffer());
+  expect(await extractZip(zip, out.id)).toBe(3);
+  const made = fs.listDir(out.id);
+  expect(made.map((n) => n.name).sort()).toEqual(['Z2', 'same 2.txt', 'same.txt']);
+  expect(await fs.readText(made.find((n) => n.name === 'same 2.txt')!.id)).toBe('two');
 });

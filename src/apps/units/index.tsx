@@ -1,7 +1,7 @@
 // i18n: values
-import { tr } from '@/i18n';
+import { lang, tr } from '@/i18n';
 import { ArrowDownUp } from 'lucide-react';
-import { cx, toast, useAppData } from '@/os/sdk';
+import { commaDecimals, cx, readNumber, toast, useAppData } from '@/os/sdk';
 import { Button, Field } from '@/ui';
 import { convert, pretty, UNITS } from './logic';
 
@@ -23,7 +23,7 @@ export default function Units() {
   const [pairs, setPairs] = useAppData('units.pairs', START);
   const [text, setText] = useAppData('units.value', '1');
   const [from, to] = pairs[group] ?? START[group];
-  const n = parseFloat(text.replace(/\s/g, '').replace(',', '.'));
+  const n = readNumber(text, commaDecimals(lang === 'en' ? undefined : lang));
   const set = (a: string, b: string) => setPairs((p) => ({ ...p, [group]: [a, b] }));
   const names = Object.keys(UNITS[group]);
   const out = Number.isNaN(n) ? '' : pretty(convert(group, n, from, to));

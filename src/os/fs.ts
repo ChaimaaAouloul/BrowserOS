@@ -168,7 +168,7 @@ const namesIn = (parentId: string, ignoreId?: string) =>
       .filter((n) => n.id !== ignoreId)
       .map((n) => n.name.toLowerCase()),
   );
-function freeName(taken: Set<string>, name: string): string {
+export function freeName(taken: Set<string>, name: string): string {
   if (!taken.has(name.toLowerCase())) return name;
   const [base, ext] = splitName(name);
   let i = 2;
@@ -227,7 +227,7 @@ function fileNode(parentId: string, clean: string, blob: Blob, modified: number)
   };
 }
 /** Many files at once: written in groups, which is much quicker than one after the other. */
-async function createFiles(list: { to: string; file: File }[]): Promise<FsNode[]> {
+export async function createFiles(list: { to: string; file: File }[]): Promise<FsNode[]> {
   const out: FsNode[] = [];
   for (let i = 0; i < list.length;) {
     const group: [FsNode, File][] = [];

@@ -2,7 +2,7 @@
 import { Crosshair, ImageDown, Minus, Plus, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { submitScore } from '@/os/achievements';
-import { canvasBlob, cx, play, saveAs, toast, useAppData, useCanvasSize, useNow } from '@/os/sdk';
+import { canvasBlob, cx, play, readNumber, saveAs, toast, useAppData, useCanvasSize, useNow } from '@/os/sdk';
 import { Button, Segmented, Toolbar } from '@/ui';
 import { calculate } from '@/lib/calc';
 import { LEVELS, makeTask, TOPICS, type Level, type Task, type Topic } from './tasks';
@@ -260,7 +260,7 @@ function Practice() {
   };
   const answer = (e: React.FormEvent) => {
     e.preventDefault();
-    const n = Number(input.replace('−', '-').replace(',', '.'));
+    const n = readNumber(input, true);
     if (!task || !input.trim() || Number.isNaN(n)) return;
     const ok = n === task.answer;
     play(ok ? 'tap' : 'error');

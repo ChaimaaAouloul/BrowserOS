@@ -98,7 +98,9 @@ export default function Backup() {
   const files = Object.values(nodes).filter((n) => n.kind === 'file');
   const save = async () => {
     setBusy('Preparing your backup');
+    const before = last;
     try {
+      // Written first, so that the backup knows its own date.
       setLast(Date.now());
       const zip = await createBackup();
       if (protect) downloadBlob(await lockFile(zip, pass), `BrowserOS backup ${dayKey()}.locked`);
@@ -108,6 +110,7 @@ export default function Backup() {
       unlock('saver');
       toast('Backup downloaded', { tone: 'success' });
     } catch (e) {
+      setLast(before);
       toastError(e);
     }
     setBusy('');

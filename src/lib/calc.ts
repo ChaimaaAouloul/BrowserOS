@@ -1,4 +1,6 @@
 // i18n: list
+import { latinDigits } from '@/os/util';
+
 /** Recursive-descent expression evaluator. No eval, no Function. */
 export type Angle = 'deg' | 'rad';
 const FUNCS: Record<string, (x: number, a: Angle) => number> = {
@@ -39,7 +41,7 @@ export function factorial(n: number): number {
 }
 
 export function calculate(src: string, angle: Angle = 'deg', vars: Record<string, number> = {}): number {
-  const s = src
+  const s = latinDigits(src)
     .replace(/×/g, '*')
     .replace(/[÷:]/g, '/')
     .replace(/[−–]/g, '-')

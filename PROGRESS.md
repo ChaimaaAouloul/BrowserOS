@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-27 19:55 CET — Numbers and archives
+
+- Unit Converter read 1,234.5 as 1; numbers are now read as people write them, with Arabic, Persian and Hindi digits too (also Budget, Calculator, Math)
+- Archives: two files of the same name chosen in different folders became one and the other was lost; both are kept now. File dates go into the archive, extracted files are written together
+- Backup: the date of the last backup is no longer moved when making one fails
+
 ## 2026-12-27 19:51 CET — Calculator, recorders
 
 - Calculator: "2 e + 3" was read as 2000 (two thousand in scientific writing) and is 8.44 now; 200 + 10% is 220; sin(180) is 0; 1.5.2 is refused

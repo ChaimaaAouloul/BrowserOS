@@ -4,10 +4,17 @@ import { mimeOf } from '@/os/mime';
 
 export async function zipNodes(ids: string[]): Promise<Blob> {
   const files: Zippable = {};
+  const top = new Set<string>();
   const add = async (id: string, prefix: string) => {
-    const n = fs.getNode(id)!;
+    const n = { ...fs.getNode(id)! };
+    // Files chosen in several folders may have the same name.
+    if (!prefix) top.add((n.name = fs.freeName(top, n.name)).toLowerCase());
     if (n.kind === 'file')
-      files[prefix + n.name] = new Uint8Array(await (await fs.readBlob(id)).arrayBuffer());
+      files[prefix + n.name] = [
+        new Uint8Array(await (await fs.readBlob(id)).arrayBuffer()),
+        // ZIP knows no date before 1980.
+        { mtime: Math.max(n.modified, Date.UTC(1980, 0, 2)) },
+      ];
     else {
       const kids = fs.listDir(id);
       if (!kids.length) files[`${prefix}${n.name}/`] = new Uint8Array();
@@ -59,20 +66,18 @@ export async function extractZip(data: Uint8Array, parentId: string, only?: Set<
     dirs.set(key, id);
     return id;
   };
-  let count = 0;
+  const list: { to: string; file: File }[] = [];
   for (const [path, bytes] of Object.entries(files)) {
     const parts = safeParts(path);
     if (!parts.length) continue;
     if (path.endsWith('/')) await dirFor(parts);
     else {
       const name = parts[parts.length - 1];
-      await fs.createFile(
-        await dirFor(parts.slice(0, -1)),
-        name,
-        new Blob([bytes as BlobPart], { type: mimeOf(name) }),
-      );
-      count++;
+      list.push({
+        to: await dirFor(parts.slice(0, -1)),
+        file: new File([bytes as BlobPart], name, { type: mimeOf(name) }),
+      });
     }
   }
-  return count;
+  return (await fs.createFiles(list)).length;
 }
