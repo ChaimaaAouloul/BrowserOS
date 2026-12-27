@@ -10,7 +10,7 @@
 - Backup can copy your files into a real folder of the computer and keep it up to date (Chrome, Edge and similar)
 - Backups can be protected with a password
 - Drop or import a whole folder: its structure is kept
-- New widgets: Habits, Countdowns, Ambient sounds
+- New widgets: Shopping list, Budget, Virtual Pet, Recent files, Time gone by, Habits, Countdowns, Ambient sounds
 - Fixed in Safari: dragging a window after resizing it
 - Every change is also tested in Firefox and in Safari's engine
 

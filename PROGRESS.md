@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-27 12:26 CET — Widgets
+
+- Five new widgets: Shopping list, Budget, Virtual Pet, Recent files and Time gone by
+
 ## 2026-12-27 12:19 CET — Excel files
 
 - Sheets opens and writes Excel files (.xlsx): texts, numbers, dates, formulas, bold, fills, alignment, widths and all the sheets. A formula we do not know keeps the result Excel had found. Checked both ways with LibreOffice

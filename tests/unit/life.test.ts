@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { strToU8, zipSync } from 'fflate';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { inMonth, toCents, type Entry } from '@/apps/budget';
+import { inMonth, toCents, type Entry } from '@/lib/budget';
 import { phaseAt } from '@/apps/breathing';
 import { daysTo } from '@/lib/countdown';
 import { pickIndex } from '@/apps/decision-wheel';

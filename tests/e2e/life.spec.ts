@@ -199,3 +199,22 @@ test('widgets: habits tick in both places, countdown and sounds respond', async 
   await expect(win(page, 'countdowns')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('widgets: shopping, pet and recent files work from the desktop', async ({ page }) => {
+  const errors = watch(page);
+  await start(page, {
+    widgets: ['shopping', 'pet', 'files'].map((type, i) => ({ id: `w${i}`, type, x: 200 + i * 260, y: 60 })),
+  });
+  const box = (type: string) => page.locator(`[data-widget="${type}"]`);
+  await box('shopping').getByLabel('Something to buy').fill('Milk, bread');
+  await page.keyboard.press('Enter');
+  await expect(box('shopping').getByRole('checkbox')).toHaveCount(2);
+  await box('shopping').getByRole('checkbox', { name: 'Milk' }).click();
+  await expect(box('shopping').getByRole('checkbox')).toHaveCount(1);
+  await box('files')
+    .getByRole('button', { name: /Welcome\.md/ })
+    .click();
+  await expect(win(page, 'editor')).toBeVisible();
+  await expect(box('pet')).toContainText('Adopt');
+  expect(errors).toEqual([]);
+});

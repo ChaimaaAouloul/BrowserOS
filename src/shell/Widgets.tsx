@@ -13,6 +13,7 @@ import type { CalEvent, Task } from '@/lib/data-types';
 import { MIXES, setAmbience, useAmbiencePlayer } from '@/lib/ambience';
 import { daysTo, type Count } from '@/lib/countdown';
 import type { Habit } from '@/apps/habits/logic';
+import { BudgetWidget, Head, PetWidget, ProgressWidget, RecentWidget, ShoppingWidget } from './MoreWidgets';
 
 function ClockWidget() {
   const now = useNow(1000);
@@ -291,11 +292,6 @@ function WorldClockWidget() {
   );
 }
 
-const Head = ({ app, children }: { app: string; children: string }) => (
-  <button type="button" className="px-1 pb-1 font-semibold hover:underline" onClick={() => launch(app)}>
-    {children}
-  </button>
-);
 function CountdownWidget() {
   const [list] = useAppData<Count[]>('countdowns', []);
   const today = dayKey(useNow(60_000));
@@ -396,6 +392,11 @@ export const WIDGETS: Record<string, { name: string; blurb: string; view: () => 
   countdown: { name: 'Countdowns', blurb: 'The next days that matter', view: CountdownWidget },
   habits: { name: 'Habits', blurb: 'Tick off what you planned for today', view: HabitsWidget },
   sounds: { name: 'Ambient sounds', blurb: 'Rain, forest or a train while you work', view: SoundsWidget },
+  shopping: { name: 'Shopping list', blurb: 'Add and tick off what to buy', view: ShoppingWidget },
+  budget: { name: 'Budget', blurb: 'What you spent this month, and what is left', view: BudgetWidget },
+  pet: { name: 'Virtual Pet', blurb: 'Feed it and play without opening the app', view: PetWidget },
+  files: { name: 'Recent files', blurb: 'The last five you worked on', view: RecentWidget },
+  progress: { name: 'Time gone by', blurb: 'How far the day, month and year are', view: ProgressWidget },
   scores: { name: 'Best scores', blurb: 'Your records in every game', view: ScoresWidget },
 };
 export function addWidget(type: string): void {
