@@ -1,5 +1,13 @@
 # Progress
 
+## 2026-12-27 09:24 CET — Random clicks
+
+- `scripts/monkey.mjs`: clicks and types at random in every app, then reloads. Three runs, about 16,000 actions, desktop and phone sizes: no crash and no console error
+- The deployed site was checked again: no overflow, 91 apps listed, the desktop opens with the network off
+- RAPPORT.md: short summary in French
+- Not verified: real iPhone and iPad, recording with real devices, sounds by ear
+- Next: translations, starting with French
+
 ## 2026-12-27 09:00 CET — Folder import
 
 - Files: a whole folder of the computer can be dropped or imported, with its subfolders. Dropping one failed before. Tested with a real drop on the desktop and in Files
