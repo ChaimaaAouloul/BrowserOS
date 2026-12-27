@@ -25,6 +25,19 @@ const canStoreBlobs = (d: IDBDatabase) =>
     }
   });
 
+const PROBED = 'browseros.blobs';
+/** The probe writes to the disk, so its good answer is remembered. A private window starts without it. */
+async function blobsWork(d: IDBDatabase): Promise<boolean> {
+  try {
+    if (localStorage.getItem(PROBED)) return true;
+  } catch {
+    return canStoreBlobs(d);
+  }
+  const ok = await canStoreBlobs(d);
+  if (ok) localStorage.setItem(PROBED, '1');
+  return ok;
+}
+
 export const isEphemeral = () => memory !== null;
 
 const wrap = <T>(r: IDBRequest<T>) =>
@@ -41,7 +54,7 @@ export async function openDb(name = 'browseros'): Promise<void> {
     };
     handle = await wrap(req);
     handle.onversionchange = () => handle?.close();
-    plainBlobs = !(await canStoreBlobs(handle));
+    plainBlobs = !(await blobsWork(handle));
   } catch {
     memory = { nodes: new Map(), blobs: new Map(), appdata: new Map() };
   }

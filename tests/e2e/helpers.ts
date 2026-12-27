@@ -14,6 +14,8 @@ export function watch(page: Page): string[] {
   );
   return errors;
 }
+// Opening the storage can take half a minute on a busy hard disk, in Firefox above all.
+const READY = process.env.BROWSERS ? 60_000 : 20_000;
 export async function start(page: Page, settings: Record<string, unknown> = {}) {
   await page.addInitScript((s) => {
     if (!localStorage.getItem('browseros.settings'))
@@ -23,10 +25,10 @@ export async function start(page: Page, settings: Record<string, unknown> = {}) 
       );
   }, settings);
   await page.goto('/');
-  await expect(page.locator('html')).toHaveAttribute('data-ready', 'true', { timeout: 20_000 });
+  await expect(page.locator('html')).toHaveAttribute('data-ready', 'true', { timeout: READY });
 }
 export async function open(page: Page, name: string) {
-  await expect(page.locator('html')).toHaveAttribute('data-ready', 'true', { timeout: 20_000 });
+  await expect(page.locator('html')).toHaveAttribute('data-ready', 'true', { timeout: READY });
   await page.keyboard.press('Control+k');
   await page.locator('[aria-controls=search-results]').fill(name);
   // Results follow the typing a moment later: wait for the right one before clicking.

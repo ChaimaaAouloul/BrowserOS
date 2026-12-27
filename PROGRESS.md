@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-27 16:44 CET — Start on slow disks
+
+- Firefox sometimes seemed to hang at the start in tests. Measured: the page always starts, but opening IndexedDB waited up to 38 seconds for the hard disk while two browsers and a test run shared it. The spinner covers this now, a needless write at every start is gone, and the tests of the other browsers wait longer
+
 ## 2026-12-27 16:34 CET — Undo
 
 - Undo after deleting: tasks, events, notes, cards, flashcards, countdowns, budget entries, shopping items and lists. Later changes stay when something is brought back
