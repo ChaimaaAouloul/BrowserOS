@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-27 20:55 CET — Final run finished
+
+- 318 tests: 307 passed, 6 skipped, 5 failed (4 in Firefox, 1 in Safari's engine) with three browsers at once on four cores. The five passed when run again one at a time (the Safari one three times), and the same code is green on GitHub in all browsers
+- 302 unit tests passed
+- Correction of the entry of 20:44: the phone tests had not run yet when it was written. They have passed since
+- Next: a native speaker for Spanish and Arabic, a real iPhone and iPad, our files in Microsoft Office, then LAUNCH.md
+
 ## 2026-12-27 20:44 CET — Names for the accent colours
 
 - Settings: the accent colours have names in the four languages; screen readers read out their codes before
