@@ -226,7 +226,10 @@ const FUNCS: Record<string, (a: Arg[]) => Value | null> = {
       return test(v) && typeof x === 'number' ? t + x : t;
     }, 0);
   },
-  COUNTIFS: (a) => flat([a[0]]).filter((_, i) => passing(a)(i)).length,
+  COUNTIFS: (a) => {
+    const ok = passing(a);
+    return flat([a[0]]).filter((_, i) => ok(i)).length;
+  },
   SUMIFS: ([s, ...a]) => {
     const ok = passing(a);
     return flat([s]).reduce<number>((t, v, i) => (typeof v === 'number' && ok(i) ? t + v : t), 0);

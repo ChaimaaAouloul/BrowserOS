@@ -4216,5 +4216,20 @@
   "Spring": "الربيع",
   "Summer": "الصيف",
   "Autumn": "الخريف",
-  "Winter": "الشتاء"
+  "Winter": "الشتاء",
+  "Summary table": "جدول ملخص",
+  "Add as a new sheet": "إضافة كورقة جديدة",
+  "What to work out": "ما يُحسب",
+  "Number of rows": "عدد الصفوف",
+  "Of": "لعمود",
+  "For each": "لكل",
+  "Side by side for each": "جنبًا إلى جنب لكل",
+  "Nothing": "لا شيء",
+  "This column has too many different entries to go side by side.": "يحتوي هذا العمود على قيم مختلفة كثيرة لا يمكن عرضها جنبًا إلى جنب.",
+  "The numbers follow your table. After new names in it, make the summary again.": "تتبع الأرقام جدولك. إذا أضفت أسماء جديدة فأنشئ الملخص من جديد.",
+  "Click in a table with titles on top and at least two columns": "انقر داخل جدول له عناوين في الأعلى وعمودان على الأقل",
+  "Summary": "الملخص",
+  "Rows": "الصفوف",
+  "Total": "المجموع",
+  "Average": "المتوسط"
 }

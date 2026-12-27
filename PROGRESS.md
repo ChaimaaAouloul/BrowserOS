@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-27 13:36 CET — Summary tables
+
+- Summary tables in Sheets: totals, averages or counts by one or two columns, with a preview, added as a new sheet
+- They are written as formulas (SUMIFS, COUNTIFS, AVERAGEIFS), so the numbers follow the table here and in Excel; new names need a new summary
+- COUNTIFS on long lists no longer reads the whole list again for each row
+
 ## 2026-12-27 13:32 CET — Charts
 
 - Charts in Slides and Poster: columns, bars, lines, pie and ring, one or several series, from numbers typed or pasted from Sheets

@@ -13,6 +13,7 @@ import {
   Plus,
   Redo2,
   Search,
+  Sigma,
   Save,
   Table2,
   Undo2,
@@ -37,6 +38,8 @@ import {
   type Result,
 } from '@/lib/sheet';
 import { placesOf, replaceAll } from '@/lib/find';
+import { Pivot } from './Pivot';
+import type { Table } from '@/lib/pivot';
 import { FindBar } from '@/ui/FindBar';
 import { svgText, svgToPng } from '@/lib/svg';
 import { MAX_COLS, MAX_ROWS, readXlsx, sheetName, writeXlsx, type SheetData } from '@/lib/xlsx';
@@ -151,6 +154,7 @@ export default function Sheets() {
   const [draft, setDraft] = useState<string | null>(null);
   const [inCell, setInCell] = useState(false);
   const [chart, setChart] = useState(false);
+  const [pivot, setPivot] = useState<(Table & { titles: number | null }) | null>(null);
   const [fillOpen, setFillOpen] = useState(false);
   const grid = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLInputElement>(null);
@@ -498,8 +502,8 @@ export default function Sheets() {
       { label: n > 1 ? `Delete ${n} columns` : 'Delete the column', onClick: () => move('col', x0, -n) },
     ];
   };
-  /** Sorts the selection, or the whole table around one cell, by the column of the active cell. */
-  const sort = (down: boolean) => {
+  /** The selection, or the whole table around one cell, without its row of titles. */
+  const table = () => {
     let [a, b, c, d] = [x0, y0, x1, y1];
     const [w, h] = extent(cells);
     [c, d] = [Math.min(c, w - 1), Math.min(d, h - 1)];
@@ -517,8 +521,7 @@ export default function Sheets() {
         if (d < h - 1 && filled(a, d + 1, c, d + 1)) (d++, (grown = true));
       }
     }
-    if (b >= d) return toast('Select a table with at least two rows');
-    const value = (r: number) => get(cellId(at[0], r)).value;
+    if (b >= d) return null;
     // Titles over numbers or dates stay on top. So does a first row in bold.
     const kind = (v: unknown) =>
       typeof v === 'string' ? (/^\d{4}-\d\d-\d\d/.test(v) ? 'date' : 'text') : typeof v;
@@ -529,7 +532,14 @@ export default function Sheets() {
         return typeof top === 'string' && kind(top) === 'text' && next !== null && kind(next) !== 'text';
       }) ||
       (!!styles[cellId(a, b)]?.bold && !styles[cellId(a, b + 1)]?.bold);
-    const first = titled ? b + 1 : b;
+    return { a, c, first: titled ? b + 1 : b, d, titles: titled ? b : null };
+  };
+  /** Sorts that table by the column of the active cell. */
+  const sort = (down: boolean) => {
+    const t = table();
+    if (!t) return toast('Select a table with at least two rows');
+    const { a, c, d, first } = t;
+    const value = (r: number) => get(cellId(at[0], r)).value;
     const order = Array.from({ length: d - first + 1 }, (_, i) => first + i);
     const names = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
     order.sort((p, q) => {
@@ -560,6 +570,7 @@ export default function Sheets() {
   const sortItems = (): MenuItem[] => [
     { label: 'Sort A to Z, small to large', onClick: () => sort(false) },
     { label: 'Sort Z to A, large to small', onClick: () => sort(true) },
+    { label: 'Summary table', onClick: summarize },
   ];
 
   /* ---------- Several sheets ---------- */
@@ -568,6 +579,12 @@ export default function Sheets() {
     if (draft !== null) finish(0, 0);
     setBook((b) => ({ ...b, active: i }));
     home();
+  };
+  const summarize = () => {
+    const t = table();
+    if (!t || t.titles === null || t.a === t.c)
+      return toast('Click in a table with titles on top and at least two columns');
+    setPivot(t);
   };
   const addSheet = (like?: SheetData) => {
     const names = book.sheets.map((s) => s.name);
@@ -802,6 +819,9 @@ export default function Sheets() {
         >
           Chart
         </Button>
+        <Button tone="ghost" icon={<Sigma size={16} />} onClick={summarize}>
+          Summary
+        </Button>
       </Toolbar>
       {find !== null && (
         <FindBar
@@ -1004,6 +1024,18 @@ export default function Sheets() {
           <span>Try =SUM(A1:A5), =IF(A1&gt;10, "yes", "no") or paste a table</span>
         )}
       </footer>
+      {pivot && (
+        <Pivot
+          table={pivot}
+          sheet={sheet.name}
+          get={get}
+          onClose={() => setPivot(null)}
+          onDone={(made) => {
+            setPivot(null);
+            addSheet({ name: tr('Summary'), widths: { 0: 150 }, ...made });
+          }}
+        />
+      )}
       {chart && <Chart rows={selected()} x0={x0} y0={y0} get={get} onClose={() => setChart(false)} />}
     </div>
   );

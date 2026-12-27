@@ -3753,5 +3753,20 @@
   "Spring": "Printemps",
   "Summer": "Été",
   "Autumn": "Automne",
-  "Winter": "Hiver"
+  "Winter": "Hiver",
+  "Summary table": "Tableau récapitulatif",
+  "Add as a new sheet": "Ajouter dans une nouvelle feuille",
+  "What to work out": "Que calculer",
+  "Number of rows": "Nombre de lignes",
+  "Of": "De",
+  "For each": "Pour chaque",
+  "Side by side for each": "En colonnes pour chaque",
+  "Nothing": "Rien",
+  "This column has too many different entries to go side by side.": "Cette colonne contient trop de valeurs différentes pour être mise en colonnes.",
+  "The numbers follow your table. After new names in it, make the summary again.": "Les chiffres suivent votre tableau. Si vous y ajoutez de nouveaux noms, refaites le récapitulatif.",
+  "Click in a table with titles on top and at least two columns": "Cliquez dans un tableau avec des titres en haut et au moins deux colonnes",
+  "Summary": "Récapitulatif",
+  "Rows": "Lignes",
+  "Total": "Total",
+  "Average": "Moyenne"
 }

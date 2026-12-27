@@ -363,3 +363,41 @@ test('charts: add one to a slide, change it, and find it in the PowerPoint file'
   await expect(sheet).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test('summary table: totals by two columns, following the table', async ({ page }) => {
+  const errors = watch(page);
+  await start(page);
+  await open(page, 'Sheets');
+  const s = win(page, 'sheets');
+  const rows = [
+    ['City', 'Kind', 'Sold'],
+    ['Rabat', 'Tea', '10'],
+    ['Paris', 'Tea', '5'],
+    ['Rabat', 'Coffee', '7'],
+  ];
+  await s.locator('#A1').click();
+  for (const r of rows) {
+    for (const t of r) {
+      await page.keyboard.type(t);
+      await page.keyboard.press('Tab');
+    }
+    await page.keyboard.press('ArrowDown');
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowLeft');
+  }
+  await s.locator('#B2').click();
+  await s.getByRole('button', { name: 'Summary' }).click();
+  const sheet = s.getByRole('dialog');
+  await expect(sheet.getByRole('table')).toContainText('Rabat17');
+  await sheet.getByLabel('Side by side for each').selectOption({ label: 'Kind' });
+  await expect(sheet.getByRole('table')).toContainText('Rabat71017');
+  await sheet.getByRole('button', { name: 'Add as a new sheet' }).click();
+  await expect(s.locator('#D3')).toHaveText('17');
+  await expect(s.locator('#D4')).toHaveText('22');
+  await s.getByRole('tab', { name: 'Sheet 1' }).click();
+  await s.locator('#C2').click();
+  await page.keyboard.type('20');
+  await page.keyboard.press('Enter');
+  await s.getByRole('tab', { name: 'Summary' }).click();
+  await expect(s.locator('#D4')).toHaveText('32');
+  expect(errors).toEqual([]);
+});
