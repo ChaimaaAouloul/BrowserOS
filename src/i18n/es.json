@@ -4039,5 +4039,21 @@
   "“{0}” deleted": "«{0}» eliminado",
   "Deleted": "Eliminado",
   "5 more minutes": "5 minutos más",
-  "Step {0} is done": "Paso {0} hecho"
+  "Step {0} is done": "Paso {0} hecho",
+  "Add to “{0}”": "Añadir a «{0}»",
+  "Add to favourites": "Añadir a favoritos",
+  "All music": "Toda la música",
+  "Delete playlist": "Eliminar la lista",
+  "New playlist": "Nueva lista",
+  "New playlist with this": "Nueva lista con esta",
+  "Nothing matches your search.": "Nada coincide con tu búsqueda.",
+  "Options for {0}": "Opciones de {0}",
+  "Playlist options": "Opciones de la lista",
+  "Remove from favourites": "Quitar de favoritos",
+  "Rename playlist": "Cambiar el nombre de la lista",
+  "Search music": "Buscar música",
+  "Take off this playlist": "Quitar de esta lista",
+  "This list is empty. Add music to it with the button at the end of a title.": "Esta lista está vacía. Añade música con el botón al final de cada título.",
+  "Title, artist or album": "Título, artista o álbum",
+  "Favourite: {0}": "Favorito: {0}"
 }

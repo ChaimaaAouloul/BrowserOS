@@ -1,14 +1,33 @@
 // i18n: list
 import { tr } from '@/i18n';
-import { Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Upload, Volume2 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Heart,
+  ListPlus,
+  MoreHorizontal,
+  Pause,
+  Play,
+  Repeat,
+  Repeat1,
+  Search,
+  Shuffle,
+  SkipBack,
+  SkipForward,
+  Upload,
+  Volume2,
+} from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { readTags, type Tags } from '@/lib/audio-tags';
+import {
+  askText,
   audio,
   cx,
+  deleteWithUndo,
   fs,
+  openMenu,
   shuffle as mixUp,
   toast,
   toastError,
+  uid,
   useAppData,
   useCanvasSize,
   useFilesOf,
@@ -21,6 +40,14 @@ const time = (s: number) =>
   Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '0:00';
 const nameOf = (n: string) => n.replace(/\.\w+$/, '');
 type Look = 'bars' | 'wave' | 'rings';
+
+interface Playlist {
+  id: string;
+  name: string;
+  songs: string[];
+}
+const ALL = '';
+const LOVED = 'loved';
 
 export default function Music() {
   const win = useWindow();
@@ -39,18 +66,70 @@ export default function Music() {
   const node = useRef<AnalyserNode | null>(null);
   const url = useRef('');
   const input = useRef<HTMLInputElement>(null);
-  const order = useMemo(() => files.map((f) => f.id), [files]);
-  const mixed = useMemo(() => mixUp(order), [order]);
-  const queue = prefs.shuffle ? mixed : order;
+  const [tags, setTags] = useAppData<Record<string, Tags>>('music.tags', {});
+  const [loved, setLoved] = useAppData<string[]>('music.loved', []);
+  const [lists, setLists] = useAppData<Playlist[]>('music.lists', []);
+  const [from, setFrom] = useState(ALL);
+  const [q, setQ] = useState('');
+  const [cover, setCover] = useState('');
+  /** What was shown when the music began: looking at another list does not change what comes next. */
+  const [line, setLine] = useState<string[]>([]);
+  const list = lists.find((l) => l.id === from);
+  const byId = useMemo(() => new Map(files.map((f) => [f.id, f])), [files]);
+  const titleOf = (id: string) => tags[id]?.title ?? nameOf(byId.get(id)?.name ?? '');
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  /** By artist and album, then as the files are named, which keeps the order of an album. */
+  const library = useMemo(() => {
+    const key = (id: string) => (tags[id]?.artist ? `${tags[id].artist} ${tags[id].album ?? ''}` : '\uffff');
+    return [...files]
+      .sort(
+        (a, b) =>
+          key(a.id).localeCompare(key(b.id)) || a.name.localeCompare(b.name, undefined, { numeric: true }),
+      )
+      .map((f) => f.id);
+  }, [files, tags]);
+  const visible = (list ? list.songs : from === LOVED ? loved : library).filter((id) => {
+    const text = `${byId.get(id)?.name} ${Object.values(tags[id] ?? {}).join(' ')}`.toLowerCase();
+    return byId.has(id) && words.every((w) => text.includes(w));
+  });
+  const mixed = useMemo(() => mixUp(line), [line]);
+  const queue = (prefs.shuffle ? mixed : line).filter((id) => byId.has(id));
   const song = files.find((f) => f.id === cur);
 
-  const start = async (id: string) => {
+  // Reads the titles of new files, one after the other.
+  useEffect(() => {
+    const fresh = files.filter((f) => !tags[f.id]);
+    if (!fresh.length) return;
+    let over = false;
+    void (async () => {
+      const found: Record<string, Tags> = {};
+      for (const f of fresh) {
+        if (over) return;
+        const b = await fs.readBlob(f.id).catch(() => null);
+        const { title, artist, album } = b ? await readTags(b) : {};
+        found[f.id] = { title, artist, album };
+      }
+      if (!over)
+        setTags((t) => ({
+          ...Object.fromEntries(Object.entries(t).filter(([id]) => fs.getNode(id))),
+          ...found,
+        }));
+    })();
+    return () => {
+      over = true;
+    };
+  }, [files, tags, setTags]);
+
+  const start = async (id: string, songs?: string[]) => {
     try {
+      if (songs) setLine(songs);
       const a = el.current!;
       const b = await fs.readBlob(id);
       URL.revokeObjectURL(url.current);
       a.src = url.current = URL.createObjectURL(b);
       a.volume = prefs.volume;
+      const art = (await readTags(b)).cover;
+      setCover((old) => (URL.revokeObjectURL(old), art ? URL.createObjectURL(art) : ''));
       if (!node.current) {
         const c = audio();
         node.current = c.createAnalyser();
@@ -74,23 +153,69 @@ export default function Music() {
   };
   const toggle = () =>
     !cur
-      ? queue.length && void start(queue[0])
+      ? visible.length &&
+        void start(visible[prefs.shuffle ? Math.floor(Math.random() * visible.length) : 0], visible)
       : el.current!.paused
         ? (audio(), void el.current!.play())
         : el.current!.pause();
   const wanted = win.params.fileId;
   useEffect(() => {
-    if (wanted) void start(wanted);
+    if (wanted) void start(wanted, library);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wanted]);
   useEffect(() => () => URL.revokeObjectURL(url.current), []);
   useEffect(() => {
-    win.setTitle(song && playing ? nameOf(song.name) : 'Music');
+    win.setTitle(song && playing ? titleOf(song.id) : 'Music');
     if (!('mediaSession' in navigator) || !song) return;
-    navigator.mediaSession.metadata = new MediaMetadata({ title: nameOf(song.name), artist: 'BrowserOS' });
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: titleOf(song.id),
+      artist: tags[song.id]?.artist ?? 'BrowserOS',
+      album: tags[song.id]?.album ?? '',
+      artwork: cover ? [{ src: cover }] : [],
+    });
     navigator.mediaSession.setActionHandler('nexttrack', () => skip(1));
     navigator.mediaSession.setActionHandler('previoustrack', () => skip(-1));
   });
+  const love = (id: string) => setLoved((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]));
+  const patch = (id: string, f: (songs: string[]) => string[]) =>
+    setLists((l) => l.map((x) => (x.id === id ? { ...x, songs: f(x.songs) } : x)));
+  const newList = async (songs: string[]) => {
+    const name = (await askText({ title: 'New playlist', ok: 'Create' }))?.trim();
+    if (!name) return;
+    const id = uid();
+    setLists((l) => [...l, { id, name, songs }]);
+    if (!songs.length) setFrom(id);
+  };
+  const menu = (e: React.MouseEvent, id: string) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const i = list?.songs.indexOf(id) ?? -1;
+    const shift = (d: number) =>
+      patch(list!.id, (songs) => {
+        const n = songs.filter((x) => x !== id);
+        n.splice(i + d, 0, id);
+        return n;
+      });
+    openMenu(r.left, r.bottom + 4, [
+      {
+        label: loved.includes(id) ? 'Remove from favourites' : 'Add to favourites',
+        onClick: () => love(id),
+      },
+      ...lists
+        .filter((l) => !l.songs.includes(id))
+        .map((l) => ({ label: `Add to “${l.name}”`, onClick: () => patch(l.id, (x) => [...x, id]) })),
+      { label: 'New playlist with this', onClick: () => void newList([id]) },
+      ...(list
+        ? [
+            { label: 'Move up', disabled: i < 1, onClick: () => shift(-1) },
+            { label: 'Move down', disabled: i === list.songs.length - 1, onClick: () => shift(1) },
+            {
+              label: 'Take off this playlist',
+              onClick: () => patch(list.id, (x) => x.filter((y) => y !== id)),
+            },
+          ]
+        : []),
+    ]);
+  };
   return (
     <div className="flex h-full flex-col">
       <audio
@@ -117,10 +242,15 @@ export default function Music() {
       <div className="relative h-40 flex-none bg-[#14262b] text-white @2xl:h-52">
         <Visualizer node={node} look={prefs.look} on={playing} />
         <div className="absolute inset-x-4 top-3 flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="truncate text-xl font-bold">{song ? nameOf(song.name) : 'Nothing playing'}</p>
-            <p className="text-sm opacity-80">
-              {files.length} track{files.length === 1 ? '' : 's'} in your library
+          {cover && (
+            <img src={cover} alt="" className="size-16 flex-none rounded-ui object-cover @2xl:size-24" />
+          )}
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xl font-bold">{song ? titleOf(song.id) : 'Nothing playing'}</p>
+            {song && tags[song.id]?.artist && <p className="truncate">{tags[song.id].artist}</p>}
+            <p className="truncate text-sm opacity-80">
+              {(song && tags[song.id]?.album) ||
+                `${files.length} track${files.length === 1 ? '' : 's'} in your library`}
             </p>
           </div>
           <div className="text-fg">
@@ -204,28 +334,116 @@ export default function Music() {
           Add music
         </Button>
       </div>
+      {files.length > 0 && (
+        <div className="flex flex-none items-center gap-2 border-b border-line p-2">
+          <select
+            className="field w-auto! max-w-40"
+            aria-label="Playlist"
+            value={from}
+            onChange={(e) => setFrom(e.target.value)}
+          >
+            <option value={ALL}>All music</option>
+            <option value={LOVED}>Favourites</option>
+            {lists.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.name}
+              </option>
+            ))}
+          </select>
+          <Button
+            tone="ghost"
+            icon={<ListPlus size={16} />}
+            aria-label="New playlist"
+            title="New playlist"
+            onClick={() => void newList([])}
+          />
+          {list && (
+            <Button
+              tone="ghost"
+              icon={<MoreHorizontal size={16} />}
+              aria-label="Playlist options"
+              onClick={(e) => {
+                const r = e.currentTarget.getBoundingClientRect();
+                openMenu(r.left, r.bottom + 4, [
+                  {
+                    label: 'Rename',
+                    onClick: () =>
+                      void askText({ title: 'Rename playlist', value: list.name, ok: 'Rename' }).then(
+                        (n) =>
+                          n?.trim() &&
+                          setLists((l) => l.map((x) => (x.id === list.id ? { ...x, name: n.trim() } : x))),
+                      ),
+                  },
+                  {
+                    label: 'Delete playlist',
+                    danger: true,
+                    onClick: () => {
+                      deleteWithUndo('music.lists', list.name, () =>
+                        setLists((l) => l.filter((x) => x.id !== list.id)),
+                      );
+                      setFrom(ALL);
+                    },
+                  },
+                ]);
+              }}
+            />
+          )}
+          <span className="relative ms-auto min-w-0 flex-1 @2xl:max-w-64">
+            <Search size={15} className="absolute top-1/2 start-2.5 -translate-y-1/2 text-muted" />
+            <input
+              type="search"
+              className="field w-full ps-8!"
+              aria-label="Search music"
+              placeholder="Title, artist or album"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+            />
+          </span>
+        </div>
+      )}
       <ol className={cx('min-h-0 overflow-y-auto p-2', files.length > 0 && 'flex-1')}>
-        {queue.map((id, i) => {
-          const f = files.find((x) => x.id === id);
-          return (
-            f && (
-              <li key={id}>
-                <button
-                  type="button"
-                  className="row"
-                  aria-current={id === cur}
-                  onClick={() => (id === cur ? toggle() : void start(id))}
-                >
-                  <span className="w-6 text-end text-xs text-muted tabular-nums">
-                    {id === cur && playing ? <Volume2 size={14} className="ms-auto text-accent" /> : i + 1}
+        {visible.map((id, i) => (
+          <li key={id} className="flex items-center">
+            <button
+              type="button"
+              className="row min-w-0 flex-1"
+              aria-current={id === cur}
+              onClick={() => (id === cur ? toggle() : void start(id, visible))}
+            >
+              <span className="w-6 flex-none text-end text-xs text-muted tabular-nums">
+                {id === cur && playing ? <Volume2 size={14} className="ms-auto text-accent" /> : i + 1}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate">{titleOf(id)}</span>
+                {tags[id]?.artist && (
+                  <span className="block truncate text-xs text-muted">
+                    {[tags[id].artist, tags[id].album].filter(Boolean).join(' · ')}
                   </span>
-                  <span className="flex-1 truncate">{nameOf(f.name)}</span>
-                  <span className="text-xs text-muted">{fs.getNode(f.parentId!)?.name}</span>
-                </button>
-              </li>
-            )
-          );
-        })}
+                )}
+              </span>
+            </button>
+            <Button
+              tone="ghost"
+              icon={<Heart size={15} className={loved.includes(id) ? 'fill-current text-danger' : ''} />}
+              pressed={loved.includes(id)}
+              aria-label={`Favourite: ${titleOf(id)}`}
+              onClick={() => love(id)}
+            />
+            <Button
+              tone="ghost"
+              icon={<MoreHorizontal size={16} />}
+              aria-label={`Options for ${titleOf(id)}`}
+              onClick={(e) => menu(e, id)}
+            />
+          </li>
+        ))}
+        {files.length > 0 && !visible.length && (
+          <li className="p-4 text-center text-sm text-muted">
+            {words.length
+              ? 'Nothing matches your search.'
+              : 'This list is empty. Add music to it with the button at the end of a title.'}
+          </li>
+        )}
       </ol>
       {!files.length && (
         <Empty title="Your library is empty">

@@ -74,3 +74,41 @@ test('music apps: play, record and save audio', async ({ page }) => {
   await expect(page.getByText('Saved to /Music/My song.wav')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('music: titles from the files, favourites, a playlist and search', async ({ page }) => {
+  const errors = watch(page);
+  await start(page, { widgets: [] });
+  const mp3 = (title: string, artist: string) => {
+    const f = (id: string, v: string) => {
+      const b = Buffer.concat([Buffer.from([3]), Buffer.from(v)]);
+      return Buffer.concat([Buffer.from(id), Buffer.from([0, 0, 0, b.length, 0, 0]), b]);
+    };
+    const body = Buffer.concat([f('TIT2', title), f('TPE1', artist)]);
+    return Buffer.concat([Buffer.from('ID3'), Buffer.from([4, 0, 0, 0, 0, 0, body.length]), body]);
+  };
+  await open(page, 'Music');
+  const w = win(page, 'music');
+  await w.locator('input[type=file]').setInputFiles([
+    { name: 'track01.mp3', mimeType: 'audio/mpeg', buffer: mp3('Harbour', 'Nora') },
+    { name: 'track02.mp3', mimeType: 'audio/mpeg', buffer: mp3('Night bus', 'Sami') },
+    { name: 'plain.mp3', mimeType: 'audio/mpeg', buffer: Buffer.from([255, 251, 0, 0]) },
+  ]);
+  await expect(w.getByText('Harbour')).toBeVisible();
+  await expect(w.getByText('Nora')).toBeVisible();
+  await expect(w.getByText('plain')).toBeVisible();
+  await w.getByRole('button', { name: 'Favourite: Harbour' }).click();
+  await w.getByRole('button', { name: 'Options for Night bus' }).click();
+  await page.getByRole('menuitem', { name: 'New playlist with this' }).click();
+  await page.getByRole('dialog').getByRole('textbox').fill('Road');
+  await page.keyboard.press('Enter');
+  await w.getByLabel('Playlist', { exact: true }).selectOption({ label: 'Road' });
+  await expect(w.getByRole('listitem')).toHaveCount(1);
+  await expect(w.getByText('Night bus')).toBeVisible();
+  await w.getByLabel('Playlist', { exact: true }).selectOption({ label: 'Favourites' });
+  await expect(w.getByText('Harbour')).toBeVisible();
+  await expect(w.getByRole('listitem')).toHaveCount(1);
+  await w.getByLabel('Playlist', { exact: true }).selectOption({ label: 'All music' });
+  await w.getByLabel('Search music').fill('sami');
+  await expect(w.getByRole('listitem')).toHaveCount(1);
+  expect(errors).toEqual([]);
+});

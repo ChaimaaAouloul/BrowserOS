@@ -4323,5 +4323,21 @@
   "“{0}” deleted": "حُذف «{0}»",
   "Deleted": "حُذف",
   "5 more minutes": "5 دقائق أخرى",
-  "Step {0} is done": "الخطوة {0} منجزة"
+  "Step {0} is done": "الخطوة {0} منجزة",
+  "Add to “{0}”": "إضافة إلى «{0}»",
+  "Add to favourites": "إضافة إلى المفضلة",
+  "All music": "كل الموسيقى",
+  "Delete playlist": "حذف قائمة التشغيل",
+  "New playlist": "قائمة تشغيل جديدة",
+  "New playlist with this": "قائمة جديدة بهذا المقطع",
+  "Nothing matches your search.": "لا شيء يطابق بحثك.",
+  "Options for {0}": "خيارات {0}",
+  "Playlist options": "خيارات القائمة",
+  "Remove from favourites": "إزالة من المفضلة",
+  "Rename playlist": "إعادة تسمية القائمة",
+  "Search music": "البحث في الموسيقى",
+  "Take off this playlist": "إزالة من هذه القائمة",
+  "This list is empty. Add music to it with the button at the end of a title.": "هذه القائمة فارغة. أضف إليها موسيقى بالزر الموجود في نهاية كل عنوان.",
+  "Title, artist or album": "العنوان أو الفنان أو الألبوم",
+  "Favourite: {0}": "مفضل: {0}"
 }

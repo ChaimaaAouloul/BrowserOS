@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-27 17:37 CET — Music
+
+- Music reads the title, artist, album and cover inside MP3 (ID3 2.2 to 2.4), FLAC and M4A files; checked with files made by ffmpeg, in French and Arabic, and with files that are cut off
+- Music: favourites, playlists that can be put in order, search, and the cover on the lock screen of a phone where the browser supports it
+
 ## 2026-12-27 17:30 CET — Boards and shopping
 
 - Boards: a card can have a due date (red when late) and steps to tick; the colour edge follows the direction of the language

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Music shows the title, artist, album and cover written in MP3, FLAC and M4A files, and has favourites, playlists and search
 - Boards: cards have a due date and steps
 - Recipes for several meals add up: two dishes with 1 onion put 2 onions on the shopping list
 - Alarms and timers ring for a minute, with Stop and 5 more minutes; with several tabs open only one makes a sound
