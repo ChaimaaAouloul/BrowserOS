@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Alarms and timers ring for a minute, with Stop and 5 more minutes; with several tabs open only one makes a sound
+- Fixed: of two alarms at the same minute one came back the next day, and an alarm was lost when the tab slept through its minute
 - Deleting a task, an event, a note, a card, a countdown or an entry can be undone
 - Your last change is safe even when the tab closes while the disk is busy
 - Recipes: a step that names a time starts the timer, and the screen stays on while you cook

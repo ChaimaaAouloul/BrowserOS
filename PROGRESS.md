@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-27 17:04 CET — Alarms
+
+- Alarms and timers ring for a minute instead of three seconds, with Stop and "5 more minutes"
+- Fixed: two alarms meant for once at the same minute, one stayed on for the next day; an alarm was lost when the tab slept through its minute; with two tabs open every reminder came twice
+
 ## 2026-12-27 16:56 CET — End of the second day
 
 - Final checks of the day on the last version: 163 of 163 Playwright tests in Chromium, the tests for everyday apps and the Calendar in Firefox, the unit tests, and the live site in four languages

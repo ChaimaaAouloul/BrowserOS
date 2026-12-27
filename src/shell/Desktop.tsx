@@ -21,6 +21,7 @@ import {
   toggleMax,
   useWm,
 } from '@/os/wm';
+import { Ringing } from './Ringing';
 import { useServices } from './services';
 import { Dock, MobileBar, Taskbar, TopBar } from './Bar';
 import { DesktopIcons } from './DesktopIcons';
@@ -319,6 +320,7 @@ export function Desktop() {
           Drop files to keep them in BrowserOS
         </div>
       )}
+      <Ringing />
       <DialogLayer />
       <ToastLayer />
       <MenuLayer />
