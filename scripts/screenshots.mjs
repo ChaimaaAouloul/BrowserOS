@@ -1,10 +1,15 @@
 // Takes the pictures used by the website and the README from a running build.
 // Run: npm run build && npm run preview, then: node scripts/screenshots.mjs [name ...]
+// In French: LOCALE=fr-FR node scripts/screenshots.mjs daylight files phone-home phone-app
 import { chromium } from '@playwright/test';
 import { mkdirSync, readFileSync } from 'node:fs';
 
 const URL = process.env.URL ?? 'http://localhost:4173/';
 const OUT = process.env.OUT ?? 'shots-raw';
+const locale = process.env.LOCALE ?? 'en-US';
+const dict = locale === 'fr-FR' ? JSON.parse(readFileSync('src/i18n/fr.json', 'utf8')) : {};
+const t = (s) => dict[s] ?? s;
+const japan = new Intl.DisplayNames(locale, { type: 'region' }).of('JP');
 const only = process.argv.slice(2);
 mkdirSync(OUT, { recursive: true });
 const NAMES = Object.fromEntries(
@@ -17,7 +22,7 @@ const NAMES = Object.fromEntries(
 const win = ([appId, x, y, w, h], z) => ({
   id: `w${z}`,
   appId,
-  title: NAMES[appId],
+  title: t(NAMES[appId]),
   x,
   y,
   w,
@@ -39,11 +44,16 @@ const SHOTS = {
       ['world', 640, 66, 760, 620],
     ],
     act: async (p) => {
-      await in_(p, 'photo-editor').getByRole('button', { name: 'Choose a picture' }).click();
-      await p.getByRole('dialog').getByText('Late sun.png').click();
-      await p.getByRole('dialog').getByRole('button', { name: 'Open' }).click();
-      await in_(p, 'world').getByLabel('Search countries').fill('Japan');
-      await in_(p, 'world').getByRole('button', { name: 'Japan', exact: true }).click();
+      await in_(p, 'photo-editor')
+        .getByRole('button', { name: t('Choose a picture') })
+        .click();
+      await p.getByRole('dialog').getByText(t('Late sun.png')).click();
+      await p
+        .getByRole('dialog')
+        .getByRole('button', { name: t('Open') })
+        .click();
+      await in_(p, 'world').getByLabel(t('Search countries')).fill(japan);
+      await in_(p, 'world').getByRole('button', { name: japan, exact: true }).click();
       await p.waitForTimeout(1800);
     },
   },
@@ -136,10 +146,15 @@ const SHOTS = {
       ['files', 120, 60, 800, 520],
     ],
     act: async (p) => {
-      await in_(p, 'photo-editor').getByRole('button', { name: 'Choose a picture' }).click();
-      await p.getByRole('dialog').getByText('Tide.png').click();
-      await p.getByRole('dialog').getByRole('button', { name: 'Open' }).click();
-      await in_(p, 'files').getByText('Pictures').first().click();
+      await in_(p, 'photo-editor')
+        .getByRole('button', { name: t('Choose a picture') })
+        .click();
+      await p.getByRole('dialog').getByText(t('Tide.png')).click();
+      await p
+        .getByRole('dialog')
+        .getByRole('button', { name: t('Open') })
+        .click();
+      await in_(p, 'files').getByText(t('Pictures')).first().click();
     },
   },
   'phone-home': { w: 390, h: 844, wins: [] },
@@ -150,6 +165,7 @@ for (const [name, s] of Object.entries(SHOTS)) {
   if (only.length && !only.includes(name)) continue;
   const [w, h] = [s.w ?? 1440, s.h ?? 900];
   const c = await b.newContext({
+    locale,
     viewport: { width: w, height: h },
     deviceScaleFactor: 2,
     hasTouch: w < 720,

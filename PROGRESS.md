@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-27 10:25 CET — French website
+
+- The website has a French version at /fr/, built from the same page: `site/fr.json` holds the texts, and the build stops if one of them no longer matches the page
+- Four French screenshots; `scripts/screenshots.mjs` takes a LOCALE
+- Checked locally at 1440 and 390 px: no sideways scroll, no missing file, the language links work both ways
+
 ## 2026-12-27 10:21 CET — French, tested with random clicks
 
 - Found by clicking at random in French: adding a card in Boards crashed, because the name of a form field was translated too. Fixed, with a unit test and a browser test

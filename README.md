@@ -6,6 +6,7 @@
 <p align="center">
   <a href="https://chaimaaaouloul.github.io/BrowserOS/app/"><strong>Open the live demo</strong></a>
   &nbsp;·&nbsp; <a href="https://chaimaaaouloul.github.io/BrowserOS/">Website</a>
+  &nbsp;·&nbsp; <a href="https://chaimaaaouloul.github.io/BrowserOS/fr/" lang="fr">En français</a>
   &nbsp;·&nbsp; <a href="docs/APP_TUTORIAL.md">Build an app</a>
   &nbsp;·&nbsp; <a href="ROADMAP.md">Roadmap</a>
 </p>
@@ -34,6 +35,8 @@ Because the data is only on your device, clearing the site's data deletes it. Ma
 ![Switching between desktops: cozy, cyberpunk, retro, minimal](docs/media/themes.gif)
 
 Sixteen themes, wallpapers drawn in code, widgets, a dock or a taskbar, sounds, text size. Share your whole desktop as a link: it carries the look and never your files.
+
+The interface speaks English and French. It follows your browser, or your choice in Settings. [Adding a language](CONTRIBUTING.md) is one file of texts.
 
 |                                                                                       |                                                                                        |
 | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
