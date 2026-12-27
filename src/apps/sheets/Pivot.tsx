@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { tr } from '@/i18n';
-import { groupsOf, MAX_GROUPS, summary, type Table, type Way } from '@/lib/pivot';
+import { groupsOf, hasDates, MAX_GROUPS, summary, type Table, type Way } from '@/lib/pivot';
 import { cellId, colName, display, evaluator, type Cells, type CellStyle, type Result } from '@/lib/sheet';
 import { Button, Field, Segmented, Sheet } from '@/ui';
 
@@ -37,12 +37,16 @@ export function Pivot({
   const [by, setBy] = useState<number | null>(null);
   const [values, setValues] = useState((cols.findLast((c) => c.number) ?? cols[cols.length - 1]).c);
   const [way, setWay] = useState<Way>(cols.some((c) => c.number) ? 'sum' : 'count');
+  const [months, setMonths] = useState(true);
+  const dated = (c: number | null) => c !== null && hasDates(get, t, c);
+  const rowsByMonth = months && dated(rows);
+  const colsByMonth = months && dated(by);
   const nameOf = (c: number) => cols.find((x) => x.c === c)!.name;
-  const wide = by !== null && groupsOf(get, t, by).length > MAX_GROUPS;
+  const wide = by !== null && groupsOf(get, t, by, colsByMonth).length > MAX_GROUPS;
   const made = summary(
     get,
     t,
-    { rows, cols: by === rows ? null : by, values, way },
+    { rows, cols: by === rows ? null : by, values, way, rowsByMonth, colsByMonth },
     {
       sheet,
       corner: nameOf(rows),
@@ -60,8 +64,8 @@ export function Pivot({
     return all;
   }, [t, get]);
   const answer = evaluator(made.cells, { [sheet]: seen });
-  const width = by !== null && by !== rows ? Math.min(5, groupsOf(get, t, by).length + 2) : 2;
-  const height = Math.min(6, groupsOf(get, t, rows).length + 2);
+  const width = by !== null && by !== rows ? Math.min(5, groupsOf(get, t, by, colsByMonth).length + 2) : 2;
+  const height = Math.min(6, groupsOf(get, t, rows, rowsByMonth).length + 2);
   const pick = (label: string, value: number, set: (n: number) => void) => (
     <Field label={label}>
       <select className="field" value={value} onChange={(e) => set(Number(e.target.value))}>
@@ -115,6 +119,17 @@ export function Pivot({
               ))}
           </select>
         </Field>
+        {(dated(rows) || dated(by)) && (
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              className="size-4 accent-accent"
+              checked={months}
+              onChange={(e) => setMonths(e.target.checked)}
+            />
+            <span>Put the days of a month together</span>
+          </label>
+        )}
         {wide ? (
           <p className="text-sm text-danger">
             This column has too many different entries to go side by side.

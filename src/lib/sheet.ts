@@ -84,13 +84,25 @@ const avg = (l: number[]) => {
   if (!l.length) throw new CellError('#DIV/0!');
   return l.reduce((a, b) => a + b, 0) / l.length;
 };
+/** In a text, * stands for anything and ? for one character. After ~ they are themselves. */
+const pattern = (key: string) =>
+  new RegExp(
+    `^${key.replace(/~[*?~]|[\s\S]/g, (c) =>
+      c.length > 1 ? `\\${c[1]}` : c === '*' ? '.*' : c === '?' ? '.' : c.replace(/[.+^${}()|[\]\\]/, '\\$&'),
+    )}$`,
+    'is',
+  );
 function criterion(c: Arg): (v: Value | null) => boolean {
   const m = /^(<=|>=|<>|=|<|>)?(.*)$/s.exec(toStr(c))!;
   const n = m[2].trim() === '' ? NaN : Number(m[2]);
+  const like = /[*?]/.test(m[2]) ? pattern(m[2]) : null;
   return (v) => {
     if (v === null) return m[1] === '<>' && m[2] !== '';
     if (Number.isNaN(n)) {
-      const same = toStr(v).toLowerCase() === m[2].toLowerCase();
+      // Larger and smaller make sense between two dates, and between two words.
+      if (/^[<>]=?$/.test(m[1] ?? ''))
+        return typeof v === 'string' && isDate(v) === isDate(m[2]) && compare(v, m[1], m[2]);
+      const same = like ? like.test(toStr(v)) : toStr(v).toLowerCase() === m[2].toLowerCase();
       return m[1] === '<>' ? !same : same;
     }
     if (typeof v !== 'number') return m[1] === '<>';
@@ -149,13 +161,7 @@ const position = (key: Arg, list: (Value | null)[], mode: number) => {
 /** Equal, where * and ? in a text stand for anything and for one character. */
 const wild = (key: Arg): ((v: Value | null) => boolean) => {
   if (typeof key !== 'string' || !/[*?]/.test(key)) return (v) => v !== null && compare(v, '=', key as Value);
-  const re = new RegExp(
-    `^${key
-      .replace(/[.+^${}()|[\]\\]/g, '\\$&')
-      .replace(/\*/g, '.*')
-      .replace(/\?/g, '.')}$`,
-    'is',
-  );
+  const re = pattern(key);
   return (v) => typeof v === 'string' && re.test(v);
 };
 /** Rows that pass every pair of range and condition. */

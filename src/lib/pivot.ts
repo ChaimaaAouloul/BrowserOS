@@ -14,18 +14,30 @@ export interface Ask {
   cols: number | null;
   values: number;
   way: Way;
+  /** One group for each month instead of each day. */
+  rowsByMonth?: boolean;
+  colsByMonth?: boolean;
 }
 export const MAX_GROUPS = 40;
 
+const isDay = (v: unknown) => typeof v === 'string' && /^\d{4}-\d\d-\d\d/.test(v);
+/** Does this column hold dates? */
+export function hasDates(get: (id: string) => Result, t: Table, col: number): boolean {
+  let days = 0;
+  for (let r = t.first; r <= t.d; r++) if (isDay(get(cellId(col, r)).value)) days++;
+  return days * 2 > t.d - t.first;
+}
 /** The different entries of a column, without a difference between capitals and small letters. */
-export function groupsOf(get: (id: string) => Result, t: Table, col: number): string[] {
+export function groupsOf(get: (id: string) => Result, t: Table, col: number, byMonth = false): string[] {
   const seen = new Map<string, { text: string; value: string | number | boolean }>();
   for (let r = t.first; r <= t.d; r++) {
     const { value } = get(cellId(col, r));
     if (value === null || value === '') continue;
-    const text = `${value}`;
+    if (byMonth && !isDay(value)) continue;
+    // A month goes by its first day, which Excel and our formulas understand.
+    const text = byMonth ? `${`${value}`.slice(0, 7)}-01` : `${value}`;
     const key = text.toLowerCase();
-    if (!seen.has(key)) seen.set(key, { text, value });
+    if (!seen.has(key)) seen.set(key, { text, value: byMonth ? text : value });
   }
   const names = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
   return [...seen.values()]
@@ -47,17 +59,22 @@ export function summary(
   const styles: Record<string, CellStyle> = {};
   const range = (col: number) =>
     `${quoteSheet(words.sheet)}!$${colName(col)}$${t.first + 1}:$${colName(col)}$${t.d + 1}`;
-  const down = groupsOf(get, t, ask.rows);
-  const across = ask.cols === null ? [] : groupsOf(get, t, ask.cols).slice(0, MAX_GROUPS);
-  /** `row` and `col` name the cell with the word to look for, or "<>" for every filled cell. */
-  const formula = (row: string, col: string) => {
-    const tests = `${range(ask.rows)},${row}${ask.cols === null ? '' : `,${range(ask.cols)},${col}`}`;
+  const down = groupsOf(get, t, ask.rows, ask.rowsByMonth);
+  const across = ask.cols === null ? [] : groupsOf(get, t, ask.cols, ask.colsByMonth).slice(0, MAX_GROUPS);
+  /** The condition for a column: its word is in `cell`, or it is filled when there is no cell. */
+  const test = (col: number, cell: string | null, byMonth?: boolean) =>
+    byMonth
+      ? cell
+        ? `${range(col)},">="&${cell},${range(col)},"<"&EDATE(${cell},1)`
+        : `${range(col)},">=1900-01-01"`
+      : `${range(col)},${cell ? `"="&${cell}` : '"<>"'}`;
+  const formula = (row: string | null, col: string | null) => {
+    const tests = `${test(ask.rows, row, ask.rowsByMonth)}${ask.cols === null ? '' : `,${test(ask.cols, col, ask.colsByMonth)}`}`;
     if (ask.way === 'count') return `=COUNTIFS(${tests})`;
     if (ask.way === 'sum') return `=SUMIFS(${range(ask.values)},${tests})`;
     // Nothing to average is an empty cell, not an error.
     return `=IFERROR(AVERAGEIFS(${range(ask.values)},${tests}),"")`;
   };
-  const ANY = '"<>"';
   const last = across.length + 1;
   const put = (c: number, r: number, text: string, bold = false) => {
     cells[cellId(c, r)] = text;
@@ -70,9 +87,9 @@ export function summary(
   [...down, null].forEach((g, i) => {
     const r = i + 1;
     put(0, r, g ?? words.total, true);
-    const row = g === null ? ANY : `"="&$A${r + 1}`;
-    across.forEach((_, n) => put(n + 1, r, formula(row, `"="&${colName(n + 1)}$1`), g === null));
-    put(last, r, formula(row, ANY), g === null || across.length > 0);
+    const row = g === null ? null : `$A${r + 1}`;
+    across.forEach((_, n) => put(n + 1, r, formula(row, `${colName(n + 1)}$1`), g === null));
+    put(last, r, formula(row, null), g === null || across.length > 0);
   });
   return { cells, styles };
 }

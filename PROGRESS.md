@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-27 14:24 CET — Summaries by month
+
+- Summary tables put the days of a month together (LibreOffice computes the same totals from the formulas)
+- Fixed: SUMIF, COUNTIF and the others gave 0 for conditions such as ">2026-02-01" and "a*"
+
 ## 2026-12-27 14:09 CET — Site and chart placement
 
 - The site and the README show the office apps, with a picture in each language

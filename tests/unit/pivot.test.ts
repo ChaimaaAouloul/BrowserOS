@@ -26,6 +26,55 @@ const make = (r: number, c: number | null, way: Way) => {
   return (id: string) => g(id).error ?? g(id).value;
 };
 describe('summary tables', () => {
+  it('put the days of a month together', () => {
+    const days: Cells = {
+      A1: 'Day',
+      B1: 'Sold',
+      A2: '2026-01-31',
+      B2: '1',
+      A3: '2026-02-01',
+      B3: '2',
+      A4: '2026-02-28',
+      B4: '4',
+      A5: '2025-12-31',
+      B5: '8',
+    };
+    const on = evaluator(days);
+    const s = summary(
+      on,
+      { a: 0, c: 1, first: 1, d: 4 },
+      { rows: 0, cols: null, values: 1, way: 'sum', rowsByMonth: true },
+      { sheet: 'S', corner: 'Day', total: 'T', value: 'Sold' },
+    );
+    const g = evaluator(s.cells, { S: days });
+    expect(['A2', 'B2', 'A3', 'B3', 'A4', 'B4', 'B5'].map((id) => g(id).value)).toEqual([
+      '2025-12-01',
+      8,
+      '2026-01-01',
+      1,
+      '2026-02-01',
+      6,
+      15,
+    ]);
+  });
+  it('compare dates and use wildcards like Excel', () => {
+    const c: Cells = {
+      A1: '2026-01-05',
+      A2: '2026-03-01',
+      A3: 'apple',
+      A4: 'a*c',
+      B1: '1',
+      B2: '2',
+      B3: '4',
+      B4: '8',
+    };
+    const f = (x: string) => evaluator({ ...c, C1: x })('C1').value;
+    expect(f('=SUMIF(A1:A4,">=2026-02-01",B1:B4)')).toBe(2);
+    expect(f('=SUMIF(A1:A4,"<"&A2,B1:B4)')).toBe(1);
+    expect(f('=SUMIF(A1:A4,"a*",B1:B4)')).toBe(12);
+    expect(f('=SUMIF(A1:A4,"a~*c",B1:B4)')).toBe(8);
+    expect(f('=COUNTIF(A1:A4,"<>a*")')).toBe(2);
+  });
   it('group without a difference between capitals', () => {
     expect(groupsOf(get, t, 0)).toEqual(['Paris', 'Rabat']);
     expect(groupsOf(get, t, 1)).toEqual(['2025', '2026']);
