@@ -1,10 +1,11 @@
 import { textDir, uid } from '@/os/util';
+import { chartItems, cleanChart, type ChartData } from './chart';
 import { isPath } from './shapes';
 
 /** Pages made of texts, shapes and pictures: posters and slides. */
 export interface Item {
   id: string;
-  kind: 'text' | 'rect' | 'circle' | 'image';
+  kind: 'text' | 'rect' | 'circle' | 'image' | 'chart';
   /** Top left corner and size, in page units. */
   x: number;
   y: number;
@@ -20,6 +21,8 @@ export interface Item {
   /** Data URL: the poster file stays complete on its own. */
   src?: string;
   round?: number;
+  /** Numbers of a chart. Its own colour is the one of the words. */
+  chart?: ChartData;
   /** Outline of a rectangle that is something else: an arrow, a star. See shapes.ts. */
   path?: string;
   /** Every line of the text starts with a dot. */
@@ -27,6 +30,7 @@ export interface Item {
   /** Follows the colours of the presentation until a colour is chosen by hand. */
   role?: 'ink' | 'soft' | 'accent';
 }
+type Loose = Omit<Item, 'id'>;
 export interface Page {
   w: number;
   h: number;
@@ -42,11 +46,11 @@ export const FONTS: Record<string, string> = {
   Pixel: "'Pixelify Sans Variable', monospace",
   Terminal: 'VT323, monospace',
 };
-export const fontOf = (i: Item) =>
+export const fontOf = (i: Loose) =>
   `${i.bold ? 700 : 400} ${i.size}px ${FONTS[i.font ?? 'Onest'] ?? FONTS.Onest}`;
 /** Room for the dot in front of a line of a list. */
-export const indentOf = (i: Item) => (i.list ? i.size! * 0.85 : 0);
-export function wrapText(g: CanvasRenderingContext2D, i: Item): { text: string; first: boolean }[] {
+export const indentOf = (i: Loose) => (i.list ? i.size! * 0.85 : 0);
+export function wrapText(g: CanvasRenderingContext2D, i: Loose): { text: string; first: boolean }[] {
   g.font = fontOf(i);
   const width = i.w - indentOf(i);
   return (i.text ?? '').split('\n').flatMap((p) => {
@@ -61,7 +65,7 @@ export function wrapText(g: CanvasRenderingContext2D, i: Item): { text: string; 
   });
 }
 /** Height of a line, in letter sizes. The points of a list stand further apart. */
-export const lineOf = (i: Item) => (i.list ? 1.45 : 1.12);
+export const lineOf = (i: Loose) => (i.list ? 1.45 : 1.12);
 export function drawPage(
   g: CanvasRenderingContext2D,
   p: Page,
@@ -74,14 +78,16 @@ export function drawPage(
   g.scale(k, k);
   g.fillStyle = p.bg;
   g.fillRect(0, 0, p.w, p.h);
-  for (const i of p.items) {
-    if (i.id === skip) continue;
+  const draw = (i: Loose & { id?: string }) => {
+    if (skip && i.id === skip) return;
     g.save();
     g.translate(i.x + i.w / 2, i.y + i.h / 2);
     g.rotate((i.angle * Math.PI) / 180);
     g.translate(-i.w / 2, -i.h / 2);
     g.fillStyle = i.color;
-    if (i.kind === 'text') {
+    if (i.kind === 'chart') {
+      if (i.chart) chartItems(i.chart, { x: 0, y: 0, w: i.w, h: i.h }, i.color, i.font).forEach(draw);
+    } else if (i.kind === 'text') {
       const align = alignOf(i);
       g.direction = textDir(i.text);
       g.textAlign = align;
@@ -104,7 +110,7 @@ export function drawPage(
         g.scale(i.w / 1000, i.h / 1000);
         g.fill(new Path2D(i.path));
         g.restore();
-        continue;
+        return;
       }
       g.beginPath();
       if (i.kind === 'circle') g.ellipse(i.w / 2, i.h / 2, i.w / 2, i.h / 2, 0, 0, 7);
@@ -119,7 +125,8 @@ export function drawPage(
       } else g.fill();
     }
     g.restore();
-  }
+  };
+  p.items.forEach(draw);
   g.restore();
 }
 /** Arabic and Hebrew start on the right unless an alignment was chosen. */
@@ -154,7 +161,9 @@ export function cleanPage(raw: unknown): Page | null {
     items: p.items
       .filter(
         (i) =>
-          ['text', 'rect', 'circle', 'image'].includes(i.kind) && [i.x, i.y, i.w, i.h].every(Number.isFinite),
+          ['text', 'rect', 'circle', 'image', 'chart'].includes(i.kind) &&
+          (i.kind !== 'chart' || cleanChart(i.chart)) &&
+          [i.x, i.y, i.w, i.h].every(Number.isFinite),
       )
       // Only embedded pictures: an address could reveal that the file was opened.
       .map((i) => ({
@@ -163,6 +172,7 @@ export function cleanPage(raw: unknown): Page | null {
         angle: Number(i.angle) || 0,
         color: HEX.test(i.color) ? i.color : '#000000',
         ...(i.kind === 'text' ? { text: String(i.text ?? ''), size: Math.max(1, Number(i.size) || 40) } : {}),
+        chart: i.kind === 'chart' ? cleanChart(i.chart) : undefined,
         path: isPath(i.path) ? i.path : undefined,
         src: typeof i.src === 'string' && i.src.startsWith('data:image/') ? i.src : undefined,
       })),

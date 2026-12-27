@@ -45,6 +45,7 @@ import {
   usePageEditor,
 } from '@/ui/page-editor';
 import {
+  chartColors,
   cleanDeck,
   dress,
   LAYOUTS,
@@ -87,6 +88,12 @@ export default function Slides() {
     settle: past.settle,
     images,
     textSize: 40,
+    chart: {
+      colors: chartColors(LOOKS[deck.look], slide.strong),
+      ink: slide.strong ? LOOKS[deck.look].on : LOOKS[deck.look].ink,
+      font: LOOKS[deck.look].font,
+      role: 'ink',
+    },
     label: `Slide ${n + 1} of ${deck.slides.length}`,
   });
   const go = (id: string | undefined) => {
@@ -485,6 +492,7 @@ export default function Slides() {
           </div>
         </Sheet>
       )}
+      {ed.dialog}
       {mode === 'show' && (
         <Show
           deck={deck}

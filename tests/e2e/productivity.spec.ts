@@ -343,3 +343,23 @@ test('find and replace: in a document, a sheet and a text file', async ({ page }
   await expect(t.getByRole('textbox', { name: 'Text' })).toHaveValue('1 two 1');
   expect(errors).toEqual([]);
 });
+
+test('charts: add one to a slide, change it, and find it in the PowerPoint file', async ({ page }) => {
+  const errors = watch(page);
+  await start(page);
+  await open(page, 'Slides');
+  const w = win(page, 'slides');
+  await w.getByRole('button', { name: 'Empty presentation' }).click();
+  await w.getByRole('button', { name: 'Add a chart' }).click();
+  const sheet = w.getByRole('dialog');
+  await sheet.getByLabel('Title').fill('Boats sold');
+  await sheet.getByLabel('Numbers, one line each').fill('Year; Red; Blue\n2025; 3; 4\n2026; 5; 6');
+  await expect(sheet.getByLabel(/^Colour \d$/)).toHaveCount(2);
+  await sheet.getByRole('button', { name: 'Add', exact: true }).click();
+  await w.getByRole('button', { name: 'Change the chart' }).click();
+  await expect(sheet.getByLabel('Numbers, one line each')).toHaveValue('; Red; Blue\n2025; 3; 4\n2026; 5; 6');
+  await sheet.getByText('Pie', { exact: true }).click();
+  await sheet.getByRole('button', { name: 'Change', exact: true }).click();
+  await expect(sheet).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

@@ -7,6 +7,7 @@ import {
   ArrowDownToLine,
   ArrowUpToLine,
   Bold,
+  ChartColumn,
   Circle,
   Copy,
   ImagePlus,
@@ -43,6 +44,7 @@ import {
 } from '@/os/sdk';
 import { textDir } from '@/os/util';
 import { Button, Field, Slider } from '.';
+import { ChartSheet } from './ChartSheet';
 
 /** Undo and redo for a whole document. Changes with the same `merge` name in a row count as one. */
 export function useHistory<T>(first: () => T, touch: () => void) {
@@ -103,6 +105,16 @@ export function useImages(pages: Page[]): Map<string, HTMLImageElement> {
   return images;
 }
 
+export const CHART_COLORS = [
+  '#0d6a6e',
+  '#e8973f',
+  '#5b8fb0',
+  '#c8623a',
+  '#7fa65a',
+  '#8a74b0',
+  '#d9b44a',
+  '#6b7a80',
+];
 type Change = (p: Page, merge?: string | null) => void;
 export function usePageEditor(o: {
   page: Page;
@@ -111,12 +123,15 @@ export function usePageEditor(o: {
   images: Map<string, HTMLImageElement>;
   /** Size of a new text. */
   textSize: number;
+  /** Colours and font for a new chart. */
+  chart?: { colors: string[]; ink: string; font?: string; role?: Item['role'] };
   /** Name of the drawing for screen readers. */
   label: string;
 }) {
   const { page, change, images } = o;
   const [sel, setSel] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
+  const [charting, setCharting] = useState<'new' | 'edit' | null>(null);
   const textBox = useRef<HTMLTextAreaElement>(null);
   const cur = page.items.find((i) => i.id === sel);
   const select = (id: string | null) => (setSel(id), setEditing(false));
@@ -180,10 +195,41 @@ export function usePageEditor(o: {
     else return;
     e.preventDefault();
   });
+  const looks = o.chart ?? { colors: CHART_COLORS, ink: '#1c2a31' };
+  const dialog = charting && (
+    <ChartSheet
+      chart={charting === 'edit' ? cur?.chart : undefined}
+      colors={looks.colors}
+      bg={page.bg}
+      ink={(charting === 'edit' && cur?.color) || looks.ink}
+      font={charting === 'edit' ? cur?.font : looks.font}
+      onClose={() => setCharting(null)}
+      onDone={(chart) => {
+        setCharting(null);
+        if (charting === 'edit') return patch({ chart });
+        const w = page.w * 0.75;
+        const h = Math.min(page.h * 0.6, w * 0.6);
+        add({
+          kind: 'chart',
+          chart,
+          color: looks.ink,
+          font: looks.font,
+          role: looks.role,
+          x: (page.w - w) / 2,
+          y: page.h * 0.3,
+          w,
+          h,
+        });
+      }}
+    />
+  );
   return {
     page,
     change,
     images,
+    /** To put at the end of the window. */
+    dialog,
+    setCharting,
     label: o.label,
     settle: o.settle,
     textSize: o.textSize,
@@ -277,6 +323,12 @@ export function AddButtons({ ed, look }: { ed: PageEditor; look?: Partial<Item> 
         icon={<ImagePlus size={16} />}
         onClick={() => void ed.picture()}
       />
+      <Button
+        tone="ghost"
+        aria-label="Add a chart"
+        icon={<ChartColumn size={16} />}
+        onClick={() => ed.setCharting('new')}
+      />
     </>
   );
 }
@@ -355,7 +407,9 @@ export function Stage({ ed }: { ed: PageEditor }) {
         onPointerDown={down}
         onPointerMove={move}
         onPointerUp={up}
-        onDoubleClick={() => cur?.kind === 'text' && ed.setEditing(true)}
+        onDoubleClick={() =>
+          cur?.kind === 'text' ? ed.setEditing(true) : cur?.kind === 'chart' && ed.setCharting('edit')
+        }
       >
         {guides.x && <span className="absolute inset-y-0 left-1/2 w-px bg-[#e0245e]" />}
         {guides.y && <span className="absolute inset-x-0 top-1/2 h-px bg-[#e0245e]" />}
@@ -485,6 +539,11 @@ export function Panel({ ed, children }: { ed: PageEditor; children: ReactNode })
               </div>
             </>
           )}
+          {cur.kind === 'chart' && (
+            <Button icon={<ChartColumn size={15} />} onClick={() => ed.setCharting('edit')}>
+              Change the chart
+            </Button>
+          )}
           {cur.kind !== 'image' && (
             <Field label="Colour">
               <input
@@ -553,7 +612,9 @@ export function Items({ ed }: { ed: PageEditor }) {
                       : 'Rectangle'
                     : i.kind === 'circle'
                       ? 'Circle'
-                      : 'Picture'}
+                      : i.kind === 'chart'
+                        ? i.chart?.title || tr('Chart')
+                        : 'Picture'}
               </span>
             </button>
           </li>

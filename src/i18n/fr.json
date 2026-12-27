@@ -3740,5 +3740,18 @@
   "Replace": "Remplacer",
   "Close search": "Fermer la recherche",
   "Find and replace": "Rechercher et remplacer",
-  "{0} cells changed": "{0} cellules modifiées"
+  "{0} cells changed": "{0} cellules modifiées",
+  "Columns": "Colonnes",
+  "Pie": "Camembert",
+  "Ring": "Anneau",
+  "Change the chart": "Modifier le graphique",
+  "Add a chart": "Ajouter un graphique",
+  "Kind of chart": "Type de graphique",
+  "Numbers, one line each": "Les chiffres, un par ligne",
+  "Name; number. More numbers on a line make more series. You can also paste cells from Sheets.": "Nom ; nombre. Plusieurs nombres sur une ligne font plusieurs séries. Vous pouvez aussi coller des cellules du Tableur.",
+  "Put the series on top of each other": "Empiler les séries",
+  "Spring": "Printemps",
+  "Summer": "Été",
+  "Autumn": "Automne",
+  "Winter": "Hiver"
 }

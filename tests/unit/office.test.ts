@@ -6,6 +6,7 @@ import { dateKind, readXlsx, sheetName, writeXlsx, type SheetData } from '@/lib/
 import { readPptx, writePptx } from '@/lib/pptx';
 import { SHAPES } from '@/lib/shapes';
 import type { Item } from '@/lib/page';
+import type { ChartData } from '@/lib/chart';
 import { imageSize, readDocx, toHex, writeDocx } from '@/lib/docx';
 
 const PNG =
@@ -232,6 +233,43 @@ describe('PowerPoint files', () => {
     expect(a.items[4].path).toBe(SHAPES.star5);
     expect(a.items[5].path).toBe('M0 0L1000 500.5L0 1000Z');
     expect(a.items[7].src).toBe(png);
+  });
+  it('keep charts as charts, with their numbers in a workbook', () => {
+    const chart = (kind: ChartData['kind'], more: Partial<ChartData> = {}): Item => ({
+      ...base,
+      h: 300,
+      kind: 'chart',
+      chart: {
+        kind,
+        title: 'Boats & <cars>',
+        names: ['2025', '2026'],
+        series: [
+          { name: 'Red', values: [3, -4.5] },
+          { name: 'Blue', values: [5, 6] },
+        ],
+        stacked: false,
+        colors: ['#0d6a6e', '#e8973f'],
+        ...more,
+      },
+    });
+    const items = [
+      chart('columns'),
+      chart('bars', { stacked: true, title: '' }),
+      chart('lines'),
+      chart('pie', { series: [{ name: '', values: [1, 2] }] }),
+      chart('ring', { series: [{ name: '', values: [1, 2] }] }),
+    ];
+    const file = writePptx({ w: 1280, h: 720, slides: [slide(items)] }, 'Test');
+    const back = readPptx(file);
+    expect(back.left).toBe(0);
+    back.slides[0].items.forEach((i, n) => {
+      expect(i).toMatchObject({ kind: 'chart', x: 96, w: 500, h: 300, color: '#1c2a31' });
+      const { series, ...rest } = items[n].chart!;
+      expect(i.chart).toMatchObject(rest);
+      expect(i.chart!.series.map((s) => [s.name, s.values])).toEqual(series.map((s) => [s.name, s.values]));
+    });
+    const book = readXlsx(unzipSync(file)['ppt/embeddings/numbers1.xlsx']);
+    expect(JSON.stringify(book)).toContain('"C3":"6"');
   });
   it('take what a slide does not say from its layout, its master and the theme', () => {
     const A =

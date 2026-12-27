@@ -3919,5 +3919,18 @@
   "Replace": "Reemplazar",
   "Close search": "Cerrar la búsqueda",
   "Find and replace": "Buscar y reemplazar",
-  "{0} cells changed": "{0} celdas cambiadas"
+  "{0} cells changed": "{0} celdas cambiadas",
+  "Columns": "Columnas",
+  "Pie": "Circular",
+  "Ring": "Anillo",
+  "Change the chart": "Cambiar el gráfico",
+  "Add a chart": "Añadir un gráfico",
+  "Kind of chart": "Tipo de gráfico",
+  "Numbers, one line each": "Números, uno por línea",
+  "Name; number. More numbers on a line make more series. You can also paste cells from Sheets.": "Nombre; número. Más números en una línea crean más series. También puedes pegar celdas de Hojas.",
+  "Put the series on top of each other": "Apilar las series",
+  "Spring": "Primavera",
+  "Summer": "Verano",
+  "Autumn": "Otoño",
+  "Winter": "Invierno"
 }

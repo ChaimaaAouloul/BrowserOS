@@ -125,6 +125,13 @@ export const LAYOUTS = Object.keys(PARTS) as Layout[];
 
 const colorOf = (l: Look, strong: boolean | undefined, role: NonNullable<Item['role']>) =>
   strong ? (role === 'accent' ? l.ink : l.on) : l[role];
+/** The colour of the look first, then colours that stay apart from each other. */
+export const chartColors = (l: Look, strong?: boolean) => [
+  strong ? l.on : l.accent,
+  ...['#e8973f', '#5b8fb0', '#7fa65a', '#c8623a', '#8a74b0', '#d9b44a', '#7b8a90'].filter(
+    (c) => c !== l.accent,
+  ),
+];
 /** The slide in the colours of a look. Anything changed by hand stays. */
 export function dress(s: Slide, look: string, from?: string): Slide {
   const l = LOOKS[look];
@@ -136,7 +143,20 @@ export function dress(s: Slide, look: string, from?: string): Slide {
       fitText({
         ...i,
         color: i.role ? colorOf(l, s.strong, i.role) : i.color,
-        font: i.kind === 'text' && i.role && (!i.font || i.font === before) ? l.font : i.font,
+        chart:
+          i.chart && i.role && from
+            ? {
+                ...i.chart,
+                // Only the colour that came from the look changes.
+                colors: i.chart.colors.map((c) =>
+                  c === chartColors(LOOKS[from], s.strong)[0] ? chartColors(l, s.strong)[0] : c,
+                ),
+              }
+            : i.chart,
+        font:
+          (i.kind === 'text' || i.kind === 'chart') && i.role && (!i.font || i.font === before)
+            ? l.font
+            : i.font,
       }),
     ),
   };

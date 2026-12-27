@@ -1,5 +1,9 @@
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate';
 import { textDir } from '@/os/util';
+import { chartItems, type ChartKind } from './chart';
+import { chartXml } from './chart-xml';
+import { cellId } from './sheet';
+import { writeXlsx } from './xlsx';
 import { imageSize } from './docx';
 import { alignOf, indentOf, type Item, type Page } from './page';
 import { commands, isPath, SHAPES } from './shapes';
@@ -14,6 +18,7 @@ export interface Placed extends Item {
   box?: { h: number; anchor: 't' | 'ctr' | 'b' };
 }
 
+type Loose = Omit<Item, 'id'>;
 const MAX = 600 * 1024 * 1024;
 /** EMU in one of our units: a wide PowerPoint slide is 1280 by 720. */
 const U = 9525;
@@ -417,6 +422,79 @@ export function readPptx(data: Uint8Array): {
       }
     };
 
+    /** Columns, bars, lines and pies, drawn again with our shapes from the numbers kept in the file. */
+    const chart = (q: Part | undefined, f: Frame): boolean => {
+      const c = kid(q?.root, 'chart');
+      const plots = [...(kid(c, 'plotArea')?.children ?? [])].filter((e) =>
+        /^(bar|bar3D|line|area|pie|pie3D|doughnut)Chart$/.test(e.localName),
+      );
+      const series = plots.flatMap((p) =>
+        kids(p, 'ser').map((s) => {
+          const points = (e: Element | undefined) => {
+            const cache = e?.children[0];
+            const holder = kid(cache, 'numCache') ?? kid(cache, 'strCache') ?? cache;
+            const out: string[] = [];
+            for (const pt of kids(holder, 'pt')) out[num(pt, 'idx') ?? 0] = kid(pt, 'v')?.textContent ?? '';
+            return out;
+          };
+          return {
+            plot: p,
+            node: s,
+            names: points(kid(s, 'cat')),
+            name: points(kid(s, 'tx'))[0] ?? '',
+            values: Array.from(points(kid(s, 'val')), (v) => Number(v) || 0),
+          };
+        }),
+      );
+      const count = Math.min(200, Math.max(0, ...series.map((s) => s.values.length)));
+      if (!count) return false;
+      const paint = (n: number) => ink(`accent${(n % 6) + 1}`);
+      const first = plots[0];
+      const kind: ChartKind = first.localName.startsWith('pie')
+        ? 'pie'
+        : first.localName.startsWith('dough')
+          ? 'ring'
+          : attr(kid(first, 'barDir'), 'val') === 'bar'
+            ? 'bars'
+            : plots.every((e) => e.localName.startsWith('line'))
+              ? 'lines'
+              : 'columns';
+      const round = kind === 'pie' || kind === 'ring';
+      const slices = new Map(
+        kids(series[0].node, 'dPt').map((d) => [num(kid(d, 'idx'), 'val'), fill(kid(d, 'spPr'))]),
+      );
+      const heading =
+        [...(kid(c, 'title')?.getElementsByTagName('*') ?? [])]
+          .filter((e) => e.localName === 't')
+          .map((e) => e.textContent)
+          .join('') ||
+        (attr(kid(c, 'autoTitleDeleted'), 'val') === '0' && series.length === 1 ? series[0].name : '');
+      push({
+        kind: 'chart',
+        ...f,
+        color: fill(kid(q?.root, 'txPr', 'p', 'pPr', 'defRPr')) ?? ink('tx1'),
+        chart: {
+          kind,
+          title: heading,
+          names: series.map((s) => s.names).find((n) => n.length) ?? [],
+          stacked: /tacked/.test(attr(kid(first, 'grouping'), 'val') ?? ''),
+          series: series.map((s) => ({
+            name: s.name,
+            values: s.values.slice(0, count),
+            as: s.plot.localName.startsWith('area')
+              ? 'area'
+              : kind !== 'lines' && s.plot.localName.startsWith('line')
+                ? 'line'
+                : undefined,
+          })),
+          colors: round
+            ? Array.from({ length: count }, (_, n) => slices.get(n) ?? paint(n))
+            : series.map((s, n) => fill(kid(s.node, 'spPr')) ?? fill(kid(s.node, 'spPr', 'ln')) ?? paint(n)),
+        },
+      });
+      return true;
+    };
+
     const tree = (t: Element | undefined, from: Part, at: (f: Frame) => Frame) => {
       for (const s of t?.children ?? []) {
         const pr = kid(s, 'spPr');
@@ -449,7 +527,10 @@ export function readPptx(data: Uint8Array): {
         } else if (s.localName === 'graphicFrame') {
           const f = frame(kid(s, 'xfrm'), at);
           const tbl = kid(s, 'graphic', 'graphicData', 'tbl');
+          const graph = kid(s, 'graphic', 'graphicData', 'chart');
           if (tbl && f) table(tbl, f);
+          else if (graph && f && chart(part(from.rels.get(attr(graph, 'id') ?? '')?.target ?? ''), f))
+            continue;
           else left++;
         } else if (s.localName === 'cxnSp') {
           const f = frame(kid(pr, 'xfrm'), at);
@@ -595,9 +676,9 @@ export function writePptx(
     return m;
   };
   const solid = (c: string) => `<a:solidFill><a:srgbClr val="${c.slice(1).toUpperCase()}"/></a:solidFill>`;
-  const xfrm = (i: Item) =>
+  const xfrm = (i: Loose) =>
     `<a:xfrm${i.angle ? ` rot="${Math.round((((i.angle % 360) + 360) % 360) * 60_000)}"` : ''}><a:off x="${emu(i.x)}" y="${emu(i.y)}"/><a:ext cx="${Math.max(1, emu(i.w))}" cy="${Math.max(1, emu(i.h))}"/></a:xfrm>`;
-  const shape = (i: Item) => {
+  const shape = (i: Loose) => {
     if (i.path && i.kind === 'rect') {
       const known = Object.keys(SHAPES).find((k) => SHAPES[k] === i.path);
       if (known) return `<a:prstGeom prst="${known}"><a:avLst/></a:prstGeom>`;
@@ -616,7 +697,7 @@ export function writePptx(
     const round = i.kind !== 'circle' && !!i.round;
     return `<a:prstGeom prst="${i.kind === 'circle' ? 'ellipse' : round ? 'roundRect' : 'rect'}"><a:avLst>${round ? `<a:gd name="adj" fmla="val ${Math.round(i.round! * 500)}"/>` : ''}</a:avLst></a:prstGeom>`;
   };
-  const paragraphs = (i: Item) => {
+  const paragraphs = (i: Loose) => {
     const face = FACE[i.font ?? ''];
     const look = `${solid(i.color)}${face ? `<a:latin typeface="${face}"/><a:cs typeface="${face}"/>` : ''}`;
     const run = `sz="${Math.max(100, Math.min(400_000, Math.round(i.size! * 75)))}" b="${i.bold ? 1 : 0}"`;
@@ -635,34 +716,67 @@ export function writePptx(
     '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>';
   const KEEP = '<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>';
 
+  let charts = 0;
   deck.slides.forEach((s, n) => {
     const links: [string, string, string][] = [['r1', 'slideLayout', '../slideLayouts/slideLayout1.xml']];
-    const body = s.items
-      .map((i, k) => {
-        const head = (kind: string, name: string) =>
-          `<p:nv${kind}Pr><p:cNvPr id="${k + 2}" name="${name} ${k + 1}"/>`;
-        if (i.kind === 'image') {
-          const m = i.src && image(i.src);
-          if (!m) return '';
-          const id = `r${links.length + 1}`;
-          links.push([id, 'image', `../${m.path}`]);
-          // Our pictures fill their frame: what stands out is cropped.
-          let crop = '';
-          if (m.size) {
-            const [pw, ph] = m.size;
-            const scale = Math.max(i.w / pw, i.h / ph);
-            const [cx, cy] = [(1 - i.w / (pw * scale)) / 2, (1 - i.h / (ph * scale)) / 2].map((v) =>
-              Math.round(v * 100_000),
-            );
-            if (cx > 0 || cy > 0) crop = `<a:srcRect l="${cx}" t="${cy}" r="${cx}" b="${cy}"/>`;
-          }
-          return `<p:pic>${head('Pic', 'Picture')}<p:cNvPicPr/><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${id}"/>${crop}<a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>${xfrm(i)}${shape(i)}</p:spPr></p:pic>`;
+    let k = 1;
+    const write = (i: Loose): string => {
+      k++;
+      const head = (kind: string, name: string) =>
+        `<p:nv${kind}Pr><p:cNvPr id="${k}" name="${name} ${k - 1}"/>`;
+      if (i.kind === 'chart' && i.chart && !i.angle) {
+        // A real chart, with its numbers in a small workbook, so that it can be changed over there.
+        const c = i.chart;
+        const at = ++charts;
+        const id = `r${links.length + 1}`;
+        links.push([id, 'chart', `../charts/chart${at}.xml`]);
+        put(`ppt/charts/chart${at}.xml`, chartXml(c, i.color, FACE[i.font ?? ''], i.h));
+        rels(`ppt/charts/_rels/chart${at}.xml.rels`, [['r1', 'package', `../embeddings/numbers${at}.xlsx`]]);
+        const plain = (t: string) => t.replace(/^=/, ' =');
+        const cells: Record<string, string> = {};
+        c.names.forEach((t, r) => t && (cells[cellId(0, r + 1)] = plain(t)));
+        c.series.forEach((x, n) => {
+          if (x.name) cells[cellId(n + 1, 0)] = plain(x.name);
+          x.values.forEach((v, r) => (cells[cellId(n + 1, r + 1)] = `${v}`));
+        });
+        files[`ppt/embeddings/numbers${at}.xlsx`] = [
+          writeXlsx([{ name: 'Sheet1', cells, styles: {}, widths: {} }]),
+          { level: 0 },
+        ];
+        const place = xfrm(i).replace(/(<\/?)a:xfrm/g, '$1p:xfrm');
+        return `<p:graphicFrame>${head('GraphicFrame', 'Chart')}<p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr>${place}<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" r:id="${id}"/></a:graphicData></a:graphic></p:graphicFrame>`;
+      }
+      if (i.kind === 'chart') {
+        // A turned chart, which PowerPoint does not have: its shapes stay together as a group.
+        const at = xfrm(i);
+        const inner = /<a:off.*(?=<\/a:xfrm>)/
+          .exec(at)![0]
+          .replace('a:off', 'a:chOff')
+          .replace('a:ext', 'a:chExt');
+        return `<p:grpSp>${head('GrpSp', 'Chart')}<p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr>${at.replace('</a:xfrm>', `${inner}</a:xfrm>`)}</p:grpSpPr>${i.chart ? chartItems(i.chart, i, i.color, i.font).map(write).join('') : ''}</p:grpSp>`;
+      }
+      if (i.kind === 'image') {
+        const m = i.src && image(i.src);
+        if (!m) return '';
+        const id = `r${links.length + 1}`;
+        links.push([id, 'image', `../${m.path}`]);
+        // Our pictures fill their frame: what stands out is cropped.
+        let crop = '';
+        if (m.size) {
+          const [pw, ph] = m.size;
+          const scale = Math.max(i.w / pw, i.h / ph);
+          const [cx, cy] = [(1 - i.w / (pw * scale)) / 2, (1 - i.h / (ph * scale)) / 2].map((v) =>
+            Math.round(v * 100_000),
+          );
+          if (cx > 0 || cy > 0) crop = `<a:srcRect l="${cx}" t="${cy}" r="${cx}" b="${cy}"/>`;
         }
-        if (i.kind === 'text')
-          return `<p:sp>${head('Sp', 'Text')}<p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr>${xfrm(i)}${shape({ ...i, round: 0 })}<a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0"><a:noAutofit/></a:bodyPr><a:lstStyle/>${paragraphs(i)}</p:txBody></p:sp>`;
-        return `<p:sp>${head('Sp', 'Shape')}<p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>${xfrm(i)}${shape(i)}${solid(i.color)}<a:ln><a:noFill/></a:ln></p:spPr><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="${lang}"/></a:p></p:txBody></p:sp>`;
-      })
-      .join('');
+        return `<p:pic>${head('Pic', 'Picture')}<p:cNvPicPr/><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${id}"/>${crop}<a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>${xfrm(i)}${shape(i)}</p:spPr></p:pic>`;
+      }
+      if (i.kind === 'text')
+        return `<p:sp>${head('Sp', 'Text')}<p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr>${xfrm(i)}${shape({ ...i, round: 0 })}<a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0"><a:noAutofit/></a:bodyPr><a:lstStyle/>${paragraphs(i)}</p:txBody></p:sp>`;
+      return `<p:sp>${head('Sp', 'Shape')}<p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>${xfrm(i)}${shape(i)}${solid(i.color)}<a:ln><a:noFill/></a:ln></p:spPr><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="${lang}"/></a:p></p:txBody></p:sp>`;
+    };
+    const body = s.items.map(write).join('');
     put(
       `ppt/slides/slide${n + 1}.xml`,
       `<p:sld ${NS}><p:cSld><p:bg><p:bgPr>${solid(s.bg)}<a:effectLst/></p:bgPr></p:bg><p:spTree>${TREE}${body}</p:spTree></p:cSld>${KEEP}</p:sld>`,
@@ -766,7 +880,7 @@ export function writePptx(
   const pml = 'presentationml.';
   put(
     '[Content_Types].xml',
-    `<Types xmlns="${PKG}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="gif" ContentType="image/gif"/>${over('ppt/presentation.xml', `${pml}presentation.main`)}${over('ppt/slideMasters/slideMaster1.xml', `${pml}slideMaster`)}${over('ppt/slideLayouts/slideLayout1.xml', `${pml}slideLayout`)}${over('ppt/theme/theme1.xml', 'theme')}${deck.slides.map((_, n) => over(`ppt/slides/slide${n + 1}.xml`, `${pml}slide`)).join('')}${noted.length ? over('ppt/notesMasters/notesMaster1.xml', `${pml}notesMaster`) + over('ppt/theme/theme2.xml', 'theme') : ''}${noted.map((n) => over(`ppt/notesSlides/notesSlide${n}.xml`, `${pml}notesSlide`)).join('')}<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`,
+    `<Types xmlns="${PKG}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="gif" ContentType="image/gif"/><Default Extension="xlsx" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"/>${Array.from({ length: charts }, (_, n) => over(`ppt/charts/chart${n + 1}.xml`, 'drawingml.chart')).join('')}${over('ppt/presentation.xml', `${pml}presentation.main`)}${over('ppt/slideMasters/slideMaster1.xml', `${pml}slideMaster`)}${over('ppt/slideLayouts/slideLayout1.xml', `${pml}slideLayout`)}${over('ppt/theme/theme1.xml', 'theme')}${deck.slides.map((_, n) => over(`ppt/slides/slide${n + 1}.xml`, `${pml}slide`)).join('')}${noted.length ? over('ppt/notesMasters/notesMaster1.xml', `${pml}notesMaster`) + over('ppt/theme/theme2.xml', 'theme') : ''}${noted.map((n) => over(`ppt/notesSlides/notesSlide${n}.xml`, `${pml}notesSlide`)).join('')}<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`,
   );
   put(
     '_rels/.rels',

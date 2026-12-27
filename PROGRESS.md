@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-27 13:32 CET — Charts
+
+- Charts in Slides and Poster: columns, bars, lines, pie and ring, one or several series, from numbers typed or pasted from Sheets
+- Charts in PowerPoint files open; ours are saved as real PowerPoint charts with a small Excel workbook inside, so they can be changed there (checked with LibreOffice and python-pptx, not with PowerPoint itself)
+- Combined charts and turned charts are kept as well as they can be; radar, scatter and bubble charts are still left out with a message
+
 ## 2026-12-27 13:21 CET — Find and replace
 
 - Find and replace in Documents, Notes, Sheets and the Text Editor, with Ctrl+F: every match is marked, half-bold words are found too, undo brings the old words back

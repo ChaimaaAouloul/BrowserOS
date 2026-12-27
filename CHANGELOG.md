@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Charts in Slides and Poster: columns, bars, lines, pie and ring, from numbers you type or paste; they open from PowerPoint files and are saved there as real charts with their numbers
 - Find and replace in Documents, Notes, Sheets and the Text Editor (Ctrl+F)
 - Text in another language than the desktop runs in its own direction in Documents and Notes
 - New app: Slides. Write presentations, change their look in one click, rehearse with notes and a clock, show them on the full screen. Opens and writes PowerPoint files (.pptx), and makes PDF and pictures

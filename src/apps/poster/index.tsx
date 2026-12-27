@@ -167,6 +167,7 @@ export default function Poster() {
           </div>
         </Sheet>
       )}
+      {ed.dialog}
     </div>
   );
 }
