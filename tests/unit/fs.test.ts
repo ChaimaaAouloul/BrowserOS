@@ -105,3 +105,43 @@ describe('importing many files at once', () => {
     expect(fs.listDir(dir.id).map((n) => n.name)).toEqual(['1.txt', '2.txt']);
   });
 });
+describe('many items together', () => {
+  it('moves, bins and restores a folder with what is chosen inside it', async () => {
+    const a = await fs.createFolder('projects', 'A');
+    const b = await fs.createFolder(a.id, 'B');
+    const x = await fs.createFile(b.id, 'x.txt', 'x');
+    const y = await fs.createFile('projects', 'y.txt', 'y');
+    const at = (id: string) => fs.pathString(id);
+    await fs.move([x.id, a.id, y.id], 'downloads');
+    expect([a, b, x, y].map((n) => at(n.id))).toEqual([
+      '/Downloads/A',
+      '/Downloads/A/B',
+      '/Downloads/A/B/x.txt',
+      '/Downloads/y.txt',
+    ]);
+    // First the file, then the folder it was in: both come back to where they were, in any order.
+    await fs.trash([x.id]);
+    await fs.trash([a.id]);
+    await fs.restore([x.id, a.id]);
+    expect([a, x].map((n) => at(n.id))).toEqual(['/Downloads/A', '/Downloads/A/B/x.txt']);
+    await fs.trash([x.id]);
+    await fs.trash([a.id]);
+    await fs.restore([x.id]);
+    expect(at(x.id)).toBe('/Documents/x.txt');
+  });
+  it('gives different names to things of the same name from different places', async () => {
+    const [d, e, to] = [
+      await fs.createFolder('projects', 'D'),
+      await fs.createFolder('projects', 'E'),
+      await fs.createFolder('projects', 'To'),
+    ];
+    const two = [await fs.createFile(d.id, 's.txt', '1'), await fs.createFile(e.id, 's.txt', '2')];
+    const ids = two.map((n) => n.id);
+    const copies = await fs.copy(ids, to.id);
+    expect(copies.map((n) => n.name)).toEqual(['s.txt', 's 2.txt']);
+    expect(await fs.readText(copies[1].id)).toBe('2');
+    await fs.move(ids, to.id);
+    expect(ids.map((id) => fs.getNode(id)!.name)).toEqual(['s 3.txt', 's 4.txt']);
+    await expect(fs.move([to.id, ids[0]], to.id)).rejects.toThrow('into itself');
+  });
+});

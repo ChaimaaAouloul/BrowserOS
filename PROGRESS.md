@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-27 19:28 CET — Many files at once
+
+- Files are written in groups instead of one after the other. Importing 700 files: 24.2 s on the live site before, 0.4 s now
+- Moving, copying, deleting and restoring many files work the same way, and moving, deleting and restoring are now all or nothing; a file chosen together with its folder stays in it
+
 ## 2026-12-27 19:24 CET — Thousands of items
 
 - Measured with 2,000 notes, 3,000 tasks, 3,000 events and 5,000 files. Longest freeze before and after: a letter typed in a note 337 ms, now under 50 ms; the search in Notes 397 ms, now under 50 ms; a folder of 5,000 files 2,987 ms, now 361 ms

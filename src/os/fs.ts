@@ -231,15 +231,12 @@ async function createFiles(list: { to: string; file: File }[]): Promise<FsNode[]
   const out: FsNode[] = [];
   for (let i = 0; i < list.length;) {
     const group: [FsNode, File][] = [];
-    const taken = new Map<string, Set<string>>();
+    const free = namer();
     // A group is short enough to be written in one go, and to lose little if the disk is full.
     for (let size = 0; i < list.length && group.length < 100 && (!group.length || size < 5e7); i++) {
       const { to, file } = list[i];
       mustDir(to);
-      const names = taken.get(to) ?? namesIn(to);
-      taken.set(to, names);
-      const name = freeName(names, cleanName(file.name));
-      names.add(name.toLowerCase());
+      const name = free(to, cleanName(file.name));
       size += file.size;
       group.push([fileNode(to, name, file, file.lastModified), file]);
     }
@@ -282,71 +279,101 @@ export async function rename(id: string, name: string): Promise<void> {
   await commit([{ ...n, name: clean, mime: n.kind === 'file' ? mimeOf(clean, n.mime) : '' }]);
 }
 
+/** Free names in several folders, for changes that are written together. */
+function namer() {
+  const taken = new Map<string, Set<string>>();
+  return (parentId: string, name: string) => {
+    const names = taken.get(parentId) ?? namesIn(parentId);
+    taken.set(parentId, names);
+    const free = freeName(names, name);
+    names.add(free.toLowerCase());
+    return free;
+  };
+}
+/** Without what lies in a folder that is chosen too: it goes along with that folder. */
+function tops(ids: string[]): FsNode[] {
+  const all = new Set(ids);
+  return [...all].map(must).filter((n) => !pathOf(n.id).some((p) => p.id !== n.id && all.has(p.id)));
+}
+
 export async function move(ids: string[], parentId: string): Promise<void> {
   mustDir(parentId);
   const chain = new Set(pathOf(parentId).map((n) => n.id));
   for (const id of ids) {
     if (isSystem(id)) throw new FsError('Built-in folders cannot be moved.');
     if (chain.has(id)) throw new FsError('A folder cannot be moved into itself.');
-    const n = must(id);
-    if (n.parentId === parentId) continue;
-    const { trashedFrom: _, ...rest } = n;
-    await commit([{ ...rest, parentId, name: uniqueName(parentId, n.name) }]);
   }
+  const free = namer();
+  const moved = tops(ids)
+    .filter((n) => n.parentId !== parentId)
+    .map(({ trashedFrom: _, ...n }) => ({ ...n, parentId, name: free(parentId, n.name) }));
+  if (moved.length) await commit(moved);
 }
 
 export async function copy(ids: string[], parentId: string): Promise<FsNode[]> {
   mustDir(parentId);
+  if (ids.some((id) => id === ROOT || id === TRASH)) throw new FsError('This folder cannot be copied.');
   const made: FsNode[] = [];
-  for (const id of ids) {
-    // Snapshot first so copying a folder into itself cannot recurse forever.
-    const src = must(id);
-    if (id === ROOT || id === TRASH) throw new FsError('This folder cannot be copied.');
-    const below = descendants(id);
-    const map = new Map([[id, uid()], ...below.map((n): [string, string] => [n.id, uid()])]);
+  let [nodesNow, blobs, size]: [FsNode[], [string, Blob][], number] = [[], [], 0];
+  let free = namer();
+  const flush = async () => {
+    if (nodesNow.length) await commit(nodesNow, [], blobs);
+    [nodesNow, blobs, size] = [[], [], 0];
+    free = namer();
+  };
+  // Snapshot first so copying a folder into itself cannot recurse forever.
+  const sources = tops(ids).map((src) => ({ src, below: descendants(src.id) }));
+  for (const { src, below } of sources) {
+    const map = new Map([src, ...below].map((n): [string, string] => [n.id, uid()]));
     const now = Date.now();
     const copies: FsNode[] = [
-      { ...src, id: map.get(id)!, parentId, name: uniqueName(parentId, src.name), created: now },
+      { ...src, id: map.get(src.id)!, parentId, name: free(parentId, src.name), created: now },
       ...below.map((n) => ({ ...n, id: map.get(n.id)!, parentId: map.get(n.parentId!)!, created: now })),
     ].map(({ trashedFrom: _, ...n }) => n);
-    const blobs: [string, Blob][] = [];
     for (const n of [src, ...below])
-      if (n.kind === 'file') blobs.push([map.get(n.id)!, await readBlob(n.id)]);
-    await commit(copies, [], blobs);
+      if (n.kind === 'file') {
+        blobs.push([map.get(n.id)!, await readBlob(n.id)]);
+        size += n.size;
+      }
+    nodesNow.push(...copies);
     made.push(copies[0]);
+    if (nodesNow.length >= 100 || size > 5e7) await flush();
   }
+  await flush();
   return made;
 }
 
 export async function trash(ids: string[]): Promise<void> {
-  for (const id of ids) {
-    if (isSystem(id)) throw new FsError('Built-in folders cannot be deleted.');
-    const n = must(id);
-    if (isTrashed(id)) continue;
-    await commit([
-      {
-        ...n,
-        parentId: TRASH,
-        trashedFrom: n.parentId!,
-        dated: n.modified,
-        name: uniqueName(TRASH, n.name),
-        modified: Date.now(),
-      },
-    ]);
-  }
+  if (ids.some(isSystem)) throw new FsError('Built-in folders cannot be deleted.');
+  const free = namer();
+  const now = Date.now();
+  const gone = tops(ids)
+    .filter((n) => !isTrashed(n.id))
+    .map((n) => ({
+      ...n,
+      parentId: TRASH,
+      trashedFrom: n.parentId!,
+      dated: n.modified,
+      name: free(TRASH, n.name),
+      modified: now,
+    }));
+  if (gone.length) await commit(gone);
 }
 
 /** Put items back where they were, or in Documents if that folder is gone. */
 export async function restore(ids: string[]): Promise<void> {
-  for (const id of ids) {
-    const n = must(id);
-    const home =
-      n.trashedFrom && nodes()[n.trashedFrom] && !isTrashed(n.trashedFrom) ? n.trashedFrom : 'documents';
-    const { trashedFrom: _, dated, ...rest } = n;
-    await commit([
-      { ...rest, modified: dated ?? n.modified, parentId: home, name: uniqueName(home, n.name) },
-    ]);
-  }
+  const free = namer();
+  const back = new Set(ids);
+  /** The old folder is there, or comes back at the same time. */
+  const there = (id: string) => {
+    const [top, first] = pathOf(id);
+    return nodes()[id] && (top.id !== TRASH || back.has(first?.id));
+  };
+  const all = tops(ids).map(({ trashedFrom, dated, ...n }) => {
+    const home = trashedFrom && there(trashedFrom) ? trashedFrom : 'documents';
+    return { ...n, modified: dated ?? n.modified, parentId: home, name: free(home, n.name) };
+  });
+  if (all.length) await commit(all);
 }
 
 export async function deleteForever(ids: string[]): Promise<void> {
