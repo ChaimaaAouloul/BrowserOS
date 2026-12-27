@@ -22,6 +22,12 @@ export interface Task {
   note: string;
   created: number;
   doneAt?: number;
+  repeat?: 'day' | 'workdays' | 'week' | 'month' | 'year';
+  /** The day of the month it is meant for, when a shorter month moved it. */
+  monthDay?: number;
+  /** The finished task that this one comes after. */
+  after?: string;
+  steps?: { text: string; done: boolean }[];
 }
 export interface Capsule {
   id: string;

@@ -9,7 +9,6 @@ import {
   cx,
   dayKey,
   downloadBlob,
-  fromDayKey,
   openMenu,
   toast,
   toastError,
@@ -425,12 +424,11 @@ function EventSheet({
             value={e.repeat}
             onChange={(x) => p({ repeat: x.target.value as CalEvent['repeat'] })}
           >
-            {fromDayKey(e.date || '2026-01-01') &&
-              (['none', 'daily', 'weekly', 'monthly', 'yearly'] as const).map((r) => (
-                <option key={r} value={r}>
-                  {r === 'none' ? 'Never' : r[0].toUpperCase() + r.slice(1)}
-                </option>
-              ))}
+            <option value="none">Never</option>
+            <option value="daily">Every day</option>
+            <option value="weekly">Every week</option>
+            <option value="monthly">Every month</option>
+            <option value="yearly">Every year</option>
           </select>
         </Field>
         {e.start && (

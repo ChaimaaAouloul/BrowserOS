@@ -1,12 +1,21 @@
 // i18n: list
 import { tr } from '@/i18n';
-import { ArrowLeft, CalendarDays, Flag, Inbox, ListPlus, Star, Trash2 } from 'lucide-react';
+import { ArrowLeft, CalendarDays, Flag, Inbox, ListPlus, Repeat2, Star, Trash2, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { Task } from '@/lib/data-types';
+import { readRepeat, tick, type Repeat } from '@/lib/tasks';
 import { addDays, askConfirm, askText, cx, dayKey, fromDayKey, play, uid, useAppData } from '@/os/sdk';
 import { Button, Empty, Field, Sheet, Split } from '@/ui';
 
 const PRIO = ['None', 'Low', 'Medium', 'High'] as const;
+const REPEATS: { id: Repeat | ''; name: string }[] = [
+  { id: '', name: 'Never' },
+  { id: 'day', name: 'Every day' },
+  { id: 'workdays', name: 'Monday to Friday' },
+  { id: 'week', name: 'Every week' },
+  { id: 'month', name: 'Every month' },
+  { id: 'year', name: 'Every year' },
+];
 const PCOL = ['var(--muted)', '#2f7fb0', '#b87400', '#c5382b'];
 const SMART = [
   { id: '@today', name: 'Today', icon: Star },
@@ -56,6 +65,8 @@ export default function Tasks() {
     // "Call mum !!! tomorrow" works too, in every language of the interface.
     const bang = /(?:^|\s)(!{1,3})(?=\s|$)/.exec(title);
     if (bang) title = title.replace(bang[0], ' ').trim();
+    const [short, repeat] = readRepeat(title);
+    title = short;
     let due: string | null = view === '@today' ? today : null;
     const day = /\s(today|tomorrow|aujourd['’]hui|demain|hoy|(?<!la )mañana|اليوم|غد[ًا]+)$/i
       .exec(` ${title}`)?.[1]
@@ -71,7 +82,9 @@ export default function Tasks() {
         done: false,
         priority: (bang?.[1].length ?? 0) as Task['priority'],
         list: view[0] === '@' ? lists[0] : view,
-        due,
+        // Something that repeats has to start on a day.
+        due: due ?? (repeat ? today : null),
+        repeat,
         note: '',
         created: Date.now(),
       },
@@ -86,48 +99,78 @@ export default function Tasks() {
         ? 'Tomorrow'
         : fromDayKey(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
   const row = (t: Task) => (
-    <li key={t.id} className="flex items-center gap-1 rounded-ui pe-1 hover:bg-sunken">
-      <label className="grid size-10 shrink-0 place-items-center">
-        <input
-          type="checkbox"
-          aria-label={`Complete ${t.title}`}
-          className="size-[1.15rem] accent-accent"
-          checked={t.done}
-          onChange={(e) => (
-            patch(t.id, { done: e.target.checked, doneAt: Date.now() }),
-            e.target.checked && play('tap')
-          )}
-        />
-      </label>
-      <button
-        type="button"
-        className="flex min-h-10 min-w-0 flex-1 items-center gap-2 text-start text-sm"
-        onClick={() => setEdit(t)}
-      >
-        <span className={cx('min-w-0 flex-1 truncate', t.done && 'text-muted line-through')}>
-          {t.title}
-          {t.note && <span className="ms-2 text-xs text-muted">{t.note.split('\n')[0]}</span>}
-        </span>
-        {t.priority > 0 && !t.done && (
-          <Flag
-            size={14}
-            fill={PCOL[t.priority]}
-            color={PCOL[t.priority]}
-            aria-label={`${PRIO[t.priority]} priority`}
-          />
-        )}
-        {t.due && (
-          <span
-            className={cx(
-              'shrink-0 text-xs',
-              !t.done && t.due < today ? 'font-semibold text-danger' : 'text-muted',
+    <li key={t.id}>
+      <div className="flex items-center gap-1 rounded-ui pe-1 hover:bg-sunken">
+        <label className="grid size-10 shrink-0 place-items-center">
+          <input
+            type="checkbox"
+            aria-label={`Complete ${t.title}`}
+            className="size-[1.15rem] accent-accent"
+            checked={t.done}
+            onChange={(e) => (
+              setTasks((l) => tick(l, t.id, e.target.checked, today, uid())),
+              e.target.checked && play('tap')
             )}
-          >
-            {!t.done && t.due < today && 'Late: '}
-            {dueLabel(t.due)}
+          />
+        </label>
+        <button
+          type="button"
+          className="flex min-h-10 min-w-0 flex-1 items-center gap-2 text-start text-sm"
+          onClick={() => setEdit(t)}
+        >
+          <span className={cx('min-w-0 flex-1 truncate', t.done && 'text-muted line-through')}>
+            {t.title}
+            {t.note && <span className="ms-2 text-xs text-muted">{t.note.split('\n')[0]}</span>}
           </span>
-        )}
-      </button>
+          {t.priority > 0 && !t.done && (
+            <Flag
+              size={14}
+              fill={PCOL[t.priority]}
+              color={PCOL[t.priority]}
+              aria-label={`${PRIO[t.priority]} priority`}
+            />
+          )}
+          {t.due && (
+            <span
+              className={cx(
+                'shrink-0 text-xs',
+                !t.done && t.due < today ? 'font-semibold text-danger' : 'text-muted',
+              )}
+            >
+              {!t.done && t.due < today && 'Late: '}
+              {dueLabel(t.due)}
+            </span>
+          )}
+          {t.repeat && !t.done && (
+            <Repeat2
+              size={14}
+              className="shrink-0 text-muted"
+              aria-label={tr(REPEATS.find((r) => r.id === t.repeat)!.name)}
+            />
+          )}
+        </button>
+      </div>
+      {!t.done && !!t.steps?.length && (
+        <ul aria-label={`Steps of ${t.title}`} className="ms-9 mb-1">
+          {t.steps.map((s, i) => (
+            <li key={i}>
+              <label className="flex min-h-8 items-center gap-2 text-[0.8125rem] pointer-coarse:min-h-10">
+                <input
+                  type="checkbox"
+                  className="size-4 flex-none accent-accent"
+                  checked={s.done}
+                  onChange={(e) =>
+                    patch(t.id, {
+                      steps: t.steps!.map((x, k) => (k === i ? { ...x, done: e.target.checked } : x)),
+                    })
+                  }
+                />
+                <span className={cx('min-w-0', s.done && 'text-muted line-through')}>{s.text}</span>
+              </label>
+            </li>
+          ))}
+        </ul>
+      )}
     </li>
   );
   const name = SMART.find((s) => s.id === view)?.name ?? view;
@@ -250,7 +293,16 @@ export default function Tasks() {
               <Button
                 tone="primary"
                 disabled={!edit.title.trim()}
-                onClick={() => (patch(edit.id, edit), setEdit(null))}
+                onClick={() => {
+                  const was = tasks.find((t) => t.id === edit.id);
+                  patch(edit.id, {
+                    ...edit,
+                    due: edit.due ?? (edit.repeat ? today : null),
+                    monthDay: was?.due === edit.due ? edit.monthDay : undefined,
+                    steps: edit.steps?.filter((s) => s.text.trim()),
+                  });
+                  setEdit(null);
+                }}
               >
                 Save
               </Button>
@@ -287,19 +339,72 @@ export default function Tasks() {
               </select>
             </Field>
           </div>
-          <Field label="List">
-            <select
-              className="field"
-              value={edit.list}
-              onChange={(e) => setEdit({ ...edit, list: e.target.value })}
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Repeat">
+              <select
+                className="field"
+                value={edit.repeat ?? ''}
+                onChange={(e) => setEdit({ ...edit, repeat: (e.target.value as Repeat) || undefined })}
+              >
+                {REPEATS.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {tr(r.name)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="List">
+              <select
+                className="field"
+                value={edit.list}
+                onChange={(e) => setEdit({ ...edit, list: e.target.value })}
+              >
+                {lists.map((l) => (
+                  <option key={l} value={l}>
+                    {tr(l)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </div>
+          <div className="grid gap-1 text-sm">
+            <span className="text-muted">Smaller steps</span>
+            {(edit.steps ?? []).map((s, i) => (
+              <div key={i} className="flex gap-1">
+                <input
+                  className="field min-w-0 flex-1"
+                  aria-label={`Step ${i + 1}`}
+                  autoFocus={!s.text}
+                  value={s.text}
+                  onChange={(e) =>
+                    setEdit({
+                      ...edit,
+                      steps: edit.steps!.map((x, k) => (k === i ? { ...x, text: e.target.value } : x)),
+                    })
+                  }
+                  onKeyDown={(e) => {
+                    if (e.key !== 'Enter' || !s.text.trim()) return;
+                    e.preventDefault();
+                    const steps = [...edit.steps!];
+                    steps.splice(i + 1, 0, { text: '', done: false });
+                    setEdit({ ...edit, steps });
+                  }}
+                />
+                <Button
+                  tone="ghost"
+                  aria-label={`Delete step ${i + 1}`}
+                  icon={<X size={15} />}
+                  onClick={() => setEdit({ ...edit, steps: edit.steps!.filter((_, k) => k !== i) })}
+                />
+              </div>
+            ))}
+            <Button
+              className="justify-self-start"
+              onClick={() => setEdit({ ...edit, steps: [...(edit.steps ?? []), { text: '', done: false }] })}
             >
-              {lists.map((l) => (
-                <option key={l} value={l}>
-                  {tr(l)}
-                </option>
-              ))}
-            </select>
-          </Field>
+              Add a step
+            </Button>
+          </div>
           <Field label="Notes">
             <textarea
               className="field"

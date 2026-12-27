@@ -4271,5 +4271,15 @@
   "Untick all": "إلغاء تحديد الكل",
   "Empty cells": "خلايا فارغة",
   "{0} more. Search to find them.": "{0} أخرى. استخدم البحث للعثور عليها.",
-  "Tick at least one entry.": "حدد قيمة واحدة على الأقل."
+  "Tick at least one entry.": "حدد قيمة واحدة على الأقل.",
+  "Every day": "كل يوم",
+  "Monday to Friday": "من الاثنين إلى الجمعة",
+  "Every week": "كل أسبوع",
+  "Every month": "كل شهر",
+  "Every year": "كل سنة",
+  "Smaller steps": "خطوات أصغر",
+  "Steps of {0}": "خطوات {0}",
+  "Step {0}": "الخطوة {0}",
+  "Delete step {0}": "حذف الخطوة {0}",
+  "Add a step": "إضافة خطوة"
 }

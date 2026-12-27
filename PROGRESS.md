@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-27 15:31 CET — Tasks
+
+- Tasks: every day, Monday to Friday, every week, month or year, also typed at the end of the title in four languages; smaller steps to tick; unticking takes the next one back
+- Fixed: the repeat choices of Calendar were in English in every language
+- Full end-to-end run before this: 157 of 157. In Firefox and Safari a few tests ran out of time on a loaded machine and passed when run again; 40 of 40 cold starts in Firefox were fine
+
 ## 2026-12-27 15:08 CET — Filter in Sheets
 
 - Sheets: show only some rows of a table by ticking the entries of its columns; typing, deleting, copying, filling and sums leave hidden rows alone

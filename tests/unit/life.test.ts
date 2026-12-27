@@ -9,6 +9,8 @@ import { srtToVtt } from '@/apps/video/subs';
 import { readEpub, readText, resolve } from '@/lib/epub';
 import { parseAmount, scale } from '@/lib/recipes';
 import { addTo, firstList } from '@/lib/shopping';
+import { nextDue, readRepeat, tick } from '@/lib/tasks';
+import type { Task } from '@/lib/data-types';
 
 beforeAll(() => {
   URL.createObjectURL ??= () => 'blob:test';
@@ -102,5 +104,50 @@ describe('books', () => {
     const b = readText('x.txt', 'Intro <b>\n\nCHAPTER I\n\nOne\ntwo\n\nChapter 2. Road\n\nThree');
     expect(b.chapters.map((c) => c.title)).toEqual(['Start', 'CHAPTER I', 'Chapter 2. Road']);
     expect(b.chapters[0].html).toBe('<p>Intro &lt;b></p>');
+  });
+});
+
+describe('tasks that repeat', () => {
+  it('find their next day', () => {
+    expect(nextDue('2026-12-27', 'day', '2026-12-27')).toBe('2026-12-28');
+    expect(nextDue('2026-12-20', 'day', '2026-12-27')).toBe('2026-12-27'); // Late: today, not a week of them.
+    expect(nextDue('2026-12-25', 'workdays', '2026-12-25')).toBe('2026-12-28'); // Friday to Monday.
+    expect(nextDue('2026-12-10', 'week', '2026-12-27')).toBe('2026-12-31');
+    expect(nextDue('2026-01-31', 'month', '2026-01-31')).toBe('2026-02-28');
+    expect(nextDue('2026-02-28', 'month', '2026-02-28', 31)).toBe('2026-03-31');
+    expect(nextDue('2028-02-29', 'year', '2028-02-29')).toBe('2029-02-28');
+    expect(nextDue('2027-01-05', 'week', '2026-12-27')).toBe('2027-01-12'); // Done early.
+  });
+  it('leave the next one behind and take it back', () => {
+    const t: Task = {
+      id: 'a',
+      title: 'Water',
+      done: false,
+      priority: 0,
+      list: 'Home',
+      due: '2026-12-27',
+      note: '',
+      created: 1,
+      repeat: 'week',
+      steps: [{ text: 'Fern', done: true }],
+    };
+    const l = tick([t], 'a', true, '2026-12-27', 'b');
+    expect(l).toHaveLength(2);
+    expect(l[0]).toMatchObject({
+      id: 'b',
+      done: false,
+      due: '2027-01-03',
+      steps: [{ text: 'Fern', done: false }],
+    });
+    expect(l[1]).toMatchObject({ id: 'a', done: true });
+    expect(tick(l, 'a', true, '2026-12-27', 'c')).toBe(l);
+    expect(tick(l, 'a', false, '2026-12-27', 'c')).toEqual([{ ...t, doneAt: undefined }]);
+  });
+  it('read the rhythm in four languages', () => {
+    expect(readRepeat('Water the plants every week')).toEqual(['Water the plants', 'week']);
+    expect(readRepeat('Payer le loyer tous les mois')).toEqual(['Payer le loyer', 'month']);
+    expect(readRepeat('Correr cada día')).toEqual(['Correr', 'day']);
+    expect(readRepeat('اتصل بأمي كل أسبوع')).toEqual(['اتصل بأمي', 'week']);
+    expect(readRepeat('every day')).toEqual(['every day', undefined]);
   });
 });

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Tasks that repeat ("Water the plants every week") and tasks with smaller steps
 - Pull the corner of a cell in Sheets to carry on numbers, dates, days, months and formulas
 - Show only some rows of a table in Sheets, also from and to Excel files; hidden rows are never changed by accident
 - Titles that stay in view while a sheet scrolls, also in Excel files

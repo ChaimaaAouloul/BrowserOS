@@ -10,6 +10,7 @@ import { openMenu } from '@/os/ui-state';
 import { addDays, clamp, cx, dayKey, uid } from '@/os/util';
 import { POMO_KEY, POMO_START, pomoLeft, pomoSkip, pomoToggle, type PomoState } from '@/lib/pomodoro';
 import type { CalEvent, Task } from '@/lib/data-types';
+import { tick } from '@/lib/tasks';
 import { MIXES, setAmbience, useAmbiencePlayer } from '@/lib/ambience';
 import { daysTo, type Count } from '@/lib/countdown';
 import type { Habit } from '@/apps/habits/logic';
@@ -147,9 +148,7 @@ function TasksWidget() {
             type="checkbox"
             className="size-4 accent-accent"
             checked={false}
-            onChange={() =>
-              setTasks((l) => l.map((x) => (x.id === t.id ? { ...x, done: true, doneAt: Date.now() } : x)))
-            }
+            onChange={() => setTasks((l) => tick(l, t.id, true, dayKey(), uid()))}
           />
           <span className="truncate">{t.title}</span>
         </label>

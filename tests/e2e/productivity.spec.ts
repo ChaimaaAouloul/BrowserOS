@@ -541,7 +541,7 @@ test('sheets: pull a corner to carry on a series, keep the titles in view', asyn
   await expect.poll(async () => (await s.locator('#A1').boundingBox())!.y).toBe(top);
   // Going up, the cell is never under the titles.
   for (let i = 0; i < 20; i++) await page.keyboard.press('ArrowUp');
-  expect((await s.locator('#A73').boundingBox())!.y).toBeGreaterThan(top + 20);
+  await expect.poll(async () => (await s.locator('#A73').boundingBox())!.y).toBeGreaterThan(top + 20);
   expect(errors).toEqual([]);
 });
 
@@ -554,9 +554,10 @@ test('sheets: show only some rows, the others are safe', async ({ page }) => {
   await page.evaluate(() => {
     const data = new DataTransfer();
     data.setData('text/plain', 'Kind\tSold\ntea\t1\nmilk\t2\ntea\t4\nmilk\t8\ncocoa\t16');
-    document.activeElement!.dispatchEvent(
-      new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
-    );
+    // Firefox leaves out the data of a made-up event.
+    const e = new Event('paste', { bubbles: true, cancelable: true });
+    Object.defineProperty(e, 'clipboardData', { value: data });
+    document.activeElement!.dispatchEvent(e);
   });
   const menu = async (name: string) => {
     await s.getByRole('button', { name: 'Rows, columns and sorting' }).click();
@@ -580,5 +581,31 @@ test('sheets: show only some rows, the others are safe', async ({ page }) => {
   await expect(s.locator('#B3')).toHaveText('2');
   await expect(s.locator('#B4')).toHaveText('');
   await expect(s.locator('#B5')).toHaveText('8');
+  expect(errors).toEqual([]);
+});
+
+test('tasks: one that repeats comes back, with its steps', async ({ page }) => {
+  const errors = watch(page);
+  await start(page);
+  await open(page, 'Tasks');
+  const w = win(page, 'tasks');
+  await w.getByLabel('New task').fill('Water the plants every week');
+  await page.keyboard.press('Enter');
+  await w.getByRole('button', { name: /^Water the plants/ }).click();
+  await expect(w.getByLabel('Repeat')).toHaveValue('week');
+  await w.getByRole('button', { name: 'Add a step' }).click();
+  await page.keyboard.type('Fern');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Cactus');
+  await w.getByRole('button', { name: 'Save' }).click();
+  await w.getByRole('checkbox', { name: 'Fern' }).check();
+  await w.getByRole('checkbox', { name: 'Complete Water the plants' }).click();
+  // The next one is there with fresh steps, and goes away when this one is not done after all.
+  await expect(w.getByRole('checkbox', { name: 'Fern' })).not.toBeChecked();
+  await w.getByRole('button', { name: 'Show 1 completed' }).click();
+  await expect(w.getByRole('checkbox', { name: 'Complete Water the plants' })).toHaveCount(2);
+  await w.getByRole('checkbox', { name: 'Complete Water the plants' }).last().uncheck();
+  await expect(w.getByRole('checkbox', { name: 'Complete Water the plants' })).toHaveCount(1);
+  await expect(w.getByRole('checkbox', { name: 'Fern' })).toBeChecked();
   expect(errors).toEqual([]);
 });

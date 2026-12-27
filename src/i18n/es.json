@@ -3987,5 +3987,15 @@
   "Untick all": "Desmarcar todo",
   "Empty cells": "Celdas vacías",
   "{0} more. Search to find them.": "{0} más. Búscalos para encontrarlos.",
-  "Tick at least one entry.": "Marca al menos un valor."
+  "Tick at least one entry.": "Marca al menos un valor.",
+  "Every day": "Cada día",
+  "Monday to Friday": "De lunes a viernes",
+  "Every week": "Cada semana",
+  "Every month": "Cada mes",
+  "Every year": "Cada año",
+  "Smaller steps": "Pasos más pequeños",
+  "Steps of {0}": "Pasos de {0}",
+  "Step {0}": "Paso {0}",
+  "Delete step {0}": "Eliminar el paso {0}",
+  "Add a step": "Añadir un paso"
 }
