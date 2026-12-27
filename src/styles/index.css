@@ -581,6 +581,11 @@
     transform: translateY(210px);
   }
 }
+/* A finger held on these opens our menu, not the one of the phone. */
+:is(button, img, [data-file]) {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+}
 .book-text {
   line-height: 1.6;
   overflow-wrap: break-word;

@@ -35,3 +35,38 @@ test('phone: no app overflows sideways', async ({ page }) => {
   }
   expect(wide).toEqual([]);
 });
+
+test.describe('iPhone', () => {
+  test.use({
+    userAgent:
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+  });
+  test('a finger held on a file opens its menu, and several files can be chosen', async ({ page }) => {
+    const errors = watch(page);
+    await start(page);
+    await page.goto('/?app=files');
+    const w = page.locator('.win[data-app=files]');
+    const item = w.getByRole('option', { name: 'Documents' });
+    const touch = (type: string) =>
+      item.evaluate((el, t) => {
+        const r = el.getBoundingClientRect();
+        const at = { clientX: r.x + 20, clientY: r.y + 20, bubbles: true, isPrimary: true };
+        el.dispatchEvent(new PointerEvent(t, { ...at, pointerType: 'touch', pointerId: 5 }));
+      }, type);
+    // A short touch does nothing, a long one opens the menu.
+    await touch('pointerdown');
+    await touch('pointerup');
+    await page.waitForTimeout(700);
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await touch('pointerdown');
+    await page.getByRole('menuitem', { name: 'Details' }).click();
+    await expect(page.getByRole('dialog').getByText(/Files inside: \d+/)).toBeVisible();
+    await page.getByRole('button', { name: 'Close' }).last().click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await w.getByRole('button', { name: 'Select' }).click();
+    await item.tap();
+    await w.getByRole('option', { name: 'Music' }).tap();
+    await expect(w.getByText(/^2 selected/)).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+});

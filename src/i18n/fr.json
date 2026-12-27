@@ -3894,5 +3894,21 @@
   "Concert": "Concert",
   "Workshop": "Atelier",
   "Sale": "Soldes",
-  "Birthday": "Anniversaire"
+  "Birthday": "Anniversaire",
+  "{0} items": "{0} éléments",
+  "Kind: {0}": "Type : {0}",
+  "Size: {0}": "Taille : {0}",
+  "Files inside: {0}": "Fichiers à l’intérieur : {0}",
+  "Where: {0}": "Emplacement : {0}",
+  "Added: {0}": "Ajouté : {0}",
+  "Changed: {0}": "Modifié : {0}",
+  "Taken": "Prise le",
+  "New album": "Nouvel album",
+  "{0} moved to “{1}”": "{0} déplacée(s) vers « {1} »",
+  "Pictures.zip": "Images.zip",
+  "Chosen pictures": "Images choisies",
+  "{0} chosen": "{0} choisie(s)",
+  "Move to an album": "Déplacer vers un album",
+  "“{0}” moved to Trash": "« {0} » mis à la corbeille",
+  "{0} items moved to Trash": "{0} éléments mis à la corbeille"
 }

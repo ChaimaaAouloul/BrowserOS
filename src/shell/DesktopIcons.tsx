@@ -9,7 +9,7 @@ import {
   Settings2,
   SquareStack,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   createFile,
   createFolder,
@@ -18,13 +18,13 @@ import {
   move,
   readBlob,
   rename,
-  trash,
   useFs,
   type FsNode,
 } from '@/os/fs';
 import { appById, appsFor, launch, openFile } from '@/os/registry';
 import { setSettings, useSettings } from '@/os/settings';
-import { play } from '@/os/sound';
+import { useThumb } from '@/os/thumbs';
+import { trashWithUndo } from '@/os/undo';
 import { askText, openMenu, toastError, type MenuItem } from '@/os/ui-state';
 import { clamp, cx, downloadBlob } from '@/os/util';
 import { tile, useWm } from '@/os/wm';
@@ -84,49 +84,40 @@ export function fileMenu(ids: string[]): MenuItem[] {
     {
       label: 'Move to Trash',
       danger: true,
-      onClick: () => void trash(ids).then(() => play('trash'), toastError),
+      onClick: () => void trashWithUndo(ids),
     },
   ];
 }
 
 export function FileThumb({ node, size }: { node: FsNode; size: number }) {
-  const [url, setUrl] = useState<string | null>(null);
-  const img = node.mime.startsWith('image/') && node.size < 30_000_000;
-  useEffect(() => {
-    if (!img) return;
-    let u = '';
-    let on = true;
-    readBlob(node.id).then(
-      (b) => on && setUrl((u = URL.createObjectURL(b))),
-      () => {},
-    );
-    return () => {
-      on = false;
-      URL.revokeObjectURL(u);
-    };
-  }, [img, node.id, node.modified]);
+  const box = useRef<HTMLSpanElement>(null);
+  const { src } = useThumb(node, box);
   if (node.kind === 'dir') return <AppIcon id="files" size={size} />;
-  if (url)
-    return (
-      <img
-        src={url}
-        alt=""
-        loading="lazy"
-        draggable={false}
-        className="rounded-[calc(var(--radius)*0.6)] bg-white object-cover shadow-md"
-        style={{ width: size, height: size }}
-      />
-    );
   const app = appsFor(node)[0];
   return (
-    <span className="relative block" style={{ width: size, height: size }}>
-      <svg viewBox="0 0 64 64" className="size-full drop-shadow" aria-hidden>
-        <path d="M13 6h26l13 13v36a3 3 0 0 1-3 3H13a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3z" fill="#fbf6ea" />
-        <path d="M39 6v13h13z" fill="#d9cfb8" />
-      </svg>
-      <span className="absolute inset-x-0 bottom-[16%] grid place-items-center">
-        {app ? <AppIcon id={app.id} size={size * 0.44} /> : <FileIcon size={size * 0.35} color="#1c2f36" />}
-      </span>
+    <span ref={box} className="relative block flex-none" style={{ width: size, height: size }}>
+      {src ? (
+        <img
+          src={src}
+          alt=""
+          draggable={false}
+          className="size-full rounded-[calc(var(--radius)*0.6)] bg-white object-cover shadow-md"
+        />
+      ) : (
+        <>
+          <svg viewBox="0 0 64 64" className="size-full drop-shadow" aria-hidden>
+            <path d="M13 6h26l13 13v36a3 3 0 0 1-3 3H13a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3z" fill="#fbf6ea" />
+            <path d="M39 6v13h13z" fill="#d9cfb8" />
+          </svg>
+          <span className="absolute inset-x-0 bottom-[16%] grid place-items-center">
+            {app ? (
+              <AppIcon id={app.id} size={size * 0.44} />
+            ) : (
+              <FileIcon size={size * 0.35} color="#1c2f36" />
+            )}
+          </span>
+        </>
+      )}
     </span>
   );
 }
@@ -278,7 +269,7 @@ export function DesktopIcons() {
       const r = Math.floor((ev.clientY - area.y - 8) / ch);
       const over = items.find((o) => !keys.includes(o.key) && cells.get(o.key)!.join() === `${c},${r}`);
       const ids = fileIds(keys);
-      if (over?.app === 'trash' && ids.length) return void trash(ids).then(() => play('trash'), toastError);
+      if (over?.app === 'trash' && ids.length) return void trashWithUndo(ids);
       if (over?.node?.kind === 'dir' && ids.length) return void move(ids, over.node.id).catch(toastError);
       if (over) return;
       const [c0, r0] = cells.get(it.key)!;
@@ -295,8 +286,7 @@ export function DesktopIcons() {
     if (e.target !== root.current && !(e.target as HTMLElement).closest('[data-icon]')) return;
     const cur = items.find((i) => i.key === sel[sel.length - 1]);
     if (e.key === 'Enter' && cur) sel.forEach((k) => open(items.find((i) => i.key === k)!));
-    else if (e.key === 'Delete' && fileIds(sel).length)
-      void trash(fileIds(sel)).then(() => play('trash'), toastError);
+    else if (e.key === 'Delete' && fileIds(sel).length) void trashWithUndo(fileIds(sel));
     else if (e.key === 'F2' && cur?.node)
       void askText({ title: 'Rename', value: cur.label, ok: 'Rename' }).then((v) =>
         v ? rename(cur.node!.id, v).catch(toastError) : undefined,

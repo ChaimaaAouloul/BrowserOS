@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- iPhone and iPad: holding a finger on a file, picture, icon or window opens its menu, as on other devices
+- Photo Gallery: choose several pictures to move them to an album, download or delete them; photos are sorted by the day they were taken
+- Files: small previews in place of whole photos, details of files and folders, several files at once on phones, and Undo after moving to the Trash
+- Imported files keep their own date
 - E-book Reader: search in the whole book, covers and authors on the shelf, and Arabic or Hebrew books turn their pages from right to left
 - Music shows the title, artist, album and cover written in MP3, FLAC and M4A files, and has favourites, playlists and search
 - Boards: cards have a due date and steps

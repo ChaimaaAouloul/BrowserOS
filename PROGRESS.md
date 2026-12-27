@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-27 17:56 CET — Files and photos
+
+- iPhones never tell a page about a held finger, so no right-click menu could be opened there: fixed, tested with an iPhone's name in Chromium (not on a real iPhone)
+- Files: details, selection of several files on a phone, Undo after the Trash, small previews in place of whole photos
+- Photo Gallery: several pictures at once (album, favourites, download, Trash) and the day a photo was taken, read from the file
+- Imported files keep their date, and files that come back from the Trash too
+
 ## 2026-12-27 17:44 CET — Books
 
 - E-book Reader: search in the whole book with the words around each place, covers and authors on the shelf, and Arabic books turn their pages from right to left (keys, swipes and arrows too)

@@ -23,7 +23,8 @@ import { activeWindow, closeWindow, setCloseGuard, setParams, setTitle, useWm } 
 import { splitName } from './util';
 
 export { useAppData } from './appdata';
-export { deleteWithUndo } from './undo';
+export { useThumb } from './thumbs';
+export { deleteWithUndo, trashWithUndo } from './undo';
 export { useFs, FsError, type FsNode } from './fs';
 export {
   askConfirm,
@@ -31,6 +32,7 @@ export {
   notify,
   openMenu,
   pickFiles,
+  showText,
   toast,
   toastError,
   type MenuItem,

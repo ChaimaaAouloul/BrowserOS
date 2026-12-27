@@ -1,10 +1,14 @@
 // i18n: list
 import { ahead, tr } from '@/i18n';
 import {
+  Check,
+  CheckSquare,
   ChevronLeft,
   ChevronRight,
   Heart,
   Info,
+  Download,
+  FolderInput,
   Pencil,
   Presentation,
   RotateCw,
@@ -15,9 +19,11 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { takenAt } from '@/lib/exif';
 import {
-  canvasBlob,
+  askText,
   clamp,
+  downloadBlob,
   cx,
   formatBytes,
   fs,
@@ -27,61 +33,22 @@ import {
   setSettingsWallpaper,
   toast,
   toastError,
+  trashWithUndo,
   useAppData,
   useFilesOf,
   useFileUrl,
   useFs,
   useKeys,
+  useThumb,
   useWindow,
   type FsNode,
 } from '@/os/sdk';
 import { Button, Empty, Toolbar } from '@/ui';
 
 const TYPES = ['image/'];
-/** Small previews are made once per picture version and kept for the session. */
-const thumbs = new Map<string, Promise<string>>();
-let queue = Promise.resolve();
-function thumb(n: FsNode): Promise<string> {
-  const key = `${n.id}@${n.modified}`;
-  let p = thumbs.get(key);
-  if (!p) {
-    p = queue.then(async () => {
-      const im = await loadImage(await fs.readBlob(n.id));
-      const k = Math.min(1, 360 / Math.min(im.width, im.height));
-      const c = document.createElement('canvas');
-      c.width = Math.max(1, Math.round(im.width * k));
-      c.height = Math.max(1, Math.round(im.height * k));
-      c.getContext('2d')!.drawImage(im, 0, 0, c.width, c.height);
-      return URL.createObjectURL(await canvasBlob(c));
-    });
-    queue = p.then(
-      () => {},
-      () => {},
-    );
-    thumbs.set(key, p);
-  }
-  return p;
-}
 function Thumb({ node }: { node: FsNode }) {
-  const [src, setSrc] = useState('');
-  const [bad, setBad] = useState(false);
   const box = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    let on = true;
-    const io = new IntersectionObserver((e) => {
-      if (!e.some((x) => x.isIntersecting)) return;
-      io.disconnect();
-      thumb(node).then(
-        (u) => on && setSrc(u),
-        () => on && setBad(true),
-      );
-    });
-    io.observe(box.current!);
-    return () => {
-      on = false;
-      io.disconnect();
-    };
-  }, [node]);
+  const { src, bad } = useThumb(node, box);
   return (
     <span ref={box} className="block size-full bg-sunken">
       {src && <img src={src} alt="" draggable={false} className="anim-fade size-full object-cover" />}
@@ -98,11 +65,13 @@ function Viewer({
   id,
   onGo,
   onClose,
+  taken,
 }: {
   list: FsNode[];
   id: string;
   onGo: (id: string) => void;
   onClose: () => void;
+  taken?: number;
 }) {
   const node = list.find((n) => n.id === id);
   const url = useFileUrl(id);
@@ -204,8 +173,7 @@ function Viewer({
           title="Move to Trash"
           onClick={() => {
             const next = list[at + 1] ?? list[at - 1];
-            void fs.trash([id]).catch(toastError);
-            toast('Moved to Trash', { action: { label: 'Undo', run: () => void fs.restore([id]) } });
+            void trashWithUndo([id]);
             if (next) onGo(next.id);
             else onClose();
           }}
@@ -278,13 +246,21 @@ function Viewer({
                 'Changed',
                 new Date(node.modified).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' }),
               ],
+              [
+                'Taken',
+                taken
+                  ? new Date(taken).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' })
+                  : '',
+              ],
               ['In', fs.pathString(node.parentId!)],
-            ].map(([k, val]) => (
-              <div key={k} className="col-span-2 grid grid-cols-subgrid">
-                <dt className="opacity-70">{tr(k)}</dt>
-                <dd className="wrap-anywhere">{val}</dd>
-              </div>
-            ))}
+            ]
+              .filter(([, val]) => val)
+              .map(([k, val]) => (
+                <div key={k} className="col-span-2 grid grid-cols-subgrid">
+                  <dt className="opacity-70">{tr(k)}</dt>
+                  <dd className="wrap-anywhere">{val}</dd>
+                </div>
+              ))}
           </dl>
         )}
       </div>
@@ -295,10 +271,35 @@ export default function Gallery() {
   const win = useWindow();
   const all = useFilesOf(TYPES);
   const nodes = useFs((s) => s.nodes);
-  const [favs] = useAppData<string[]>('gallery.favs', []);
+  const [favs, setFavs] = useAppData<string[]>('gallery.favs', []);
   const [album, setAlbum] = useState('');
   const [open, setOpen] = useState<string | null>(win.params.fileId ?? null);
   const input = useRef<HTMLInputElement>(null);
+  /** The day each photo was taken; 0 when the file does not say. */
+  const [taken, setTaken] = useAppData<Record<string, number>>('gallery.taken', {});
+  /** Pictures being chosen, or null when a click opens them. */
+  const [sel, setSel] = useState<string[] | null>(null);
+  useEffect(() => {
+    const fresh = all.filter((n) => !(n.id in taken));
+    if (!fresh.length) return;
+    let over = false;
+    void (async () => {
+      const found: Record<string, number> = {};
+      for (const n of fresh) {
+        if (over) return;
+        const head = n.mime === 'image/jpeg' && (await fs.readBlob(n.id).catch(() => null));
+        found[n.id] = head ? (takenAt(new Uint8Array(await head.slice(0, 131072).arrayBuffer())) ?? 0) : 0;
+      }
+      if (!over)
+        setTaken((t) => ({
+          ...Object.fromEntries(Object.entries(t).filter(([id]) => fs.getNode(id))),
+          ...found,
+        }));
+    })();
+    return () => {
+      over = true;
+    };
+  }, [all, taken, setTaken]);
   useEffect(() => {
     if (win.params.fileId) {
       setAlbum('');
@@ -308,9 +309,37 @@ export default function Gallery() {
   const albums = [...new Set(all.map((n) => n.parentId!))].map(
     (id) => [id, nodes[id]?.name ?? 'Home'] as const,
   );
-  const list = all.filter((n) => !album || (album === '*' ? favs.includes(n.id) : n.parentId === album));
+  const dateOf = (n: FsNode) => taken[n.id] || n.modified;
+  const list = all
+    .filter((n) => !album || (album === '*' ? favs.includes(n.id) : n.parentId === album))
+    .sort((a, b) => dateOf(b) - dateOf(a));
+  const picked = (sel ?? []).filter((id) => list.some((n) => n.id === id));
+  const moveTo = async (folder: string) => {
+    try {
+      let to = folder;
+      if (!to) {
+        const name = (await askText({ title: 'New album', ok: 'Create' }))?.trim();
+        if (!name) return;
+        to = (await fs.createFolder('pictures', name)).id;
+      }
+      await fs.move(picked, to);
+      toast(`${picked.length} moved to “${fs.getNode(to)?.name}”`);
+      setSel(null);
+    } catch (e) {
+      toastError(e);
+    }
+  };
+  const save = async () => {
+    try {
+      if (picked.length === 1) return downloadBlob(await fs.readBlob(picked[0]), nodes[picked[0]].name);
+      const { zipNodes } = await import('@/lib/zip');
+      downloadBlob(await zipNodes(picked), 'Pictures.zip');
+    } catch (e) {
+      toastError(e);
+    }
+  };
   const months = Map.groupBy(list, (n) =>
-    new Date(n.modified).toLocaleDateString('en', { month: 'long', year: 'numeric' }),
+    new Date(dateOf(n)).toLocaleDateString('en', { month: 'long', year: 'numeric' }),
   );
   const importNow = (files: File[]) =>
     void fs
@@ -348,6 +377,14 @@ export default function Gallery() {
           ))}
         </select>
         <span className="flex-1" />
+        <Button
+          icon={<CheckSquare size={16} />}
+          pressed={!!sel}
+          disabled={!list.length}
+          onClick={() => setSel(sel ? null : [])}
+        >
+          Select
+        </Button>
         <Button icon={<Presentation size={16} />} disabled={!list.length} onClick={() => launch('slideshow')}>
           Slideshow
         </Button>
@@ -355,6 +392,57 @@ export default function Gallery() {
           Add
         </Button>
       </Toolbar>
+      {sel && (
+        <Toolbar label="Chosen pictures">
+          <span className="px-1 text-sm tabular-nums">{picked.length} chosen</span>
+          <Button onClick={() => setSel(picked.length === list.length ? [] : list.map((n) => n.id))}>
+            {picked.length === list.length ? 'None' : 'All'}
+          </Button>
+          <span className="flex-1" />
+          <Button
+            icon={<FolderInput size={16} />}
+            aria-label="Move to an album"
+            title="Move to an album"
+            disabled={!picked.length}
+            onClick={(e) => {
+              const r = e.currentTarget.getBoundingClientRect();
+              openMenu(r.left, r.bottom + 4, [
+                ...fs
+                  .descendants('pictures')
+                  .filter((n) => n.kind === 'dir')
+                  .map((n) => ({ label: n.name, onClick: () => void moveTo(n.id) })),
+                { label: 'Pictures', onClick: () => void moveTo('pictures') },
+                '-',
+                { label: 'New album', onClick: () => void moveTo('') },
+              ]);
+            }}
+          />
+          <Button
+            icon={<Heart size={16} />}
+            aria-label="Add to favourites"
+            title="Add to favourites"
+            disabled={!picked.length}
+            onClick={() => {
+              setFavs((f) => [...new Set([...f, ...picked])]);
+              setSel(null);
+            }}
+          />
+          <Button
+            icon={<Download size={16} />}
+            aria-label="Download"
+            title="Download"
+            disabled={!picked.length}
+            onClick={() => void save()}
+          />
+          <Button
+            icon={<Trash2 size={16} />}
+            aria-label="Move to Trash"
+            title="Move to Trash"
+            disabled={!picked.length}
+            onClick={() => void trashWithUndo(picked).then(() => setSel(null))}
+          />
+        </Toolbar>
+      )}
       <div className="min-h-0 flex-1 overflow-y-auto p-3">
         {!list.length && (
           <Empty title={album === '*' ? 'No favourites yet' : 'No pictures yet'}>
@@ -369,25 +457,42 @@ export default function Gallery() {
                 <li key={n.id}>
                   <button
                     aria-label={n.name}
+                    aria-pressed={sel ? sel.includes(n.id) : undefined}
                     className="relative block aspect-square w-full overflow-hidden rounded-[calc(var(--radius)*0.6)] hover:brightness-110"
-                    onClick={() => setOpen(n.id)}
+                    onClick={() =>
+                      sel
+                        ? setSel(sel.includes(n.id) ? sel.filter((x) => x !== n.id) : [...sel, n.id])
+                        : setOpen(n.id)
+                    }
                     onContextMenu={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
                       openMenu(e.clientX, e.clientY, [
                         { label: 'Open', onClick: () => setOpen(n.id) },
+                        { label: 'Select', onClick: () => setSel([...(sel ?? []), n.id]) },
                         { label: 'Edit', onClick: () => launch('photo-editor', { fileId: n.id }) },
                         { label: 'Use as wallpaper', onClick: () => setSettingsWallpaper(n.id) },
                         '-',
                         {
                           label: 'Move to Trash',
                           danger: true,
-                          onClick: () => void fs.trash([n.id]).catch(toastError),
+                          onClick: () => void trashWithUndo([n.id]),
                         },
                       ]);
                     }}
                   >
                     <Thumb node={n} />
+                    {sel && (
+                      <span
+                        aria-hidden
+                        className={cx(
+                          'absolute start-1.5 top-1.5 grid size-6 place-items-center rounded-full border-2 border-white shadow',
+                          sel.includes(n.id) ? 'bg-accent text-on-accent' : 'bg-black/35',
+                        )}
+                      >
+                        {sel.includes(n.id) && <Check size={14} strokeWidth={3} />}
+                      </span>
+                    )}
                     {favs.includes(n.id) && (
                       <Heart
                         size={16}
@@ -406,6 +511,7 @@ export default function Gallery() {
         <Viewer
           list={list.some((n) => n.id === open) ? list : all}
           id={open}
+          taken={taken[open]}
           onGo={setOpen}
           onClose={() => setOpen(null)}
         />

@@ -32,6 +32,8 @@ export type DialogSpec =
       cancel?: string;
       danger?: boolean;
       extra?: string;
+      /** Nothing to decide: one button. */
+      only?: boolean;
       done: (v: unknown) => void;
     }
   | {
@@ -109,6 +111,9 @@ export const askConfirm = (o: {
   danger?: boolean;
   extra?: string;
 }) => ask<boolean | 'extra'>({ kind: 'confirm', ...o, ok: o.ok ?? 'OK' });
+/** Shows something to read, with one button. */
+export const showText = (title: string, body: string) =>
+  ask<boolean>({ kind: 'confirm', title, body, ok: 'Close', only: true });
 export const askText = (o: { title: string; body?: string; value?: string; ok?: string }) =>
   ask<string | null>({ kind: 'prompt', ...o, value: o.value ?? '', ok: o.ok ?? 'OK' });
 /** Pick files from BrowserOS storage (or import from the device). Resolves file ids. */

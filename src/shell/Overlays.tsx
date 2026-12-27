@@ -353,7 +353,9 @@ function DialogBox({ d }: { d: DialogSpec }) {
               {d.extra}
             </Button>
           )}
-          <Button onClick={cancel}>{(d.kind === 'confirm' && d.cancel) || 'Cancel'}</Button>
+          {!(d.kind === 'confirm' && d.only) && (
+            <Button onClick={cancel}>{(d.kind === 'confirm' && d.cancel) || 'Cancel'}</Button>
+          )}
           <Button
             data-ok
             type="submit"

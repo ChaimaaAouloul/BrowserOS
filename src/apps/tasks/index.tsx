@@ -73,7 +73,7 @@ export default function Tasks() {
   const add = (e: React.FormEvent) => {
     e.preventDefault();
     let title = text.trim();
-    if (!title) return;
+    if (!title) return e.currentTarget.querySelector('input')?.focus();
     // "Call mum !!! tomorrow" works too, in every language of the interface.
     const bang = /(?:^|\s)(!{1,3})(?=\s|$)/.exec(title);
     if (bang) title = title.replace(bang[0], ' ').trim();

@@ -16,6 +16,8 @@ export interface FsNode {
   modified: number;
   /** Set while the node sits in Trash: where it came from. */
   trashedFrom?: string;
+  /** The date it had before, given back when it is restored. */
+  dated?: number;
 }
 
 export const ROOT = 'root';
@@ -194,7 +196,12 @@ export async function createFolder(parentId: string, name = 'New folder'): Promi
 }
 
 /** Create a file. An existing file with the same name is never replaced; the new one gets a number. */
-export async function createFile(parentId: string, name: string, data: Blob | string): Promise<FsNode> {
+export async function createFile(
+  parentId: string,
+  name: string,
+  data: Blob | string,
+  modified = Date.now(),
+): Promise<FsNode> {
   mustDir(parentId);
   const clean = uniqueName(parentId, cleanName(name));
   const blob = typeof data === 'string' ? new Blob([data], { type: mimeOf(clean, 'text/plain') }) : data;
@@ -207,7 +214,7 @@ export async function createFile(parentId: string, name: string, data: Blob | st
     mime: mimeOf(clean, blob.type.split(';')[0] || undefined),
     size: blob.size,
     created: now,
-    modified: now,
+    modified: Math.min(now, modified),
   };
   await commit([n], [], [[n.id, blob]]);
   return n;
@@ -234,9 +241,7 @@ export async function rename(id: string, name: string): Promise<void> {
   if (isSystem(id)) throw new FsError('Built-in folders cannot be renamed.');
   const n = must(id);
   const clean = uniqueName(n.parentId!, cleanName(name), id);
-  await commit([
-    { ...n, name: clean, mime: n.kind === 'file' ? mimeOf(clean, n.mime) : '', modified: Date.now() },
-  ]);
+  await commit([{ ...n, name: clean, mime: n.kind === 'file' ? mimeOf(clean, n.mime) : '' }]);
 }
 
 export async function move(ids: string[], parentId: string): Promise<void> {
@@ -285,6 +290,7 @@ export async function trash(ids: string[]): Promise<void> {
         ...n,
         parentId: TRASH,
         trashedFrom: n.parentId!,
+        dated: n.modified,
         name: uniqueName(TRASH, n.name),
         modified: Date.now(),
       },
@@ -298,8 +304,10 @@ export async function restore(ids: string[]): Promise<void> {
     const n = must(id);
     const home =
       n.trashedFrom && nodes()[n.trashedFrom] && !isTrashed(n.trashedFrom) ? n.trashedFrom : 'documents';
-    const { trashedFrom: _, ...rest } = n;
-    await commit([{ ...rest, parentId: home, name: uniqueName(home, n.name) }]);
+    const { trashedFrom: _, dated, ...rest } = n;
+    await commit([
+      { ...rest, modified: dated ?? n.modified, parentId: home, name: uniqueName(home, n.name) },
+    ]);
   }
 }
 
@@ -335,7 +343,8 @@ export function homeFor(mime: string): FolderId {
 
 export async function importFiles(files: Iterable<File>, parentId?: string): Promise<FsNode[]> {
   const out: FsNode[] = [];
-  for (const f of files) out.push(await createFile(parentId ?? homeFor(f.type || mimeOf(f.name)), f.name, f));
+  for (const f of files)
+    out.push(await createFile(parentId ?? homeFor(f.type || mimeOf(f.name)), f.name, f, f.lastModified));
   return out;
 }
 
@@ -391,7 +400,8 @@ export async function importTree(items: Incoming[], parentId?: string): Promise<
   const out: FsNode[] = [];
   for (const { folders, file } of items) {
     if (CLUTTER.test(file.name)) continue;
-    if (folders.length) out.push(await createFile((await folder(folders)).id, file.name, file));
+    if (folders.length)
+      out.push(await createFile((await folder(folders)).id, file.name, file, file.lastModified));
     else out.push(...(await importFiles([file], parentId)));
   }
   return out;

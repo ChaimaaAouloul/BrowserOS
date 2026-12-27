@@ -2,6 +2,7 @@
 import { ahead, tr } from '@/i18n';
 import {
   ArrowUp,
+  CheckSquare,
   Clipboard,
   Copy,
   Download,
@@ -24,9 +25,10 @@ import {
   fs,
   openFile,
   openMenu,
-  play,
+  showText,
   toast,
   toastError,
+  trashWithUndo,
   uid,
   useAppData,
   useFs,
@@ -57,6 +59,9 @@ export default function Files() {
   const dir = useRef<HTMLInputElement>(null);
   const main = useRef<HTMLDivElement>(null);
   const me = useRef(uid());
+  /** On touch screens a tap opens, unless several files are being chosen. */
+  const [many, setMany] = useState(false);
+  const [, redraw] = useState(0);
   const path = fs.pathOf(folder, nodes);
 
   useEffect(() => win.setTitle(nodes[folder]?.name ?? 'Files'), [win, nodes, folder]);
@@ -103,10 +108,11 @@ export default function Files() {
         ).map((n) => n.id),
       );
   };
-  const del = () => sel.length && run(fs.trash(sel).then(() => (play('trash'), setSel([]))));
+  const del = () => sel.length && trashWithUndo(sel).then(() => setSel([]));
   const cut = (on: boolean) => {
     if (!sel.length) return;
     clip = { ids: sel, cut: on };
+    redraw((n) => n + 1);
     toast(
       `${sel.length} item${sel.length > 1 ? 's' : ''} ${on ? 'ready to move' : 'copied'}. Paste in another folder.`,
     );
@@ -127,7 +133,7 @@ export default function Files() {
   useShortcut('v', () => run(paste()));
 
   const select = (e: React.MouseEvent, n: FsNode) => {
-    if (e.ctrlKey || e.metaKey)
+    if (e.ctrlKey || e.metaKey || many)
       setSel((s) => (s.includes(n.id) ? s.filter((x) => x !== n.id) : [...s, n.id]));
     else if (e.shiftKey && sel.length) {
       const ids = list.map((x) => x.id);
@@ -135,6 +141,28 @@ export default function Files() {
       setSel(ids.slice(a, b + 1));
     } else if (win.mobile) open(n);
     else setSel([n.id]);
+  };
+  const details = (ids: string[]) => {
+    const picked = ids.map((id) => nodes[id]).filter(Boolean);
+    const inside = picked.flatMap((n) => (n.kind === 'dir' ? fs.descendants(n.id) : [n]));
+    const plain = inside.filter((n) => n.kind === 'file');
+    const n = picked[0];
+    const date = (t: number) => new Date(t).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' });
+    const line = (label: string, v: string | number) => tr(label).replace('{0}', String(v));
+    const size = formatBytes(plain.reduce((s, x) => s + x.size, 0));
+    void showText(
+      picked.length === 1 ? n.name : tr('{0} items').replace('{0}', String(picked.length)),
+      [
+        picked.length === 1 && line('Kind: {0}', tr(n.kind === 'dir' ? 'Folder' : kindLabel(n.name, n.mime))),
+        line('Size: {0}', size),
+        (picked.length > 1 || n.kind === 'dir') && line('Files inside: {0}', plain.length),
+        line('Where: {0}', fs.pathString(n.parentId!)),
+        picked.length === 1 && line('Added: {0}', date(n.created)),
+        picked.length === 1 && line('Changed: {0}', date(n.modified)),
+      ]
+        .filter(Boolean)
+        .join('\n'),
+    );
   };
   const told = (m: unknown[]) => void toast(`${m.length} file${m.length === 1 ? '' : 's'} imported`);
   const dropProps = (id: string) => ({
@@ -177,6 +205,7 @@ export default function Files() {
       return openMenu(e.clientX, e.clientY, [
         { label: 'Open', onClick: () => go(n.id) },
         { label: 'Copy', onClick: () => void (clip = { ids, cut: false }) },
+        { label: 'Details', onClick: () => details(ids) },
       ]);
     openMenu(e.clientX, e.clientY, [
       ...fileMenu(ids).slice(0, -1),
@@ -191,6 +220,7 @@ export default function Files() {
             ),
           ),
       },
+      { label: 'Details', onClick: () => details(ids) },
       '-',
       ...fileMenu(ids).slice(-1),
     ]);
@@ -353,6 +383,18 @@ export default function Files() {
             New folder
           </Button>
           <Divider />
+          {win.mobile && (
+            <Button
+              icon={<CheckSquare size={15} />}
+              pressed={many}
+              onClick={() => {
+                setMany(!many);
+                setSel([]);
+              }}
+            >
+              Select
+            </Button>
+          )}
           <Button
             aria-label="Copy"
             icon={<Copy size={15} />}

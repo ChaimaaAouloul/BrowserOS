@@ -22,6 +22,7 @@ import {
   useWm,
 } from '@/os/wm';
 import { Ringing } from './Ringing';
+import { useLongPress } from './long-press';
 import { useServices } from './services';
 import { Dock, MobileBar, Taskbar, TopBar } from './Bar';
 import { DesktopIcons } from './DesktopIcons';
@@ -222,6 +223,7 @@ export function Desktop() {
   useArea(s);
   useGlobalKeys(startParty);
   useServices();
+  useLongPress();
   useEffect(() => {
     if (wins.filter((w) => !w.min).length >= 6) unlock('multitask');
   }, [wins]);

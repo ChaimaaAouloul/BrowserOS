@@ -104,6 +104,27 @@ test('gallery: open, favourite and bring back from the trash', async ({ page }) 
   await expect(g.getByText('No favourites yet')).toBeVisible();
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(g.getByRole('button', { name: 'Tide.png' })).toBeVisible();
+  // Several at once: into a new album, then to the Trash and back.
+  await g.getByLabel('Album').selectOption('');
+  const count = await g.getByRole('listitem').count();
+  await g.getByRole('button', { name: 'Select', exact: true }).click();
+  await g.getByRole('listitem').getByRole('button').nth(0).click();
+  await g.getByRole('listitem').getByRole('button').nth(1).click();
+  await expect(g.getByText('2 chosen')).toBeVisible();
+  await g.getByRole('button', { name: 'Move to an album' }).click();
+  await page.getByRole('menuitem', { name: 'New album' }).click();
+  await page.getByRole('dialog').getByRole('textbox').fill('Summer');
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('2 moved to “Summer”')).toBeVisible();
+  await g.getByLabel('Album').selectOption({ label: 'Summer' });
+  await expect(g.getByRole('listitem')).toHaveCount(2);
+  await g.getByLabel('Album').selectOption('');
+  await g.getByRole('button', { name: 'Select', exact: true }).click();
+  await g.getByRole('button', { name: 'All', exact: true }).click();
+  await g.getByRole('button', { name: 'Move to Trash' }).click();
+  await expect(g.getByText('No pictures yet')).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).last().click();
+  await expect(g.getByRole('listitem')).toHaveCount(count);
   expect(errors).toEqual([]);
 });
 
