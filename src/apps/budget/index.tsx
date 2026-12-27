@@ -2,7 +2,7 @@
 import { tr } from '@/i18n';
 import { ChevronLeft, ChevronRight, Download, Plus } from 'lucide-react';
 import { useState } from 'react';
-import { askConfirm, cx, dayKey, saveAs, toast, uid, useAppData } from '@/os/sdk';
+import { askConfirm, cx, dayKey, deleteWithUndo, saveAs, toast, uid, useAppData } from '@/os/sdk';
 import { changeFrom, inCurrency, inMonth, stopFrom, toCents, type Entry } from '@/lib/budget';
 import { Button, Empty, Field, Segmented, Sheet, Toolbar } from '@/ui';
 import { Year } from './Year';
@@ -93,7 +93,9 @@ export default function Budget() {
         })
       : 'extra';
     if (!answer) return;
-    setList(answer === true ? stopFrom(list, edit.id, month) : list.filter((e) => e.id !== edit.id));
+    deleteWithUndo('budget.entries', edit.note || tr(edit.cat), () =>
+      setList(answer === true ? stopFrom(list, edit.id, month) : list.filter((e) => e.id !== edit.id)),
+    );
     setEdit(null);
   };
   return (

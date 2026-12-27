@@ -2,7 +2,18 @@
 import { tr } from '@/i18n';
 import { ArrowLeft, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { askConfirm, askText, dayKey, play, shuffle, toast, uid, useAppData, useKeys } from '@/os/sdk';
+import {
+  askConfirm,
+  askText,
+  dayKey,
+  deleteWithUndo,
+  play,
+  shuffle,
+  toast,
+  uid,
+  useAppData,
+  useKeys,
+} from '@/os/sdk';
 import { Button, Empty, Field, Sheet } from '@/ui';
 import { parseCards, review, type Card, type Grade } from './logic';
 
@@ -209,7 +220,12 @@ export default function Flashcards() {
                 {deck.cards.some((c) => c.id === edit.id) && (
                   <Button
                     className="me-auto"
-                    onClick={() => (setCards((l) => l.filter((c) => c.id !== edit.id)), setEdit(null))}
+                    onClick={() => {
+                      deleteWithUndo('flashcards.decks', edit.front, () =>
+                        setCards((l) => l.filter((c) => c.id !== edit.id)),
+                      );
+                      setEdit(null);
+                    }}
                   >
                     Delete
                   </Button>

@@ -32,6 +32,12 @@ test('calendar: move one of a series with the mouse, delete those after it, a ho
   await w.getByLabel('Change or delete').selectOption({ label: 'This one and those after it' });
   await w.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(w.getByRole('button', { name: /Piano/ })).toHaveCount(2);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(w.getByRole('button', { name: /Piano/ })).toHaveCount(4);
+  await piano(23).click();
+  await w.getByLabel('Change or delete').selectOption('on');
+  await w.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(w.getByRole('button', { name: /Piano/ })).toHaveCount(2);
 
   await w.getByRole('button', { name: 'New event' }).click();
   await w.getByLabel('Title').fill('Holiday');

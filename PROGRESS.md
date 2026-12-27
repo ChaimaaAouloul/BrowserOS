@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-27 16:34 CET — Undo
+
+- Undo after deleting: tasks, events, notes, cards, flashcards, countdowns, budget entries, shopping items and lists. Later changes stay when something is brought back
+- Calendar files: the time zone names of Outlook are understood ("Eastern Standard Time")
+- Full Playwright run on the version before this one: 163 of 163
+- README and RAPPORT.md brought up to date
+
 ## 2026-12-27 16:22 CET — Data safety
 
 - Found while testing in Firefox on a busy machine: a change made just before the tab closed could be lost, because browsers do not wait for IndexedDB. What is not confirmed yet is now also kept in localStorage and read at the next start; tested in Chrome, Firefox and Safari with writes that never arrive

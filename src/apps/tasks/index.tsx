@@ -4,7 +4,18 @@ import { ArrowLeft, CalendarDays, Flag, Inbox, ListPlus, Repeat2, Star, Trash2, 
 import { useMemo, useState } from 'react';
 import type { Task } from '@/lib/data-types';
 import { readRepeat, tick, type Repeat } from '@/lib/tasks';
-import { addDays, askConfirm, askText, cx, dayKey, fromDayKey, play, uid, useAppData } from '@/os/sdk';
+import {
+  addDays,
+  askConfirm,
+  askText,
+  cx,
+  dayKey,
+  deleteWithUndo,
+  fromDayKey,
+  play,
+  uid,
+  useAppData,
+} from '@/os/sdk';
 import { Button, Empty, Field, Sheet, Split } from '@/ui';
 
 const PRIO = ['None', 'Low', 'Medium', 'High'] as const;
@@ -285,7 +296,12 @@ export default function Tasks() {
             <>
               <Button
                 className="me-auto"
-                onClick={() => (setTasks((l) => l.filter((t) => t.id !== edit.id)), setEdit(null))}
+                onClick={() => {
+                  deleteWithUndo('tasks.items', edit.title, () =>
+                    setTasks((l) => l.filter((t) => t.id !== edit.id)),
+                  );
+                  setEdit(null);
+                }}
               >
                 Delete
               </Button>

@@ -1,7 +1,7 @@
 // i18n: list
 import { Copy, Pencil, Plus, Printer, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
-import { askConfirm, askText, cx, play, toast, uid, useAppData } from '@/os/sdk';
+import { askText, cx, deleteWithUndo, play, toast, uid, useAppData } from '@/os/sdk';
 import { addTo, firstList, remember, split, suggest, type List, type Usual } from '@/lib/shopping';
 import { Button, Empty, Toolbar } from '@/ui';
 
@@ -44,7 +44,9 @@ export default function Shopping() {
         tone="ghost"
         icon={<X size={15} />}
         aria-label={`Remove ${i.text}`}
-        onClick={() => patch(list.items.filter((x) => x.id !== i.id))}
+        onClick={() =>
+          deleteWithUndo('shopping.lists', i.text, () => patch(list.items.filter((x) => x.id !== i.id)))
+        }
       />
     </li>
   );
@@ -117,11 +119,9 @@ export default function Shopping() {
             icon={<Trash2 size={16} />}
             aria-label="Delete this list"
             title="Delete this list"
-            onClick={async () => {
-              if (!(await askConfirm({ title: `Delete “${list.name}”?`, ok: 'Delete', danger: true })))
-                return;
+            onClick={() => {
               const rest = lists.filter((l) => l.id !== list.id);
-              setLists(rest);
+              deleteWithUndo('shopping.lists', list.name, () => setLists(rest));
               setAt(rest[0].id);
             }}
           />

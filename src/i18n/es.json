@@ -4035,5 +4035,7 @@
   "Rename this list": "Cambiar el nombre de la lista",
   "You often buy": "Sueles comprar",
   "Start {0} min": "Iniciar {0} min",
-  "Stop the timer": "Detener el temporizador"
+  "Stop the timer": "Detener el temporizador",
+  "“{0}” deleted": "«{0}» eliminado",
+  "Deleted": "Eliminado"
 }

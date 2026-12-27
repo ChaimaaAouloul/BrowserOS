@@ -4,20 +4,23 @@ Mis à jour le 27 décembre 2026.
 
 ## Fait
 
-- Bureau complet dans le navigateur : 91 applications, 16 thèmes, 12 widgets, fichiers, corbeille, sauvegarde avec mot de passe, fonctionnement hors connexion.
+- Bureau complet dans le navigateur : 92 applications, 16 thèmes, widgets, fichiers, corbeille, sauvegarde avec mot de passe, fonctionnement hors connexion.
+- Quatre langues : français, anglais, espagnol, arabe (de droite à gauche).
+- Documents, Sheets et Slides ouvrent et écrivent les fichiers Word, Excel et PowerPoint. Le Calendrier échange des fichiers `.ics`.
 - Site : https://chaimaaaouloul.github.io/BrowserOS/ (le bureau est à l'adresse `/app/`).
 - Dépôt public, description, sujets, README avec animations, documentation.
-- Interface en français : elle suit la langue du navigateur, ou le choix fait dans Réglages > Apparence.
-- Tests : unitaires, dans Chromium, Firefox et le moteur de Safari à chaque modification. Un robot a fait environ 16 000 actions au hasard, sur ordinateur et téléphone, sans plantage.
+- Tests : unitaires, puis Chromium, Firefox et le moteur de Safari à chaque modification. Un robot clique au hasard dans toutes les applications, sans plantage.
+- Dernière protection ajoutée : un changement fait juste avant de fermer l'onglet n'est plus perdu, même si le disque est lent.
 
 ## Reste à faire
 
-- Traductions espagnole et arabe.
+- Relecture de l'espagnol et de l'arabe par une personne dont c'est la langue.
 - Essais sur un vrai iPhone et un vrai iPad, micro et enregistrement d'écran avec un vrai appareil, sons à l'oreille.
+- Ouvrir nos fichiers dans les vrais Word, Excel et PowerPoint : vérifiés seulement avec LibreOffice et des bibliothèques Python.
 - Publier les annonces de `LAUNCH.md` : ce sont des brouillons, rien n'a été posté.
 
 ## Décisions et blocages
 
 - Les choix sont notés dans `DECISIONS.md`. Un autre projet libre s'appelle aussi BrowserOS : à trancher avant un grand lancement.
-- L'objectif demandait 12 heures de travail. La séance du 26 décembre s'est arrêtée sur une erreur vers 14 h 35, après environ 4 heures ; elle a repris le 27 au matin.
+- Travail en deux séances : environ 4 heures le 26 décembre (arrêt sur une erreur), le reste le 27.
 - Aucun paiement, aucune option payante.

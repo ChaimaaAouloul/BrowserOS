@@ -3856,5 +3856,7 @@
   "Rename this list": "Renommer cette liste",
   "You often buy": "Vous achetez souvent",
   "Start {0} min": "Lancer {0} min",
-  "Stop the timer": "Arrêter le minuteur"
+  "Stop the timer": "Arrêter le minuteur",
+  "“{0}” deleted": "« {0} » supprimé",
+  "Deleted": "Supprimé"
 }

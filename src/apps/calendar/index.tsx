@@ -8,6 +8,7 @@ import {
   addDays,
   cx,
   dayKey,
+  deleteWithUndo,
   downloadBlob,
   openMenu,
   toast,
@@ -444,7 +445,12 @@ export default function Calendar() {
           event={edit.event}
           onClose={() => setEdit(null)}
           onSave={save}
-          onDelete={(scope) => (setEvents((l) => removeAt(l, edit.event.id, edit.at, scope)), setEdit(null))}
+          onDelete={(scope) => (
+            deleteWithUndo('calendar.events', edit.event.title, () =>
+              setEvents((l) => removeAt(l, edit.event.id, edit.at, scope)),
+            ),
+            setEdit(null)
+          )}
         />
       )}
     </div>

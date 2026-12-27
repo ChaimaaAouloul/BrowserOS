@@ -1,3 +1,4 @@
+import { putBack } from '@/os/undo';
 import { describe, expect, it } from 'vitest';
 import { calculate } from '@/lib/calc';
 import { occursOn } from '@/lib/calendar';
@@ -203,4 +204,11 @@ describe('other', () => {
       '15 KB',
       '2.5 MB',
     ]));
+});
+
+it('brings back what was deleted and keeps later changes', () => {
+  const [a, b, c] = ['a', 'b', 'c'].map((id) => ({ id, n: 1 }));
+  expect(putBack([a, { ...c, n: 2 }], [a, b, c], [a, c])).toEqual([a, b, { ...c, n: 2 }]);
+  const cut = { ...b, n: 5 };
+  expect(putBack([a, cut], [a, b], [a, cut])).toEqual([a, b]);
 });

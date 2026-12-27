@@ -1,6 +1,6 @@
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
-import { cx, dayKey, fromDayKey, uid, useAppData, useNow } from '@/os/sdk';
+import { cx, dayKey, deleteWithUndo, fromDayKey, uid, useAppData, useNow } from '@/os/sdk';
 import { daysTo, type Count } from '@/lib/countdown';
 import { Button, Empty, Field, Sheet, Toolbar } from '@/ui';
 
@@ -61,7 +61,9 @@ export default function Countdowns() {
               {list.some((c) => c.id === edit.id) && (
                 <Button
                   onClick={() => {
-                    setList(list.filter((c) => c.id !== edit.id));
+                    deleteWithUndo('countdowns', edit.name, () =>
+                      setList(list.filter((c) => c.id !== edit.id)),
+                    );
                     setEdit(null);
                   }}
                 >

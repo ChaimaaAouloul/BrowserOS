@@ -4319,5 +4319,7 @@
   "Rename this list": "إعادة تسمية القائمة",
   "You often buy": "تشتري غالبًا",
   "Start {0} min": "ابدأ {0} دقيقة",
-  "Stop the timer": "إيقاف المؤقت"
+  "Stop the timer": "إيقاف المؤقت",
+  "“{0}” deleted": "حُذف «{0}»",
+  "Deleted": "حُذف"
 }

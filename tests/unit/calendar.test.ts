@@ -107,9 +107,12 @@ describe('calendar files', () => {
     expect(file('DTSTART:20261224T220000', 'DTEND:20261225T000000')[0]).toMatchObject({ end: '23:59' });
   });
   it('turns the time of another zone into the one here', () => {
-    const [a, b] = ['DTSTART;TZID=America/New_York:20260702T090000', 'DTSTART:20260702T130000Z'].map(
-      (x) => fromIcs(`BEGIN:VCALENDAR\nBEGIN:VEVENT\n${x}\nEND:VEVENT`)[0],
-    );
+    const [a, b, c] = [
+      'DTSTART;TZID=America/New_York:20260702T090000',
+      'DTSTART:20260702T130000Z',
+      'DTSTART;TZID="Eastern Standard Time":20260702T090000',
+    ].map((x) => fromIcs(`BEGIN:VCALENDAR\nBEGIN:VEVENT\n${x}\nEND:VEVENT`)[0]);
     expect([a.date, a.start]).toEqual([b.date, b.start]);
+    expect([c.date, c.start]).toEqual([b.date, b.start]);
   });
 });

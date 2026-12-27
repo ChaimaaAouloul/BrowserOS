@@ -25,7 +25,7 @@ It is not an operating system. It is what an operating system feels like, withou
 
 ## Works with the files you have
 
-Documents opens and writes Word files, Sheets does the same with Excel and CSV, Slides with PowerPoint, charts included, PDF annotates, signs and merges, and the E-book Reader opens EPUB. Pictures, music, videos and ZIP archives open too. Everything is read on your device.
+Documents opens and writes Word files, Sheets does the same with Excel and CSV, Slides with PowerPoint, charts included, PDF annotates, signs and merges, and the E-book Reader opens EPUB. Pictures, music, videos and ZIP archives open too. Calendar opens and writes `.ics` files, the format other calendars share, with repeats and time zones. Everything is read on your device.
 
 ![Sheets with a chart, in front of a presentation](site/shots/office.webp)
 

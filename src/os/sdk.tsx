@@ -23,6 +23,7 @@ import { activeWindow, closeWindow, setCloseGuard, setParams, setTitle, useWm } 
 import { splitName } from './util';
 
 export { useAppData } from './appdata';
+export { deleteWithUndo } from './undo';
 export { useFs, FsError, type FsNode } from './fs';
 export {
   askConfirm,

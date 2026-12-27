@@ -2,7 +2,7 @@
 import { tr } from '@/i18n';
 import { ArrowLeft, ArrowRight, MoreHorizontal, Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { askConfirm, askText, cx, openMenu, uid, useAppData } from '@/os/sdk';
+import { askConfirm, askText, cx, deleteWithUndo, openMenu, uid, useAppData } from '@/os/sdk';
 import { Button, Field, Sheet, Toolbar } from '@/ui';
 
 interface Card {
@@ -334,8 +334,10 @@ export default function Kanban() {
               <Button
                 className="me-auto"
                 onClick={() => {
-                  setCols((l) =>
-                    l.map((c) => ({ ...c, cards: c.cards.filter((x) => x.id !== edit.card.id) })),
+                  deleteWithUndo('kanban.boards', edit.card.title, () =>
+                    setCols((l) =>
+                      l.map((c) => ({ ...c, cards: c.cards.filter((x) => x.id !== edit.card.id) })),
+                    ),
                   );
                   setEdit(null);
                 }}

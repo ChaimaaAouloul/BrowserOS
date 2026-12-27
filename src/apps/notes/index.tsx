@@ -2,7 +2,7 @@
 import { tr } from '@/i18n';
 import { ArrowLeft, FileDown, FolderPlus, Pin, Plus, Search, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { askConfirm, askText, cx, saveAs, uid, useAppData } from '@/os/sdk';
+import { askConfirm, askText, cx, deleteWithUndo, saveAs, uid, useAppData } from '@/os/sdk';
 import { Button, Empty, Split } from '@/ui';
 import { htmlToText, RichText, sanitizeHtml } from '@/ui/RichText';
 
@@ -58,19 +58,11 @@ export default function Notes() {
     setOpen(true);
     setTimeout(() => document.querySelector<HTMLElement>('[data-app=notes] [contenteditable]')?.focus(), 60);
   };
-  const remove = async () => {
-    if (
-      !note ||
-      (htmlToText(note.html) &&
-        !(await askConfirm({
-          title: `Delete “${titleOf(note)}”?`,
-          body: 'Notes do not go to the Trash. This cannot be undone.',
-          ok: 'Delete note',
-          danger: true,
-        })))
-    )
-      return;
-    setNotes((l) => l.filter((n) => n.id !== note.id));
+  const remove = () => {
+    if (!note) return;
+    const go = () => setNotes((l) => l.filter((n) => n.id !== note.id));
+    if (htmlToText(note.html)) deleteWithUndo('notes.items', titleOf(note), go);
+    else go();
     setId(list.find((n) => n.id !== note.id)?.id ?? null);
     setOpen(false);
   };
