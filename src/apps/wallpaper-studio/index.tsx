@@ -178,7 +178,9 @@ export default function WallpaperStudio() {
         <Field label="Picture size">
           <select className="field" value={size} onChange={(e) => setSize(e.target.value)}>
             {Object.keys(SIZES).map((s) => (
-              <option key={s}>{s}</option>
+              <option key={s} value={s}>
+                {s}
+              </option>
             ))}
           </select>
         </Field>

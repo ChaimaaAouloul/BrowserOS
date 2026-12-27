@@ -16,7 +16,10 @@ export const onAppDataError = (f: (e: unknown) => void) => (onError = f);
 const emit = (key: string) => listeners.get(key)?.forEach((f) => f());
 
 export async function initAppData(): Promise<void> {
-  for (const [k, v] of await db.entries('appdata')) cache.set(k, v);
+  for (const [k, v] of await db.entries('appdata')) {
+    // Keys with @ hold things only this device can use, such as the folder of lib/mirror.
+    if (!k.startsWith('@')) cache.set(k, v);
+  }
   if (typeof window === 'undefined') return;
   if (typeof BroadcastChannel !== 'undefined') {
     channel = new BroadcastChannel('browseros-appdata');

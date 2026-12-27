@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { unlock } from '@/os/achievements';
 import { createBackup, eraseEverything, readBackup, restoreBackup } from '@/os/backup';
 import { useWm } from '@/os/wm';
@@ -12,6 +12,15 @@ import {
   useAppData,
   useFs,
 } from '@/os/sdk';
+import {
+  canMirror,
+  chooseFolder,
+  copyNow,
+  forgetFolder,
+  setAuto,
+  startMirror,
+  useMirror,
+} from '@/lib/mirror';
 import { isLocked, lockFile, unlockFile } from '@/lib/lock';
 import { Button, Field } from '@/ui';
 
@@ -19,6 +28,59 @@ import { Button, Field } from '@/ui';
 function restart() {
   useWm.setState({ wins: [] });
   setTimeout(() => location.reload(), 80);
+}
+function Folder() {
+  const { state, saved, count, error } = useMirror();
+  const [checked, setChecked] = useState(false);
+  useEffect(() => void startMirror().finally(() => setChecked(true)), []);
+  const run = (p: Promise<unknown>) => void p.catch(toastError);
+  if (!checked) return null;
+  return (
+    <section className="mt-3 grid justify-items-start gap-2 rounded-[calc(var(--radius)*1.4)] bg-sunken p-4">
+      <h2 className="font-semibold">Copy to a folder on this computer</h2>
+      <p className="text-sm text-muted">
+        Your files as normal files, plus a complete backup. BrowserOS makes its own folder there and never
+        deletes anything from it.
+      </p>
+      {!saved ? (
+        <Button onClick={() => run(chooseFolder())}>Choose a folder</Button>
+      ) : (
+        <>
+          <p className="text-sm font-medium">{String(saved.name)}</p>
+          <p role="status" className="text-sm text-muted">
+            {state === 'busy'
+              ? `Copying, ${count} files done`
+              : state === 'ask'
+                ? 'The browser needs your permission again before it can write there.'
+                : (error ??
+                  (saved.last
+                    ? `Up to date on ${new Date(saved.last).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}.`
+                    : 'Nothing has been copied yet.'))}
+          </p>
+          <label className="flex min-h-9 items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="size-4 accent-accent"
+              checked={saved.auto}
+              onChange={(e) => run(setAuto(e.target.checked))}
+            />
+            Copy new and changed files while BrowserOS is open
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <Button tone="primary" disabled={state === 'busy'} onClick={() => run(copyNow(true))}>
+              {state === 'ask' ? 'Allow and copy' : 'Copy now'}
+            </Button>
+            <Button disabled={state === 'busy'} onClick={() => run(chooseFolder())}>
+              Choose another folder
+            </Button>
+            <Button disabled={state === 'busy'} onClick={() => run(forgetFolder())}>
+              Stop copying
+            </Button>
+          </div>
+        </>
+      )}
+    </section>
+  );
 }
 export default function Backup() {
   const [last, setLast] = useAppData<number | null>('backup.last', null);
@@ -168,6 +230,7 @@ export default function Backup() {
           </p>
         </form>
       </section>
+      {canMirror() && <Folder />}
       <section className="mt-3 grid justify-items-start gap-2 rounded-[calc(var(--radius)*1.4)] bg-sunken p-4">
         <h2 className="font-semibold">Restore</h2>
         <p className="text-sm text-muted">The file is checked completely before anything is replaced.</p>

@@ -3498,5 +3498,22 @@
   "jkl;": "jklm",
   "asdfghjkl": "qsdfghjklm",
   "qwertyuiop": "azertyuiop",
-  "zxcvbnm": "wxcvbn"
+  "zxcvbnm": "wxcvbn",
+  "Copy to a folder on this computer": "Copier dans un dossier de cet ordinateur",
+  "Choose a folder": "Choisir un dossier",
+  "Copying, {0} files done": "Copie en cours, {0} fichiers faits",
+  "The browser needs your permission again before it can write there.": "Le navigateur a de nouveau besoin de votre accord avant d’écrire à cet endroit.",
+  "Up to date on {0}.": "À jour le {0}.",
+  "Nothing has been copied yet.": "Rien n’a encore été copié.",
+  "{0}Copy new and changed files while BrowserOS is open": "{0}Copier les fichiers nouveaux ou modifiés tant que BrowserOS est ouvert",
+  "Allow and copy": "Autoriser et copier",
+  "Copy now": "Copier maintenant",
+  "Choose another folder": "Choisir un autre dossier",
+  "Stop copying": "Arrêter la copie",
+  "BrowserOS copy": "Copie de BrowserOS",
+  "BrowserOS copy {0}": "Copie de BrowserOS {0}",
+  "BrowserOS backup.zip": "Sauvegarde BrowserOS.zip",
+  "The folder is no longer there. Choose another one.": "Le dossier n’est plus là. Choisissez-en un autre.",
+  "Some files could not be written. Check the free space on the disk, then try again.": "Certains fichiers n’ont pas pu être écrits. Vérifiez la place libre sur le disque, puis réessayez.",
+  "Your files as normal files, plus a complete backup. BrowserOS makes its own folder there and never deletes anything from it.": "Vos fichiers sous forme de fichiers normaux, plus une sauvegarde complète. BrowserOS y crée son propre dossier et n’y supprime jamais rien."
 }

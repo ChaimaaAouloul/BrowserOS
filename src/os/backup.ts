@@ -137,7 +137,8 @@ export async function restoreBackup({ raw }: BackupInfo): Promise<void> {
         put: [n.id, new Blob([raw.data[`data/${n.id}`] as BlobPart], { type: n.mime })],
       });
   }
-  for (const [k, v] of Object.entries(raw.appData)) ops.push({ store: 'appdata', put: [k, v] });
+  for (const [k, v] of Object.entries(raw.appData))
+    if (!k.startsWith('@')) ops.push({ store: 'appdata', put: [k, v] });
   await db.write(ops);
   forgetAppData();
   localStorage.removeItem('browseros.session');

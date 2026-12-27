@@ -98,7 +98,9 @@ export default function Typing() {
         >
           <option value="">Speed test</option>
           {Object.keys(LESSONS).map((l) => (
-            <option key={l}>{l}</option>
+            <option key={l} value={l}>
+              {l}
+            </option>
           ))}
         </select>
         <Spacer />

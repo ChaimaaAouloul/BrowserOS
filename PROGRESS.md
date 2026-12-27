@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-27 10:32 CET — Copy to a folder of the computer
+
+- Backup can copy files into a real folder of the computer (Chrome, Edge): one way, inside a new folder it makes itself, never deleting; it follows changes while BrowserOS is open. Tested in Chromium with the browser's private folder standing in for a disk folder; the real folder dialog was not exercised
+- Found by the random clicks in French: Piano and Music Studio crashed after choosing an instrument, because lists without explicit values saved the translated word. Fixed in all nine lists, with a test that forbids it
+- Unit test on French texts: longer time limit, it failed when the machine was busy
+- Physics Sandbox: a scene chosen right after opening was replaced by Tower on a slow machine. This was the cause of the test that failed now and then
+
 ## 2026-12-27 10:25 CET — French website
 
 - The website has a French version at /fr/, built from the same page: `site/fr.json` holds the texts, and the build stops if one of them no longer matches the page

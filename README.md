@@ -26,7 +26,7 @@ It is not an operating system. It is what an operating system feels like, withou
 - **No account, no server.** Files, notes and settings live in your browser's own storage.
 - **Nothing leaves the desktop.** A content security policy makes the browser block every connection to another address, and a test checks it.
 - **Works offline** after the first complete visit, and installs like an app.
-- **One file to take with you.** Backup saves everything as a ZIP and checks it completely before restoring.
+- **One file to take with you.** Backup saves everything as a ZIP and checks it completely before restoring. In Chrome and Edge it can also copy your files into a real folder and keep it up to date.
 
 Because the data is only on your device, clearing the site's data deletes it. Make a backup from time to time.
 

@@ -164,7 +164,9 @@ export default function Drums() {
         >
           <option value="">Load a beat</option>
           {Object.keys(KITS).map((k) => (
-            <option key={k}>{k}</option>
+            <option key={k} value={k}>
+              {k}
+            </option>
           ))}
         </select>
         <Button tone="ghost" aria-label="Random beat" icon={<Dices size={16} />} onClick={random} />

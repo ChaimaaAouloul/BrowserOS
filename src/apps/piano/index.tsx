@@ -219,7 +219,9 @@ export default function Piano() {
           onChange={(e) => setInst(e.target.value as Instrument)}
         >
           {INSTRUMENTS.map((i) => (
-            <option key={i}>{i}</option>
+            <option key={i} value={i}>
+              {i}
+            </option>
           ))}
         </select>
         <Segmented
@@ -310,7 +312,9 @@ export default function Piano() {
           >
             <option value="">Free play</option>
             {Object.keys(SONGS).map((s) => (
-              <option key={s}>{s}</option>
+              <option key={s} value={s}>
+                {s}
+              </option>
             ))}
           </select>
         </label>

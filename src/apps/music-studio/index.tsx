@@ -280,7 +280,9 @@ export default function MusicStudio() {
           onChange={(e) => setSong((s) => ({ ...s, scale: e.target.value }))}
         >
           {Object.keys(SCALES).map((s) => (
-            <option key={s}>{s}</option>
+            <option key={s} value={s}>
+              {s}
+            </option>
           ))}
         </select>
         <Segmented
@@ -344,7 +346,9 @@ export default function MusicStudio() {
                   onChange={(e) => patch(t.id, { inst: e.target.value as Instrument })}
                 >
                   {INSTRUMENTS.map((i) => (
-                    <option key={i}>{i}</option>
+                    <option key={i} value={i}>
+                      {i}
+                    </option>
                   ))}
                 </select>
               )}

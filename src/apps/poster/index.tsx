@@ -387,7 +387,9 @@ export default function Poster() {
                       onChange={(e) => patch({ font: e.target.value })}
                     >
                       {Object.keys(FONTS).map((f) => (
-                        <option key={f}>{f}</option>
+                        <option key={f} value={f}>
+                          {f}
+                        </option>
                       ))}
                     </select>
                   </Field>

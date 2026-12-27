@@ -10,7 +10,7 @@ import '@fontsource-variable/space-grotesk/index.css';
 import './styles/index.css';
 import { createRoot } from 'react-dom/client';
 import { initAppData } from './os/appdata';
-import { openDb } from './os/db';
+import { get, openDb } from './os/db';
 import { initFs } from './os/fs';
 import { appById, launch } from './os/registry';
 import { lookFromHash, setSettings, settings } from './os/settings';
@@ -29,6 +29,7 @@ async function boot() {
   // Ask the browser not to evict our data under storage pressure.
   void navigator.storage?.persist?.().catch(() => {});
   registerServiceWorker();
+  if (await get('appdata', '@folder')) void import('./lib/mirror').then((m) => m.startMirror());
 
   const shared = lookFromHash(location.hash);
   if (location.hash.startsWith('#look=')) history.replaceState(null, '', location.pathname + location.search);

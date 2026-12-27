@@ -35,8 +35,15 @@ describe('translation', () => {
       .map(([k, file]) => `${file}: ${k}`)
       .filter((k) => !/Lorem ipsum|sans-serif|Pixel art/.test(k));
     expect(missing).toEqual([]);
-  });
+  }, 30_000);
   it('keeps the values inside translated sentences', () => {
     expect(Object.entries(dict).filter(([k, v]) => holes(k) !== holes(v))).toEqual([]);
+  });
+  it('gives every choice in a list a value, or the translated word would be saved', () => {
+    const files = import.meta.glob('/src/**/*.tsx', { query: '?raw', import: 'default', eager: true });
+    const bad = Object.entries(files as Record<string, string>).filter(([, s]) =>
+      [...s.matchAll(/<option(?=[\s>])((?:[^>]|=>)*?)>/g)].some((m) => !/\bvalue=/.test(m[1])),
+    );
+    expect(bad.map(([f]) => f)).toEqual([]);
   });
 });

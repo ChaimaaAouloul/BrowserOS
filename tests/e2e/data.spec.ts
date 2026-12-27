@@ -142,3 +142,55 @@ test('a folder of the computer keeps its structure', async ({ page }, info) => {
   await expect(win(page, 'editor').getByRole('textbox', { name: 'Text' })).toHaveValue('By train');
   expect(errors).toEqual([]);
 });
+
+test('copies files to a folder of the computer, keeps up, and deletes nothing', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'only Chromium browsers offer this');
+  const errors = watch(page);
+  // The browser's private folder stands in for one of the computer: same interface, no dialog.
+  await page.addInitScript(() => {
+    Object.assign(window, { showDirectoryPicker: () => navigator.storage.getDirectory() });
+  });
+  await start(page);
+  await page.evaluate(async () => {
+    const d = await navigator.storage.getDirectory();
+    await d.getDirectoryHandle('BrowserOS copy', { create: true });
+  });
+  const tree = () =>
+    page.evaluate(async () => {
+      const out: string[] = [];
+      const walk = async (d: FileSystemDirectoryHandle, at: string) => {
+        for await (const [n, h] of (
+          d as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }
+        ).entries())
+          if (h.kind === 'directory') await walk(h as FileSystemDirectoryHandle, `${at}${n}/`);
+          else out.push(at + n);
+      };
+      await walk(await navigator.storage.getDirectory(), '');
+      return out;
+    });
+  await open(page, 'backup');
+  const w = win(page, 'backup');
+  await w.getByRole('button', { name: 'Choose a folder' }).click();
+  await expect(w.getByText(/^Up to date on/)).toBeVisible();
+  // A folder with that name was already there: ours is another one, and that one stays empty.
+  const first = await tree();
+  expect(first).toContain('BrowserOS copy 2/BrowserOS backup.zip');
+  expect(first).toContain('BrowserOS copy 2/Documents/Welcome.md');
+  expect(first.filter((f) => !f.startsWith('BrowserOS copy 2/'))).toEqual([]);
+  // After a reload it goes on by itself: a new file arrives, a deleted one stays.
+  await page.reload();
+  await open(page, 'files');
+  const f = win(page, 'files');
+  await f
+    .locator('input[type=file]:not([webkitdirectory])')
+    .first()
+    .setInputFiles({ name: 'later.txt', mimeType: 'text/plain', buffer: Buffer.from('later') });
+  await expect
+    .poll(async () => (await tree()).some((x) => x.endsWith('/later.txt')), { timeout: 15_000 })
+    .toBe(true);
+  expect(await tree()).toEqual(expect.arrayContaining(first));
+  expect(errors).toEqual([]);
+});

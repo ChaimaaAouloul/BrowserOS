@@ -56,7 +56,7 @@ export default function Physics() {
     setScene(name);
   };
   useEffect(() => {
-    if (ready) build('Tower');
+    if (ready) build(scene);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only once the size is known
   }, [ready]);
   useEffect(() => {
@@ -190,7 +190,9 @@ export default function Physics() {
           onChange={(e) => build(e.target.value)}
         >
           {Object.keys(SCENES).map((s) => (
-            <option key={s}>{s}</option>
+            <option key={s} value={s}>
+              {s}
+            </option>
           ))}
           <option value="">Empty</option>
         </select>
