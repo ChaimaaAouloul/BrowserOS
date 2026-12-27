@@ -4231,5 +4231,10 @@
   "Summary": "الملخص",
   "Rows": "الصفوف",
   "Total": "المجموع",
-  "Average": "المتوسط"
+  "Average": "المتوسط",
+  "Cells": "الخلايا",
+  "The same cells": "الخلايا نفسها",
+  "Delete the chart": "حذف المخطط",
+  "Chart: {0}. Arrows to move, Enter to change.": "مخطط: {0}. الأسهم للتحريك، وEnter للتعديل.",
+  "Opened as a copy. Charts of a kind that is not known here: {0}.": "فُتح كنسخة. مخططات من نوع غير معروف هنا: {0}."
 }

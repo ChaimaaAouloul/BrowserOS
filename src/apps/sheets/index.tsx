@@ -38,10 +38,11 @@ import {
   type Result,
 } from '@/lib/sheet';
 import { placesOf, replaceAll } from '@/lib/find';
+import { chartFrom, cleanSheetCharts, ROW, type SheetChart } from '@/lib/sheet-chart';
+import { ChartEditor, Charts, followCharts } from './Charts';
 import { Pivot } from './Pivot';
 import type { Table } from '@/lib/pivot';
 import { FindBar } from '@/ui/FindBar';
-import { svgText, svgToPng } from '@/lib/svg';
 import { MAX_COLS, MAX_ROWS, readXlsx, sheetName, writeXlsx, type SheetData } from '@/lib/xlsx';
 import { mimeOf } from '@/os/mime';
 import {
@@ -57,7 +58,7 @@ import {
   useShortcut,
   type MenuItem,
 } from '@/os/sdk';
-import { Button, Divider, Sheet, Toolbar } from '@/ui';
+import { Button, Divider, Toolbar } from '@/ui';
 
 interface Book {
   sheets: SheetData[];
@@ -153,7 +154,9 @@ export default function Sheets() {
   const [end, setEnd] = useState<Pos>([0, 0]);
   const [draft, setDraft] = useState<string | null>(null);
   const [inCell, setInCell] = useState(false);
-  const [chart, setChart] = useState(false);
+  /** The chart that is being made or changed, and the one with a frame around it. */
+  const [charting, setCharting] = useState<string | null>(null);
+  const [pickedChart, setPicked] = useState<string | null>(null);
   const [pivot, setPivot] = useState<(Table & { titles: number | null }) | null>(null);
   const [fillOpen, setFillOpen] = useState(false);
   const grid = useRef<HTMLDivElement>(null);
@@ -191,7 +194,9 @@ export default function Sheets() {
             ? `This workbook is very large: only the first ${MAX_ROWS} rows and ${MAX_COLS} columns are here.`
             : x.kept
               ? `Formulas that are not known here: ${x.kept}. Their results are kept.`
-              : 'Opened as a copy. The Excel file stays as it is.',
+              : x.left
+                ? `Opened as a copy. Charts of a kind that is not known here: ${x.left}.`
+                : 'Opened as a copy. The Excel file stays as it is.',
         );
       } else {
         const j = JSON.parse(await blob.text()) as Partial<Book & SheetData>;
@@ -214,6 +219,7 @@ export default function Sheets() {
               ),
               styles: s.styles ?? {},
               widths: s.widths ?? {},
+              charts: cleanSheetCharts(s.charts),
             };
           }),
         };
@@ -479,7 +485,18 @@ export default function Sheets() {
             moveRefs(v, axis, from, n, sheet.name, here),
           ]),
         );
-        return here ? { ...s, cells: moved, styles: shift(s.styles), widths } : { ...s, cells: moved };
+        const px = k ? ROW : 96;
+        const start = k ? from * ROW : left(from) - HEAD_W;
+        const charts = followCharts(s.charts, (f) => moveRefs(f, axis, from, n, sheet.name, here))?.map(
+          (c) => {
+            const v = k ? c.y : c.x;
+            const next = here && v >= start ? Math.max(start, v + n * px) : v;
+            return { ...c, [k ? 'y' : 'x']: next };
+          },
+        );
+        return here
+          ? { ...s, cells: moved, styles: shift(s.styles), widths, charts }
+          : { ...s, cells: moved, charts };
       }),
     });
     const start: Pos = axis === 'row' ? [x0, from] : [from, y0];
@@ -580,6 +597,23 @@ export default function Sheets() {
     setBook((b) => ({ ...b, active: i }));
     home();
   };
+  const charts = sheet.charts ?? [];
+  const others = useMemo(() => {
+    const all = Object.fromEntries(book.sheets.map((s) => [s.name, s.cells]));
+    return new Map(book.sheets.map((s) => [s.name.toLowerCase(), evaluator(s.cells, all)]));
+  }, [book.sheets]);
+  const on = (name: string | undefined) => (name ? others.get(name.toLowerCase()) : get);
+  const patchChart = (id: string, p: Partial<SheetChart>) =>
+    commit(change({ charts: charts.map((c) => (c.id === id ? { ...c, ...p } : c)) }));
+  /** The selection, or the table around a single cell. */
+  const chartArea = (): [number, number, number, number] | null => {
+    const [w, h] = extent(cells);
+    const t = many ? null : table();
+    const area: [number, number, number, number] = t
+      ? [t.a, t.titles ?? t.first, t.c, t.d]
+      : [x0, y0, Math.min(x1, w - 1), Math.min(y1, h - 1)];
+    return area[2] >= area[0] && area[3] >= area[1] && chartFrom(area, get) ? area : null;
+  };
   const summarize = () => {
     const t = table();
     if (!t || t.titles === null || t.a === t.c)
@@ -606,6 +640,7 @@ export default function Sheets() {
         ...x,
         name: x === s ? n : x.name,
         cells: Object.fromEntries(Object.entries(x.cells).map(([k, v]) => [k, renameRefs(v, s.name, n)])),
+        charts: followCharts(x.charts, (f) => renameRefs(f, s.name, n)),
       })),
     });
   };
@@ -814,7 +849,7 @@ export default function Sheets() {
           tone="ghost"
           icon={<ChartColumn size={16} />}
           onClick={() =>
-            picked.length > 1 ? setChart(true) : toast('Select at least two numbers to draw a chart')
+            chartArea() ? setCharting('new') : toast('Select at least two numbers to draw a chart')
           }
         >
           Chart
@@ -976,6 +1011,21 @@ export default function Sheets() {
             {view[1] < rows && <tr aria-hidden style={{ height: (rows - view[1]) * rowH }} />}
           </tbody>
         </table>
+        <Charts
+          list={charts}
+          on={on}
+          scale={rowH / ROW}
+          left={HEAD_W}
+          top={HEAD_H}
+          picked={pickedChart}
+          onPick={setPicked}
+          onChange={patchChart}
+          onEdit={setCharting}
+          onDelete={(id) => {
+            commit(change({ charts: charts.filter((c) => c.id !== id) }));
+            grid.current?.focus();
+          }}
+        />
         {inCell && (
           <CellEditor
             box={{ left: left(at[0]), top: HEAD_H + at[1] * rowH, width: width(at[0]), height: rowH }}
@@ -1036,7 +1086,29 @@ export default function Sheets() {
           }}
         />
       )}
-      {chart && <Chart rows={selected()} x0={x0} y0={y0} get={get} onClose={() => setChart(false)} />}
+      {charting && (
+        <ChartEditor
+          chart={charting === 'new' ? undefined : charts.find((c) => c.id === charting)}
+          start={charting === 'new' ? chartArea() : null}
+          get={get}
+          on={on}
+          onClose={() => setCharting(null)}
+          onDone={(c) => {
+            setCharting(null);
+            if (charting !== 'new') return patchChart(charting, c);
+            const box = grid.current!;
+            const id = `c${Date.now().toString(36)}`;
+            // Beside the cells it shows when there is room, and always in view.
+            const beside = left(x1 + 1) - HEAD_W + 16;
+            const inView = beside + 200 < box.scrollLeft + box.clientWidth - HEAD_W;
+            const w = Math.min(480, Math.max(240, box.clientWidth - HEAD_W - 24));
+            const x = inView ? beside : box.scrollLeft + 12;
+            const y = (box.scrollTop * ROW) / rowH + 12;
+            commit(change({ charts: [...charts, { ...c, id, x, y, w, h: Math.round(w * 0.6) }] }));
+            setPicked(id);
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -1062,123 +1134,5 @@ function CellEditor({
       style={{ ...box, width: Math.max(box.width, `${bind.value}`.length * 8 + 24) }}
       {...bind}
     />
-  );
-}
-
-/** Bar or line chart of the selection. A text column on the left is used for labels. */
-function Chart({
-  rows,
-  x0,
-  y0,
-  get,
-  onClose,
-}: {
-  rows: string[][];
-  x0: number;
-  y0: number;
-  get: (id: string) => Result;
-  onClose: () => void;
-}) {
-  const [kind, setKind] = useState<'bar' | 'line'>('bar');
-  const svg = useRef<SVGSVGElement>(null);
-  const val = (c: number, r: number) => get(cellId(x0 + c, y0 + r)).value;
-  const vertical = rows.length >= rows[0].length || rows[0].length === 1;
-  const n = vertical ? rows.length : rows[0].length;
-  const at = (series: number, i: number) => (vertical ? val(series, i) : val(i, series));
-  const width = vertical ? rows[0].length : rows.length;
-  const labelled =
-    width > 1 && Array.from({ length: n }, (_, i) => at(0, i)).some((v) => typeof v === 'string');
-  const col = Array.from({ length: width }, (_, s) => s).find(
-    (s) =>
-      (!labelled || s > 0) &&
-      Array.from({ length: n }, (_, i) => at(s, i)).some((v) => typeof v === 'number'),
-  )!;
-  const data = Array.from({ length: n }, (_, i) => ({
-    label: labelled ? `${at(0, i) ?? ''}` : `${i + 1}`,
-    v: at(col, i),
-  })).filter((d): d is { label: string; v: number } => typeof d.v === 'number');
-  const max = Math.max(0, ...data.map((d) => d.v));
-  const min = Math.min(0, ...data.map((d) => d.v));
-  const [W, H, L, B] = [560, 320, 56, 36];
-  const y = (v: number) => 12 + (H - B - 12) * (1 - (v - min) / (max - min || 1));
-  const step = (W - L - 8) / data.length;
-  const every = Math.ceil(data.length / 10);
-  const save = async () => {
-    await saveAs(await svgToPng(svgText(svg.current!), W, H), 'Chart.png', 'pictures');
-  };
-  return (
-    <Sheet
-      title="Chart"
-      onClose={onClose}
-      footer={
-        <>
-          <Button onClick={() => setKind(kind === 'bar' ? 'line' : 'bar')} className="me-auto">
-            {kind === 'bar' ? 'Show as line' : 'Show as bars'}
-          </Button>
-          <Button onClick={() => void save()}>Save picture</Button>
-          <Button tone="primary" onClick={onClose}>
-            Done
-          </Button>
-        </>
-      }
-    >
-      <svg
-        ref={svg}
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox={`0 0 ${W} ${H}`}
-        role="img"
-        aria-label={`Chart: ${data.map((d) => `${d.label} ${d.v}`).join(', ')}`}
-        fontFamily="sans-serif"
-        fontSize="12"
-        className="w-full"
-      >
-        <rect width={W} height={H} fill="var(--surface)" />
-        {[0, 0.25, 0.5, 0.75, 1].map((t) => {
-          const v = min + (max - min) * t;
-          return (
-            <g key={t}>
-              <line x1={L} x2={W - 8} y1={y(v)} y2={y(v)} stroke="var(--line)" />
-              <text x={L - 8} y={y(v) + 4} textAnchor="end" fill="var(--muted)">
-                {parseFloat(v.toPrecision(3)).toLocaleString()}
-              </text>
-            </g>
-          );
-        })}
-        {kind === 'line' && (
-          <polyline
-            fill="none"
-            stroke="var(--accent)"
-            strokeWidth="2.5"
-            strokeLinejoin="round"
-            points={data.map((d, i) => `${L + step * (i + 0.5)},${y(d.v)}`).join(' ')}
-          />
-        )}
-        {data.map((d, i) => (
-          <g key={i}>
-            {kind === 'bar' ? (
-              <rect
-                x={L + step * i + step * 0.15}
-                width={step * 0.7}
-                y={Math.min(y(d.v), y(0))}
-                height={Math.max(1, Math.abs(y(d.v) - y(0)))}
-                rx={Math.min(3, step * 0.2)}
-                fill="var(--accent)"
-              >
-                <title>{`${d.label}: ${d.v}`}</title>
-              </rect>
-            ) : (
-              <circle cx={L + step * (i + 0.5)} cy={y(d.v)} r="4" fill="var(--accent)">
-                <title>{`${d.label}: ${d.v}`}</title>
-              </circle>
-            )}
-            {i % every === 0 && (
-              <text x={L + step * (i + 0.5)} y={H - 14} textAnchor="middle" fill="var(--fg)">
-                {d.label.length > 9 ? `${d.label.slice(0, 8)}…` : d.label}
-              </text>
-            )}
-          </g>
-        ))}
-      </svg>
-    </Sheet>
   );
 }

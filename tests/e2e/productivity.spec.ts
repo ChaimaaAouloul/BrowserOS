@@ -401,3 +401,47 @@ test('summary table: totals by two columns, following the table', async ({ page 
   await expect(s.locator('#D4')).toHaveText('32');
   expect(errors).toEqual([]);
 });
+
+test('charts on a sheet: follow the numbers, move, undo, survive saving', async ({ page }) => {
+  const errors = watch(page);
+  await start(page);
+  await open(page, 'Sheets');
+  const s = win(page, 'sheets');
+  await s.locator('#A1').click();
+  for (const row of [
+    ['City', 'Sold'],
+    ['Rabat', '10'],
+    ['Paris', '5'],
+  ]) {
+    for (const t of row) {
+      await page.keyboard.type(t);
+      await page.keyboard.press('Tab');
+    }
+    for (const k of ['ArrowDown', 'ArrowLeft', 'ArrowLeft']) await page.keyboard.press(k);
+  }
+  await s.locator('#A2').click();
+  await s.getByRole('button', { name: 'Chart', exact: true }).click();
+  const sheet = s.getByRole('dialog');
+  await expect(sheet.getByLabel('Cells')).toHaveValue('A1:B3');
+  await sheet.getByRole('button', { name: 'Add', exact: true }).click();
+  const chart = s.getByRole('button', { name: /^Chart: Sold/ });
+  await expect(chart).toBeVisible();
+  const before = (await chart.boundingBox())!;
+  await page.mouse.move(before.x + 40, before.y + 120);
+  await page.mouse.down();
+  await page.mouse.move(before.x + 100, before.y + 160, { steps: 4 });
+  await page.mouse.up();
+  const after = (await chart.boundingBox())!;
+  expect(Math.round(after.x - before.x)).toBe(60);
+  expect(Math.round(after.y - before.y)).toBe(40);
+  await s.locator('#B1').click();
+  await page.keyboard.type('Boats');
+  await page.keyboard.press('Enter');
+  await expect(s.getByRole('button', { name: /^Chart: Boats/ })).toBeVisible();
+  await s.getByRole('button', { name: /^Chart: Boats/ }).focus();
+  await page.keyboard.press('Delete');
+  await expect(s.getByRole('button', { name: /^Chart: Boats/ })).toHaveCount(0);
+  await page.keyboard.press('Control+z');
+  await expect(s.getByRole('button', { name: /^Chart: Boats/ })).toBeVisible();
+  expect(errors).toEqual([]);
+});

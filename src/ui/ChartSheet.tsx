@@ -1,6 +1,6 @@
 // i18n: list
 import { tr } from '@/i18n';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { dataText, parseData, type ChartData, type ChartKind } from '@/lib/chart';
 import type { Page } from '@/lib/page';
 import { Button, Field, Segmented, Sheet } from '.';
@@ -26,6 +26,8 @@ export function ChartSheet({
   bg,
   ink,
   font,
+  source,
+  numbers,
   onDone,
   onClose,
 }: {
@@ -34,6 +36,9 @@ export function ChartSheet({
   bg: string;
   ink: string;
   font?: string;
+  /** Another way to choose the numbers than writing them, and what it gives. */
+  source?: ReactNode;
+  numbers?: Pick<ChartData, 'names' | 'series'>;
   onDone: (c: ChartData) => void;
   onClose: () => void;
 }) {
@@ -45,11 +50,11 @@ export function ChartSheet({
   const [stacked, setStacked] = useState(!!chart?.stacked);
   const [own, setOwn] = useState(chart?.colors ?? colors);
   const data = useMemo<ChartData>(() => {
-    const d = parseData(text);
+    const d = numbers ?? parseData(text);
     // A series that was a line among columns stays one.
     const series = d.series.map((s, n) => ({
       ...s,
-      as: chart?.kind === kind ? chart.series[n]?.as : undefined,
+      as: chart?.kind === kind ? (s.as ?? chart.series[n]?.as) : undefined,
     }));
     const more = kind === 'pie' || kind === 'ring' ? d.names.length : series.length;
     return {
@@ -60,7 +65,7 @@ export function ChartSheet({
       stacked,
       colors: Array.from({ length: Math.max(1, more) }, (_, n) => own[n] ?? colors[n % colors.length]),
     };
-  }, [kind, title, text, stacked, chart, colors, own]);
+  }, [kind, title, text, stacked, chart, colors, own, numbers]);
   const page = useMemo<Page>(
     () => ({
       w: 640,
@@ -97,19 +102,23 @@ export function ChartSheet({
         <Field label="Title">
           <input className="field" value={title} onChange={(e) => setTitle(e.target.value)} />
         </Field>
-        <Field label="Numbers, one line each">
-          <textarea
-            className="field font-mono"
-            rows={5}
-            dir="auto"
-            spellCheck={false}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-          />
-        </Field>
-        <p className="text-sm text-muted">
-          Name; number. More numbers on a line make more series. You can also paste cells from Sheets.
-        </p>
+        {source ?? (
+          <>
+            <Field label="Numbers, one line each">
+              <textarea
+                className="field font-mono"
+                rows={5}
+                dir="auto"
+                spellCheck={false}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+              />
+            </Field>
+            <p className="text-sm text-muted">
+              Name; number. More numbers on a line make more series. You can also paste cells from Sheets.
+            </p>
+          </>
+        )}
         {data.series.length > 1 && (kind === 'columns' || kind === 'bars') && (
           <label className="flex items-center gap-2">
             <input

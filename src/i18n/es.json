@@ -3947,5 +3947,10 @@
   "Summary": "Resumen",
   "Rows": "Filas",
   "Total": "Total",
-  "Average": "Media"
+  "Average": "Media",
+  "Cells": "Celdas",
+  "The same cells": "Las mismas celdas",
+  "Delete the chart": "Eliminar el gráfico",
+  "Chart: {0}. Arrows to move, Enter to change.": "Gráfico: {0}. Flechas para mover, Intro para cambiar.",
+  "Opened as a copy. Charts of a kind that is not known here: {0}.": "Abierto como copia. Gráficos de un tipo que aquí no se conoce: {0}."
 }

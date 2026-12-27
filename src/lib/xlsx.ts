@@ -1,5 +1,17 @@
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate';
-import { asText, cellId, evaluator, extent, literal, parseId, shiftFormula, tokenize } from './sheet';
+import { chartXml, readChart } from './chart-xml';
+import {
+  asText,
+  cellId,
+  evaluator,
+  extent,
+  literal,
+  parseId,
+  quoteSheet,
+  shiftFormula,
+  tokenize,
+} from './sheet';
+import { chartData, fullRef, parseRef, ROW, type SheetChart } from './sheet-chart';
 import type { Cells, CellStyle, Format } from './sheet';
 
 /** Excel workbooks: .xlsx to our sheets and back. */
@@ -8,7 +20,10 @@ export interface SheetData {
   cells: Cells;
   styles: Record<string, CellStyle>;
   widths: Record<number, number>;
+  charts?: SheetChart[];
 }
+/** Columns that were never made wider or narrower. */
+const WIDE = 96;
 const MAX = 400 * 1024 * 1024;
 export const MAX_COLS = 200;
 export const MAX_ROWS = 20_000;
@@ -74,7 +89,13 @@ const tinted = (hex: string, tint: number) =>
     .join('')}`;
 
 /** `kept` counts the formulas we cannot compute: their last result is in the cell instead. */
-export function readXlsx(data: Uint8Array): { sheets: SheetData[]; kept: number; cut: boolean } {
+export function readXlsx(data: Uint8Array): {
+  sheets: SheetData[];
+  kept: number;
+  cut: boolean;
+  /** Charts of kinds that we do not draw. */
+  left: number;
+} {
   let total = 0;
   let zip: Record<string, Uint8Array>;
   const bad = () => new Error('This Excel workbook is damaged or protected by a password.');
@@ -89,6 +110,17 @@ export function readXlsx(data: Uint8Array): { sheets: SheetData[]; kept: number;
     if (!zip[path]) return undefined;
     const d = new DOMParser().parseFromString(strFromU8(zip[path]), 'application/xml');
     return d.getElementsByTagName('parsererror').length ? undefined : d.documentElement;
+  };
+  /** The files another file points to, by their name in it. */
+  const links = (path: string) => {
+    const [, folder, file] = /^(.*\/)?([^/]+)$/.exec(path)!;
+    return new Map(
+      kids(xml(`${folder ?? ''}_rels/${file}.rels`), 'Relationship').map((r) => {
+        const t = attr(r, 'Target') ?? '';
+        const full = new URL(t, `http://x/${path}`).pathname.slice(1);
+        return [attr(r, 'Id'), decodeURI(full)];
+      }),
+    );
   };
   const book = xml('xl/workbook.xml');
   if (!book) throw bad();
@@ -120,6 +152,83 @@ export function readXlsx(data: Uint8Array): { sheets: SheetData[]; kept: number;
     const rgb = attr(e, 'rgb')?.slice(-6) ?? palette[+(attr(e, 'theme') ?? -1)];
     return rgb && /^[0-9a-f]{6}$/i.test(rgb) ? tinted(rgb, +(attr(e, 'tint') ?? 0)) : undefined;
   };
+
+  /** Colours of charts, which are written in another way than those of cells. */
+  const scheme: Record<string, string> = Object.fromEntries(
+    [...(theme?.children ?? [])].map((c, i) => [c.localName, colors[i]]),
+  );
+  const paint = (n: number) => `#${scheme[`accent${(n % 6) + 1}`] ?? '0d6a6e'}`.toLowerCase();
+  const fill = (e: Element | undefined): string | undefined => {
+    const c = (e?.localName === 'solidFill' ? e : kid(e, 'solidFill'))?.children[0];
+    const name = { tx1: 'dk1', bg1: 'lt1', tx2: 'dk2', bg2: 'lt2' }[attr(c, 'val') ?? ''] ?? attr(c, 'val');
+    const hex = c?.localName === 'srgbClr' ? name : scheme[name ?? ''];
+    if (!hex || !/^[0-9a-f]{6}$/i.test(hex)) return;
+    // Lighter: a part of the light, and the rest up to white.
+    const mod = +(attr(kid(c, 'lumMod'), 'val') ?? 100_000) / 100_000;
+    const off = +(attr(kid(c, 'lumOff'), 'val') ?? 0) / 100_000;
+    return tinted(hex, off ? off : mod - 1);
+  };
+  let left = 0;
+  const chartsOf = (path: string, root: Element, sheet: SheetData): SheetChart[] => {
+    const drawing = links(path).get(attr(kid(root, 'drawing'), 'id'));
+    const d = drawing && xml(drawing);
+    if (!d) return [];
+    const to = links(drawing);
+    const usual = attr(kid(root, 'sheetFormatPr'), 'defaultColWidth');
+    /** Columns nobody touched are wider here than in Excel: that must not stretch the chart. */
+    const theirs = usual ? Math.round(+usual * 7 + 5) : 64;
+    const place = (e: Element | undefined, wide = WIDE): [number, number] => {
+      const n = (tag: string) => Number(kid(e, tag)?.textContent) || 0;
+      let x = n('colOff') / 9525;
+      for (let i = 0; i < n('col'); i++) x += sheet.widths[i] ?? wide;
+      return [x, n('row') * ROW + (n('rowOff') / 9525) * (ROW / 20)];
+    };
+    return [...d.children].flatMap((a): SheetChart[] => {
+      const graph = kid(a, 'graphicFrame', 'graphic', 'graphicData', 'chart');
+      if (!graph) return [];
+      const read = readChart(xml(to.get(attr(graph, 'id')) ?? ''), fill, paint);
+      const own = (ref: string) => {
+        const r = parseRef(ref);
+        if (!r) return '';
+        const [p, q, x, y] = r.area;
+        const cells = `${cellId(p, q)}${p !== x || q !== y ? `:${cellId(x, y)}` : ''}`;
+        return r.sheet && r.sheet.toLowerCase() !== sheet.name.toLowerCase()
+          ? `=${quoteSheet(r.sheet)}!${cells}`
+          : `=${cells}`;
+      };
+      const series = read?.refs.series.map((s, n) => ({
+        name: own(s.name),
+        values: own(s.values),
+        as: read.chart.series[n].as,
+      }));
+      if (!read || !series?.every((s) => s.values)) {
+        left++;
+        return [];
+      }
+      const [x, y] = place(kid(a, 'from'));
+      const [x1] = place(kid(a, 'from'), theirs);
+      const [x2, y2] = place(kid(a, 'to'), theirs);
+      const ext = kid(a, 'ext');
+      const { kind, title, stacked, colors } = read.chart;
+      return [
+        {
+          id: `c${chartCount++}`,
+          kind,
+          // One series gives its name to the chart by itself.
+          title: series.length === 1 && title === read.chart.series[0].name && series[0].name ? '' : title,
+          stacked: !!stacked,
+          colors,
+          names: own(read.refs.names),
+          series,
+          x: Math.round(x),
+          y: Math.round(y),
+          w: Math.round(Math.max(120, ext ? +(attr(ext, 'cx') ?? 0) / 9525 : x2 - x1)),
+          h: Math.round(Math.max(90, ext ? +(attr(ext, 'cy') ?? 0) / 9525 : ((y2 - y) * 20) / ROW)),
+        },
+      ];
+    });
+  };
+  let chartCount = 0;
 
   const st = xml(target(/styles/i) ?? 'xl/styles.xml');
   const codes = new Map(
@@ -163,7 +272,8 @@ export function readXlsx(data: Uint8Array): { sheets: SheetData[]; kept: number;
   const results: Record<string, string>[] = [];
   let cut = false;
   const sheets = kids(kid(book, 'sheets'), 'sheet').flatMap((s): SheetData[] => {
-    const root = xml(rels.get(attr(s, 'id')) ?? '');
+    const path = rels.get(attr(s, 'id')) ?? '';
+    const root = xml(path);
     if (root?.localName !== 'worksheet') return []; // A chart on a page of its own.
     const out: SheetData = { name: attr(s, 'name') ?? 'Sheet', cells: {}, styles: {}, widths: {} };
     const result: Record<string, string> = {};
@@ -221,6 +331,8 @@ export function readXlsx(data: Uint8Array): { sheets: SheetData[]; kept: number;
       }
     }
     results.push(result);
+    const charts = chartsOf(path, root, out);
+    if (charts.length) out.charts = charts;
     return [out];
   });
   if (!sheets.length) throw bad();
@@ -231,10 +343,10 @@ export function readXlsx(data: Uint8Array): { sheets: SheetData[]; kept: number;
   );
   const moving = list.some(({ s, id }) => /\b(TODAY|NOW|RAND|RANDBETWEEN)\(/i.test(s.cells[id]));
   let kept = 0;
-  for (let left = list; left.length;) {
+  for (let open = list; open.length;) {
     const all = Object.fromEntries(sheets.map((s) => [s.name, s.cells]));
     const gets = new Map(sheets.map((s) => [s, evaluator(s.cells, all)]));
-    left = left.filter(({ s, id, was }) => {
+    open = open.filter(({ s, id, was }) => {
       const now = gets.get(s)!(id);
       if (now.error) return was.replace(/^'/, '') !== now.error;
       const then = literal(was);
@@ -243,15 +355,15 @@ export function readXlsx(data: Uint8Array): { sheets: SheetData[]; kept: number;
       return !moving && Math.abs(now.value - then) > 1e-7 * Math.max(1, Math.abs(then));
     });
     // Start with those that do not fail because of another one.
-    const wrong = new Set(left.map((x) => x.key));
-    const first = left.filter(({ s, id }) => {
+    const wrong = new Set(open.map((x) => x.key));
+    const first = open.filter(({ s, id }) => {
       try {
         return !tokenize(s.cells[id].slice(1)).some((k) => {
           if (k.t !== 'ref' && k.t !== 'range') return false;
           const on = (k.sheet ?? s.name).toLowerCase();
           if (k.t === 'ref') return wrong.has(`${on} ${k.v}`);
           const [a, b] = k.v.split(':').map((x) => parseId(/\d/.test(x) ? x : `${x}1`));
-          return left.some(({ s: o, id: other }) => {
+          return open.some(({ s: o, id: other }) => {
             const [c, r] = parseId(other);
             return (
               o.name.toLowerCase() === on &&
@@ -265,15 +377,15 @@ export function readXlsx(data: Uint8Array): { sheets: SheetData[]; kept: number;
         return true;
       }
     });
-    for (const { s, id, was } of first.length ? first : left) {
+    for (const { s, id, was } of first.length ? first : open) {
       s.cells = { ...s.cells, [id]: was };
       if (!was) delete s.cells[id];
       kept++;
     }
-    const done = new Set((first.length ? first : left).map((x) => x.key));
-    left = left.filter((x) => !done.has(x.key));
+    const done = new Set((first.length ? first : open).map((x) => x.key));
+    open = open.filter((x) => !done.has(x.key));
   }
-  return { sheets, kept, cut };
+  return { sheets, kept, cut, left };
 }
 
 /* ---------- Writing ---------- */
@@ -339,6 +451,45 @@ export function writeXlsx(sheets: SheetData[], currency = 'EUR'): Uint8Array {
     return i;
   };
   const files: Zippable = {};
+  const drawings: number[] = [];
+  let charts = 0;
+  const link = (path: string, list: string[], type: string) =>
+    (files[path] = strToU8(
+      `${HEAD}<Relationships xmlns="${PKG}/relationships">${list.map((t, i) => `<Relationship Id="r${i + 1}" Type="${REL}/${type}" Target="${t}"/>`).join('')}</Relationships>`,
+    ));
+  const gets = new Map(sheets.map((s) => [s.name.toLowerCase(), evaluator(s.cells, all)]));
+  const draw = (s: SheetData, n: number) => {
+    drawings.push(n);
+    const first = charts;
+    const frames = s.charts!.map((c, i) => {
+      charts++;
+      const data = chartData(c, (name) => gets.get((name ?? s.name).toLowerCase()));
+      files[`xl/charts/chart${charts}.xml`] = strToU8(
+        HEAD +
+          chartXml(data, '#1c2a31', undefined, c.h, {
+            names: fullRef(c.names, s.name),
+            series: c.series.map((x) => ({
+              name: fullRef(x.name, s.name),
+              values: fullRef(x.values, s.name),
+            })),
+          }),
+      );
+      let [col, x] = [0, c.x];
+      while (x >= (s.widths[col] ?? WIDE) && col < MAX_COLS) x -= s.widths[col++] ?? WIDE;
+      const row = Math.floor(c.y / ROW);
+      const px = (v: number) => Math.round(v * 9525);
+      return `<xdr:oneCellAnchor><xdr:from><xdr:col>${col}</xdr:col><xdr:colOff>${px(x)}</xdr:colOff><xdr:row>${row}</xdr:row><xdr:rowOff>${px(((c.y - row * ROW) * 20) / ROW)}</xdr:rowOff></xdr:from><xdr:ext cx="${px(c.w)}" cy="${px(c.h)}"/><xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="${i + 2}" name="Chart ${i + 1}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" r:id="r${i + 1}"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:oneCellAnchor>`;
+    });
+    files[`xl/drawings/drawing${n}.xml`] = strToU8(
+      `${HEAD}<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="${REL}">${frames.join('')}</xdr:wsDr>`,
+    );
+    link(`xl/worksheets/_rels/sheet${n}.xml.rels`, [`../drawings/drawing${n}.xml`], 'drawing');
+    link(
+      `xl/drawings/_rels/drawing${n}.xml.rels`,
+      frames.map((_, i) => `../charts/chart${first + i + 1}.xml`),
+      'chart',
+    );
+  };
   sheets.forEach((s, n) => {
     const get = evaluator(s.cells, all);
     const ids = new Set([...Object.keys(s.cells), ...Object.keys(s.styles)]);
@@ -393,8 +544,9 @@ export function writeXlsx(sheets: SheetData[], currency = 'EUR'): Uint8Array {
               .map((x) => x[1])
               .join('')}</row>`,
         )
-        .join('')}</sheetData></worksheet>`,
+        .join('')}</sheetData>${s.charts?.length ? `<drawing xmlns:r="${REL}" r:id="r1"/>` : ''}</worksheet>`,
     );
+    if (s.charts?.length) draw(s, n + 1);
   });
   const sign =
     new Intl.NumberFormat('en', { style: 'currency', currency, currencyDisplay: 'narrowSymbol' })
@@ -414,7 +566,7 @@ export function writeXlsx(sheets: SheetData[], currency = 'EUR'): Uint8Array {
   );
   const part = 'application/vnd.openxmlformats-officedocument.spreadsheetml';
   files['[Content_Types].xml'] = strToU8(
-    `${HEAD}<Types xmlns="${PKG}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${part}.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${part}.styles+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="${part}.worksheet+xml"/>`).join('')}</Types>`,
+    `${HEAD}<Types xmlns="${PKG}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${part}.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${part}.styles+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="${part}.worksheet+xml"/>`).join('')}${drawings.map((n) => `<Override PartName="/xl/drawings/drawing${n}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>`).join('')}${Array.from({ length: charts }, (_, n) => `<Override PartName="/xl/charts/chart${n + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>`).join('')}</Types>`,
   );
   return zipSync(files, { level: 6 });
 }

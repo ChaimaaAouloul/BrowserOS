@@ -1,7 +1,7 @@
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate';
 import { textDir } from '@/os/util';
-import { chartItems, type ChartKind } from './chart';
-import { chartXml } from './chart-xml';
+import { chartItems } from './chart';
+import { chartXml, readChart } from './chart-xml';
 import { cellId } from './sheet';
 import { writeXlsx } from './xlsx';
 import { imageSize } from './docx';
@@ -424,74 +424,9 @@ export function readPptx(data: Uint8Array): {
 
     /** Columns, bars, lines and pies, drawn again with our shapes from the numbers kept in the file. */
     const chart = (q: Part | undefined, f: Frame): boolean => {
-      const c = kid(q?.root, 'chart');
-      const plots = [...(kid(c, 'plotArea')?.children ?? [])].filter((e) =>
-        /^(bar|bar3D|line|area|pie|pie3D|doughnut)Chart$/.test(e.localName),
-      );
-      const series = plots.flatMap((p) =>
-        kids(p, 'ser').map((s) => {
-          const points = (e: Element | undefined) => {
-            const cache = e?.children[0];
-            const holder = kid(cache, 'numCache') ?? kid(cache, 'strCache') ?? cache;
-            const out: string[] = [];
-            for (const pt of kids(holder, 'pt')) out[num(pt, 'idx') ?? 0] = kid(pt, 'v')?.textContent ?? '';
-            return out;
-          };
-          return {
-            plot: p,
-            node: s,
-            names: points(kid(s, 'cat')),
-            name: points(kid(s, 'tx'))[0] ?? '',
-            values: Array.from(points(kid(s, 'val')), (v) => Number(v) || 0),
-          };
-        }),
-      );
-      const count = Math.min(200, Math.max(0, ...series.map((s) => s.values.length)));
-      if (!count) return false;
-      const paint = (n: number) => ink(`accent${(n % 6) + 1}`);
-      const first = plots[0];
-      const kind: ChartKind = first.localName.startsWith('pie')
-        ? 'pie'
-        : first.localName.startsWith('dough')
-          ? 'ring'
-          : attr(kid(first, 'barDir'), 'val') === 'bar'
-            ? 'bars'
-            : plots.every((e) => e.localName.startsWith('line'))
-              ? 'lines'
-              : 'columns';
-      const round = kind === 'pie' || kind === 'ring';
-      const slices = new Map(
-        kids(series[0].node, 'dPt').map((d) => [num(kid(d, 'idx'), 'val'), fill(kid(d, 'spPr'))]),
-      );
-      const heading =
-        [...(kid(c, 'title')?.getElementsByTagName('*') ?? [])]
-          .filter((e) => e.localName === 't')
-          .map((e) => e.textContent)
-          .join('') ||
-        (attr(kid(c, 'autoTitleDeleted'), 'val') === '0' && series.length === 1 ? series[0].name : '');
-      push({
-        kind: 'chart',
-        ...f,
-        color: fill(kid(q?.root, 'txPr', 'p', 'pPr', 'defRPr')) ?? ink('tx1'),
-        chart: {
-          kind,
-          title: heading,
-          names: series.map((s) => s.names).find((n) => n.length) ?? [],
-          stacked: /tacked/.test(attr(kid(first, 'grouping'), 'val') ?? ''),
-          series: series.map((s) => ({
-            name: s.name,
-            values: s.values.slice(0, count),
-            as: s.plot.localName.startsWith('area')
-              ? 'area'
-              : kind !== 'lines' && s.plot.localName.startsWith('line')
-                ? 'line'
-                : undefined,
-          })),
-          colors: round
-            ? Array.from({ length: count }, (_, n) => slices.get(n) ?? paint(n))
-            : series.map((s, n) => fill(kid(s.node, 'spPr')) ?? fill(kid(s.node, 'spPr', 'ln')) ?? paint(n)),
-        },
-      });
+      const read = readChart(q?.root, fill, (n) => ink(`accent${(n % 6) + 1}`));
+      if (!read) return false;
+      push({ kind: 'chart', ...f, color: read.ink ?? ink('tx1'), chart: read.chart });
       return true;
     };
 

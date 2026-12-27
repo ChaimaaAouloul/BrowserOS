@@ -26,3 +26,5 @@
 - Word, Excel and PowerPoint files open as copies: we keep only what we can show, so writing over the original could destroy something in it. Saving makes a file of our own; Export makes an Office file.
 - The readers and writers for these files are our own (`src/lib/docx.ts`, `xlsx.ts`, `pptx.ts`), a few hundred lines each. The usual libraries weigh several times more than the whole app that uses them. LibreOffice is the reference for checking both ways.
 - A formula we do not know keeps the result Excel had found, instead of showing an error.
+- **Charts**: one drawing (`src/lib/chart.ts`) for Slides, Poster and Sheets. On a sheet a chart holds the names of its cells, never a copy of the numbers. Scatter, radar and bubble charts of Office files are left out and the app says so.
+- **Summary tables** are plain formulas on a new sheet: they follow the table, work in Excel, and need no special kind of object. New names need a new summary.

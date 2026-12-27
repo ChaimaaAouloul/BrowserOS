@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Charts that stay on the sheet and follow its numbers, in five kinds; those of Excel files open and ours go to Excel
 - Summary tables in Sheets: totals, averages or counts by the words of one or two columns, as formulas that follow the table and go to Excel
 - Charts in Slides and Poster: columns, bars, lines, pie and ring, from numbers you type or paste; they open from PowerPoint files and are saved there as real charts with their numbers
 - Find and replace in Documents, Notes, Sheets and the Text Editor (Ctrl+F)

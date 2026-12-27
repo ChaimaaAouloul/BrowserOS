@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-27 13:46 CET — Charts in Sheets
+
+- Charts stay on the sheet: columns, bars, lines, pie, ring; they follow the cells, move, resize, change, delete, undo, by mouse, finger or keyboard
+- Charts of Excel files open where they were; ours go to Excel as real charts tied to their cells (checked with LibreOffice and openpyxl files, not with Excel itself)
+- Rows, columns and sheet names that change take the charts with them
+
 ## 2026-12-27 13:36 CET — Summary tables
 
 - Summary tables in Sheets: totals, averages or counts by one or two columns, with a preview, added as a new sheet
