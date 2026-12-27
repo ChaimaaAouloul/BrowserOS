@@ -14,6 +14,7 @@ import {
   Link2,
   MessageSquareText,
   List,
+  ListChecks,
   ListOrdered,
   Quote,
   RemoveFormatting,
@@ -22,7 +23,18 @@ import {
   Underline,
 } from 'lucide-react';
 import { useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { askText, canvasBlob, cx, fs, loadImage, pickOne, toast, toastError, useShortcut } from '@/os/sdk';
+import {
+  askText,
+  canvasBlob,
+  cx,
+  fs,
+  loadImage,
+  openMenu,
+  pickOne,
+  toast,
+  toastError,
+  useShortcut,
+} from '@/os/sdk';
 import { Button, Divider, Toolbar } from '@/ui';
 import { rangesOf } from '@/lib/find';
 import {
@@ -123,6 +135,28 @@ export const htmlToText = (html: string) => {
   return (d.body.textContent ?? '').replace(/\n{3,}/g, '\n\n').trim();
 };
 
+/** For files that have no check boxes of their own: the box becomes a character. */
+export function writtenChecks(html: string): string {
+  if (!html.includes('data-done')) return html;
+  const { body } = new DOMParser().parseFromString(html, 'text/html');
+  for (const li of body.querySelectorAll<HTMLElement>('li[data-done]')) {
+    li.prepend(li.dataset.done === '1' ? '☑ ' : '☐ ');
+    li.removeAttribute('data-done');
+  }
+  return body.innerHTML;
+}
+/** What becomes a list or a heading when it starts a paragraph and a space follows. */
+const STARTS: Record<string, 'ul' | 'ol' | 'check' | 'h1' | 'h2' | 'blockquote'> = {
+  '-': 'ul',
+  '*': 'ul',
+  '1.': 'ol',
+  '[]': 'check',
+  '[ ]': 'check',
+  '#': 'h1',
+  '##': 'h2',
+  '>': 'blockquote',
+};
+
 /** Shrink a picture so an embedded data URL stays reasonable. */
 async function embed(blob: Blob): Promise<string> {
   const img = await loadImage(blob);
@@ -179,10 +213,17 @@ export function RichText({
     // Only reload when switching documents: typing must not reset the caret.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [docKey]);
+  /** The item of a check list where the caret is. */
+  const checkAt = () => {
+    const n = getSelection()?.anchorNode;
+    const li = (n instanceof Element ? n : n?.parentElement)?.closest<HTMLElement>('li');
+    return li && ref.current?.contains(li) && li.dataset.done !== undefined ? li : null;
+  };
   const look = () =>
     setOn({
       ...Object.fromEntries(STATES.map((c) => [c, document.queryCommandState(c)])),
       highlight: marked(),
+      check: !!checkAt(),
     });
   useEffect(() => {
     const f = () => {
@@ -333,6 +374,47 @@ export function RichText({
     if (next) caretIn(next);
     emit();
   };
+  const tick = (li: HTMLElement) => {
+    li.dataset.done = li.dataset.done === '1' ? '0' : '1';
+    emit();
+  };
+  /** Turns the chosen lines into items to tick, or back into plain lines. */
+  const checks = () => {
+    const was = !!checkAt();
+    if (was || !document.queryCommandState('insertUnorderedList')) cmd('insertUnorderedList');
+    if (was) return;
+    const r = getSelection()?.rangeCount ? getSelection()!.getRangeAt(0) : null;
+    if (!r) return;
+    for (const li of ref.current!.querySelectorAll<HTMLElement>('ul > li'))
+      if (r.intersectsNode(li)) li.dataset.done = '0';
+    emit();
+    look();
+  };
+  /** "- " starts a list, "[] " a list to tick, "# " a heading. */
+  const autoStart = (): boolean => {
+    const s = getSelection();
+    if (!s?.isCollapsed || !s.anchorNode || !(s.anchorNode instanceof Text)) return false;
+    const el = s.anchorNode.parentElement!.closest('li, td, th, h1, h2, h3, blockquote, pre, p, div')!;
+    if (el !== ref.current && !/^(P|DIV|TD|TH)$/.test(el.tagName)) return false;
+    const before = s.anchorNode.data.slice(0, s.anchorOffset);
+    const what = Object.hasOwn(STARTS, before) ? STARTS[before] : null;
+    const prev = s.anchorNode.previousSibling;
+    if (!what || (prev && prev.nodeName !== 'BR')) return false;
+    for (let i = 0; i < before.length; i++) document.execCommand('delete');
+    if (what === 'ul') cmd('insertUnorderedList');
+    else if (what === 'ol') cmd('insertOrderedList');
+    else if (what === 'check') checks();
+    else cmd('formatBlock', what);
+    return true;
+  };
+  const link = async (a: HTMLAnchorElement) => {
+    const u = await askText({ title: 'Link address', value: a.href, ok: 'Change' });
+    if (!u) return;
+    if (!/^(https?:\/\/|mailto:)\S+$/i.test(u))
+      return toastError(new Error('Links must start with https://, http:// or mailto:'));
+    a.setAttribute('href', u);
+    emit();
+  };
   useImperativeHandle(api, () => ({ insert: (h) => cmd('insertHTML', h), inTable: () => !!cell(), table }));
   const block = (tag: string) =>
     cmd('formatBlock', document.queryCommandValue('formatBlock').toLowerCase() === tag ? 'p' : tag);
@@ -390,6 +472,7 @@ export function RichText({
         {paper && <Divider />}
         {b('insertUnorderedList', 'Bulleted list', List)}
         {b('insertOrderedList', 'Numbered list', ListOrdered)}
+        {act('Check list', ListChecks, checks, !!on.check)}
         {act('Quote', Quote, () => block('blockquote'))}
         <Divider />
         {act('Link', Link2, async () => {
@@ -441,8 +524,19 @@ export function RichText({
               'prose-os min-h-full outline-none [&_mark]:text-[#222] [&_span[style*=background]]:text-[#222]',
               className,
             )}
-            onInput={emit}
+            onInput={(e) => {
+              // A new line after a ticked item is a new thing to do.
+              const li = (e.nativeEvent as InputEvent).inputType === 'insertParagraph' ? checkAt() : null;
+              if (li && !li.textContent!.trim()) li.dataset.done = '0';
+              emit();
+            }}
             onKeyDown={(e) => {
+              if (e.key === ' ' && !e.nativeEvent.isComposing && autoStart()) return e.preventDefault();
+              const item = e.key === 'Enter' && (e.ctrlKey || e.metaKey) ? checkAt() : null;
+              if (item) {
+                e.preventDefault();
+                return tick(item);
+              }
               if (e.key === 'Tab') {
                 e.preventDefault();
                 const c = cell();
@@ -462,8 +556,23 @@ export function RichText({
             onClick={(e) => {
               const c = paper && (e.target as HTMLElement).closest<HTMLElement>('[data-comment]');
               if (c) (setSaid(c.dataset.comment!), setPanel(true));
+              const li = (e.target as HTMLElement).closest<HTMLElement>('li[data-done]');
+              if (li && li === e.target) {
+                // The box is drawn beside the text.
+                const r = li.getBoundingClientRect();
+                if (getComputedStyle(li).direction === 'rtl' ? e.clientX > r.right : e.clientX < r.left)
+                  tick(li);
+              }
               const a = (e.target as HTMLElement).closest('a');
-              if (a && (e.ctrlKey || e.metaKey)) window.open(a.href, '_blank', 'noopener');
+              if (!a) return;
+              const go = () => void window.open(a.href, '_blank', 'noopener');
+              if (e.ctrlKey || e.metaKey) go();
+              else if ((e.nativeEvent as PointerEvent).pointerType === 'touch')
+                openMenu(e.clientX, e.clientY + 12, [
+                  { label: 'Open link', onClick: go },
+                  { label: 'Change the address', onClick: () => void link(a) },
+                  { label: 'Remove link', onClick: () => (a.replaceWith(...a.childNodes), emit()) },
+                ]);
             }}
             onPaste={(e) => {
               const pic = [...e.clipboardData.files].find((f) => f.type.startsWith('image/'));

@@ -2,7 +2,9 @@
 import { tr } from '@/i18n';
 import { Pause, Play, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
-import type { Alarm, Countdown } from '@/shell/services';
+import { clockText, leftOf, newTimer, useTimers, type Countdown } from '@/lib/timers';
+import { nextRing, type Alarm } from '@/shell/services';
+import { CITIES } from './cities';
 import { cx, uid, useAppData, useFrame, useNow, useSettings } from '@/os/sdk';
 import { Button, Empty, Segmented } from '@/ui';
 
@@ -59,6 +61,24 @@ function parts(d: Date, timeZone?: string) {
   return { h: +p.hour % 24, m: +p.minute, s: +p.second };
 }
 
+/** Without accents and capitals: "Fès" and "fes" are the same. */
+const plain = (s: string) =>
+  s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/_/g, ' ').trim();
+const last = (z: string) => z.split('/').pop()!.replace(/_/g, ' ');
+/** A clock is kept as "Africa/Casablanca", or "Africa/Casablanca#Fez" for a city without a zone of its own. */
+const zoneOf = (key: string) => key.split('#')[0];
+const cityOf = (key: string) => tr(key.split('#')[1] ?? last(key));
+function findPlaces(): { key: string; words: string[] }[] {
+  const keys = CITIES.flatMap(([zone, cities]) =>
+    cities.map((c) => (c === last(zone) ? zone : `${zone}#${c}`)),
+  );
+  const more = Intl.supportedValuesOf('timeZone').filter((z) => !keys.includes(z));
+  return [...keys, ...more].map((key) => ({
+    key,
+    words: [cityOf(key), key.split('#')[1] ?? last(key), key].map(plain),
+  }));
+}
+
 function World() {
   const now = useNow(1000);
   const { hour12 } = useSettings();
@@ -67,14 +87,20 @@ function World() {
     'America/New_York',
     'Asia/Tokyo',
   ]);
-  const all = useMemo(() => Intl.supportedValuesOf('timeZone'), []);
+  const places = useMemo(findPlaces, []);
   const [q, setQ] = useState('');
   const local = parts(now);
-  const add = (z: string) => {
+  const [lost, setLost] = useState(false);
+  const add = (text: string) => {
+    const want = plain(text);
+    if (!want) return;
     const hit =
-      all.find((x) => x.toLowerCase() === z.toLowerCase()) ??
-      all.find((x) => x.toLowerCase().replace(/_/g, ' ').includes(z.toLowerCase().trim()) && z.trim());
-    if (hit && !zones.includes(hit)) setZones([...zones, hit]);
+      places.find((p) => p.words.includes(want)) ??
+      places.find((p) => p.words.some((w) => w.startsWith(want))) ??
+      places.find((p) => p.words.some((w) => w.includes(want)));
+    setLost(!hit);
+    if (!hit) return;
+    if (!zones.includes(hit.key)) setZones([hit.key, ...zones]);
     setQ('');
   };
   const offset = (z: string) => {
@@ -100,45 +126,65 @@ function World() {
           placeholder="Add a city, e.g. Casablanca"
           className="field min-w-0 flex-1"
           value={q}
-          onChange={(e) => setQ(e.target.value)}
+          onChange={(e) => (setQ(e.target.value), setLost(false))}
         />
         <datalist id="tz">
-          {all.map((z) => (
-            <option key={z} value={z} />
+          {places.map((p) => (
+            <option key={p.key} value={cityOf(p.key)} />
           ))}
         </datalist>
         <Button type="submit" icon={<Plus size={16} />}>
           Add
         </Button>
       </form>
+      {lost && (
+        <p role="alert" className="-mt-2 text-sm text-danger">
+          No city found. Try a large city nearby.
+        </p>
+      )}
       <ul className="divide-y divide-line">
-        {zones.map((z) => (
-          <li key={z} className="flex items-center gap-4 py-2">
-            <Dial date={parts(now, z)} size={46} />
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-medium">{tr(z.split('/').pop()!.replace(/_/g, ' '))}</p>
-              <p className="text-[0.8125rem] text-muted">
-                {now.toLocaleDateString(undefined, { timeZone: z, weekday: 'long' })} · {offset(z)}
+        {zones
+          .map((key) => [key, zoneOf(key)])
+          .map(([key, z]) => (
+            <li key={key} className="flex items-center gap-4 py-2">
+              <Dial date={parts(now, z)} size={46} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-medium">{cityOf(key)}</p>
+                <p className="text-[0.8125rem] text-muted">
+                  {now.toLocaleDateString(undefined, { timeZone: z, weekday: 'long' })} · {offset(z)}
+                </p>
+              </div>
+              <p className="text-2xl font-light tabular-nums">
+                {now.toLocaleTimeString(undefined, {
+                  timeZone: z,
+                  hour: '2-digit',
+                  minute: '2-digit',
+                  hour12,
+                })}
               </p>
-            </div>
-            <p className="text-2xl font-light tabular-nums">
-              {now.toLocaleTimeString(undefined, { timeZone: z, hour: '2-digit', minute: '2-digit', hour12 })}
-            </p>
-            <Button
-              tone="ghost"
-              aria-label={`Remove ${tr(z.split('/').pop()!.replace(/_/g, ' '))}`}
-              icon={<Trash2 size={15} />}
-              onClick={() => setZones(zones.filter((x) => x !== z))}
-            />
-          </li>
-        ))}
+              <Button
+                tone="ghost"
+                aria-label={`Remove ${cityOf(key)}`}
+                icon={<Trash2 size={15} />}
+                onClick={() => setZones(zones.filter((x) => x !== key))}
+              />
+            </li>
+          ))}
       </ul>
     </div>
   );
 }
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+function until(a: Alarm, now: Date): string {
+  const min = Math.ceil(((nextRing(a, now)?.getTime() ?? 0) - now.getTime()) / 60_000);
+  const fill = (text: string, ...v: number[]) =>
+    tr(text).replace(/\{(\d)\}/g, (_, i: string) => String(v[+i]));
+  if (min >= 2880) return fill('{0} days', Math.floor(min / 1440));
+  return min >= 60 ? fill('{0} h {1} min', Math.floor(min / 60), min % 60) : fill('{0} min', min);
+}
 function Alarms() {
+  const now = useNow(10_000);
   const [alarms, setAlarms] = useAppData<Alarm[]>('clock.alarms', []);
   const [time, setTime] = useState('07:30');
   const [label, setLabel] = useState('');
@@ -186,7 +232,10 @@ function Alarms() {
         <div key={a.id} className={cx('grid gap-2 border-b border-line pb-3', !a.on && 'text-muted')}>
           <div className="flex items-center gap-3">
             <p className="text-3xl font-light tabular-nums">{a.time}</p>
-            <p className="min-w-0 flex-1 truncate">{a.label || (a.days.length ? 'Repeats' : 'Once')}</p>
+            <div className="min-w-0 flex-1">
+              <p className="truncate">{a.label || (a.days.length ? 'Repeats' : 'Once')}</p>
+              {a.on && <p className="text-[0.8125rem] text-muted">{`Rings in ${until(a, now)}`}</p>}
+            </div>
             <input
               type="checkbox"
               role="switch"
@@ -287,7 +336,7 @@ function Stopwatch() {
   );
 }
 function Timer() {
-  const [t, setT] = useAppData<Countdown | null>('clock.timer', null);
+  const [timers, setTimers] = useTimers();
   const [h, setH] = useState(0);
   const [m, setM] = useState(5);
   const [sec, setSec] = useState(0);
@@ -296,99 +345,107 @@ function Timer() {
   const start = (total: number) => {
     if (total <= 0) return;
     askNotify();
-    setT({ total, left: total, endsAt: Date.now() + total * 1000, label });
+    setTimers((l) => [newTimer(total, label.trim()), ...l]);
+    setLabel('');
   };
-  if (!t)
-    return (
-      <div className="grid justify-items-center gap-5 pt-4">
-        <div className="flex items-center gap-2">
-          {(
-            [
-              [h, setH, 23, 'Hours'],
-              [m, setM, 59, 'Minutes'],
-              [sec, setSec, 59, 'Seconds'],
-            ] as const
-          ).map(([v, set, max, name]) => (
-            <label key={name} className="grid justify-items-center gap-1 text-[0.8125rem] text-muted">
-              <input
-                type="number"
-                min={0}
-                max={max}
-                className="field w-20 text-center text-3xl! font-light text-fg"
-                value={v}
-                onChange={(e) => set(Math.max(0, Math.min(max, +e.target.value || 0)))}
-              />
-              {tr(name)}
-            </label>
-          ))}
-        </div>
-        <input
-          aria-label="Label"
-          placeholder="What is it for? (optional)"
-          className="field w-full max-w-64"
-          value={label}
-          maxLength={60}
-          onChange={(e) => setLabel(e.target.value)}
-        />
-        <Button
-          tone="primary"
-          className="min-h-11! min-w-32"
-          icon={<Play size={16} />}
-          disabled={!(h + m + sec)}
-          onClick={() => start(h * 3600 + m * 60 + sec)}
-        >
-          Start
-        </Button>
-        <div className="flex flex-wrap justify-center gap-1.5">
-          {[1, 3, 5, 10, 15, 30, 60].map((x) => (
-            <Button key={x} onClick={() => start(x * 60)}>
-              {x} min
-            </Button>
-          ))}
-        </div>
-      </div>
-    );
-  const left = t.endsAt ? Math.max(0, (t.endsAt - Date.now()) / 1000) : t.left;
-  const c = Math.ceil(left);
+  const patch = (id: string, p: Partial<Countdown>) =>
+    setTimers((l) => l.map((t) => (t.id === id ? { ...t, ...p } : t)));
   return (
     <div className="grid justify-items-center gap-5 pt-2">
-      <div className="relative grid size-60 place-items-center">
-        <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90" aria-hidden>
-          <circle cx="50" cy="50" r="46" fill="none" stroke="var(--raised)" strokeWidth="4" />
-          <circle
-            cx="50"
-            cy="50"
-            r="46"
-            fill="none"
-            stroke="var(--accent)"
-            strokeWidth="4"
-            strokeLinecap="round"
-            pathLength={1}
-            strokeDasharray={`${left / t.total} 1`}
-          />
-        </svg>
-        <div className="text-center">
-          <p className="text-5xl font-light tabular-nums">
-            {c >= 3600 && `${Math.floor(c / 3600)}:`}
-            {pad((c / 60) % 60)}:{pad(c % 60)}
-          </p>
-          <p className="text-sm text-muted">{t.label}</p>
-        </div>
+      {timers.length > 0 && (
+        <ul aria-label="Running timers" className="grid w-full max-w-md gap-2">
+          {timers.map((t) => {
+            const left = leftOf(t);
+            const go = () =>
+              t.endsAt
+                ? patch(t.id, { left, endsAt: null })
+                : patch(t.id, { endsAt: Date.now() + (t.left || t.total) * 1000 });
+            return (
+              <li key={t.id} className="flex items-center gap-3 rounded-ui bg-sunken p-3">
+                <svg viewBox="0 0 100 100" className="size-16 flex-none -rotate-90" aria-hidden>
+                  <circle cx="50" cy="50" r="43" fill="none" stroke="var(--raised)" strokeWidth="10" />
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="43"
+                    fill="none"
+                    stroke="var(--accent)"
+                    strokeWidth="10"
+                    pathLength={1}
+                    strokeDasharray={`${left / t.total} 1`}
+                  />
+                </svg>
+                <div className="min-w-0 flex-1">
+                  <p role="timer" className="text-3xl font-light tabular-nums">
+                    {clockText(left)}
+                  </p>
+                  <p className="truncate text-sm text-muted">
+                    {t.label || `${Math.round(t.total / 6) / 10} min`}
+                  </p>
+                </div>
+                <Button
+                  tone={t.endsAt ? 'plain' : 'primary'}
+                  className="size-11!"
+                  aria-label={t.endsAt ? 'Pause' : left ? 'Resume' : 'Start again'}
+                  icon={t.endsAt ? <Pause size={17} /> : left ? <Play size={17} /> : <RotateCcw size={17} />}
+                  onClick={go}
+                />
+                <Button
+                  tone="ghost"
+                  className="size-11!"
+                  aria-label="Remove the timer"
+                  icon={<Trash2 size={16} />}
+                  onClick={() => setTimers((l) => l.filter((x) => x.id !== t.id))}
+                />
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <div className="flex items-center gap-2">
+        {(
+          [
+            [h, setH, 23, 'Hours'],
+            [m, setM, 59, 'Minutes'],
+            [sec, setSec, 59, 'Seconds'],
+          ] as const
+        ).map(([v, set, max, name]) => (
+          <label key={name} className="grid justify-items-center gap-1 text-[0.8125rem] text-muted">
+            <input
+              type="number"
+              min={0}
+              max={max}
+              className="field w-20 text-center text-3xl! font-light text-fg"
+              value={v}
+              onChange={(e) => set(Math.max(0, Math.min(max, +e.target.value || 0)))}
+            />
+            {tr(name)}
+          </label>
+        ))}
       </div>
-      <div className="flex gap-2">
-        <Button
-          className="min-h-11! min-w-28"
-          tone="primary"
-          icon={t.endsAt ? <Pause size={16} /> : <Play size={16} />}
-          onClick={() =>
-            setT(t.endsAt ? { ...t, left, endsAt: null } : { ...t, endsAt: Date.now() + t.left * 1000 })
-          }
-        >
-          {t.endsAt ? 'Pause' : 'Start'}
-        </Button>
-        <Button className="min-h-11! min-w-28" icon={<RotateCcw size={16} />} onClick={() => setT(null)}>
-          New timer
-        </Button>
+      <input
+        aria-label="Label"
+        placeholder="What is it for? (optional)"
+        className="field w-full max-w-64"
+        value={label}
+        maxLength={60}
+        onChange={(e) => setLabel(e.target.value)}
+      />
+      <Button
+        tone="primary"
+        className="min-h-11! min-w-32"
+        icon={<Play size={16} />}
+        disabled={!(h + m + sec)}
+        onClick={() => start(h * 3600 + m * 60 + sec)}
+      >
+        Start
+      </Button>
+      <div className="flex flex-wrap justify-center gap-1.5">
+        {[1, 3, 5, 10, 15, 30, 60].map((x) => (
+          <Button key={x} onClick={() => start(x * 60)}>
+            {x} min
+          </Button>
+        ))}
       </div>
     </div>
   );

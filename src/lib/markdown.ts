@@ -38,7 +38,12 @@ export function renderMarkdown(src: string): string {
     } else if (/^\s*[-*+]\s+/.test(l))
       out.push(
         `<ul>${take(/^\s*[-*+]\s+/)
-          .map((x) => `<li>${inline(x)}</li>`)
+          .map((x) => {
+            const box = /^\[([ xX])\]\s+/.exec(x);
+            return box
+              ? `<li data-done="${box[1] === ' ' ? 0 : 1}">${inline(x.slice(box[0].length))}</li>`
+              : `<li>${inline(x)}</li>`;
+          })
           .join('')}</ul>`,
       );
     else if (/^\s*\d+[.)]\s+/.test(l))

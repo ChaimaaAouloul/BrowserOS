@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-27 18:12 CET — Clock and Notes
+
+- Clock: several timers at once (recipes use them too, two steps can run together), time left before each alarm, 150 cities found in four languages and without accents, and a message when nothing is found
+- Notes and Documents: lists to tick, typed or from the button, with export to Markdown, Word, text and web page; quick starts such as "- " and "# "
+- On a phone: note folders can be renamed, links in notes open
+- Every button of the 92 apps was pressed again, on a computer and on a phone: nothing broken, one improvement in Tasks
+
 ## 2026-12-27 17:56 CET — Files and photos
 
 - iPhones never tell a page about a held finger, so no right-click menu could be opened there: fixed, tested with an iPhone's name in Chromium (not on a real iPhone)

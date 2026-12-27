@@ -491,6 +491,36 @@
   list-style: decimal;
   padding-inline-start: 1.5em;
 }
+/* Things to tick: the box stands where the bullet would be. */
+.prose-os li[data-done] {
+  position: relative;
+  list-style: none;
+}
+.prose-os li[data-done]::before {
+  position: absolute;
+  inset-inline-start: -1.5em;
+  top: 0.3em;
+  display: grid;
+  place-items: center;
+  width: 1.1em;
+  height: 1.1em;
+  border: 1.5px solid var(--muted);
+  border-radius: 0.25em;
+  color: var(--on-accent);
+  font-size: 0.95em;
+  font-weight: 700;
+  line-height: 1;
+  content: '';
+  cursor: pointer;
+}
+.prose-os li[data-done='1']::before {
+  border-color: var(--accent);
+  background: var(--accent);
+  content: '✓';
+}
+.prose-os li[data-done='1'] {
+  color: var(--muted);
+}
 .prose-os blockquote {
   padding-inline-start: 1em;
   color: var(--muted);

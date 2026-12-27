@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Notes and Documents: lists to tick (type `[]` and a space, or use the button; Ctrl+Enter ticks), kept in Markdown, Word, text and web files; `- `, `1. `, `# ` and `> ` start a list, heading or quote
+- Notes: folders can be renamed on a phone, links open there with a touch, and pinning a note keeps its date
+- Clock: several timers at once, from recipes too; the time left before each alarm; cities such as Fez or San Francisco, in your language and without accents, and a message when a city is not found
 - iPhone and iPad: holding a finger on a file, picture, icon or window opens its menu, as on other devices
 - Photo Gallery: choose several pictures to move them to an album, download or delete them; photos are sorted by the day they were taken
 - Files: small previews in place of whole photos, details of files and folders, several files at once on phones, and Undo after moving to the Trash

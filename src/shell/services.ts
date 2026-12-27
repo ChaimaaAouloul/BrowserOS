@@ -3,6 +3,7 @@ import { tr } from '@/i18n';
 import type { CalEvent, Capsule } from '@/lib/data-types';
 import { startsOn } from '@/lib/calendar';
 import { POMO_KEY, POMO_START, pomoFinish, pomoLeft, type PomoState } from '@/lib/pomodoro';
+import { moveOldTimer, TIMERS, type Countdown } from '@/lib/timers';
 import { onAppDataError, getAppData, setAppData } from '@/os/appdata';
 import { isEphemeral } from '@/os/db';
 import { launch } from '@/os/registry';
@@ -17,13 +18,6 @@ export interface Alarm {
   days: number[];
   on: boolean;
 }
-export interface Countdown {
-  endsAt: number | null;
-  left: number;
-  total: number;
-  label: string;
-}
-
 /** An alarm or a timer that rings now. Every open tab shows it, one of them makes the sound. */
 export interface Ringing {
   title: string;
@@ -107,6 +101,17 @@ export const ringsAt = (a: Alarm, d: Date) =>
   a.time === `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` &&
   (!a.days.length || a.days.includes(d.getDay()));
 
+/** When an alarm rings next, or null when it is off. */
+export function nextRing(a: Alarm, now: Date): Date | null {
+  if (!a.on) return null;
+  const [h, m] = a.time.split(':').map(Number);
+  for (let i = 0; i < 8; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, h, m);
+    if (d > now && (!a.days.length || a.days.includes(d.getDay()))) return d;
+  }
+  return null;
+}
+
 /** Background work that must run even when the matching app is closed. */
 export function useServices(): void {
   useEffect(() => {
@@ -124,6 +129,7 @@ export function useServices(): void {
         body: 'This browser blocks storage, so your work disappears when the tab closes.',
         tone: 'error',
       });
+    moveOldTimer();
     let lastMinute = 0;
     const tick = () => {
       const now = new Date();
@@ -138,10 +144,15 @@ export function useServices(): void {
           `pomodoro ${p.endsAt}`,
         );
       }
-      const t = getAppData<Countdown | null>('clock.timer', null);
-      if (t?.endsAt && t.endsAt <= Date.now()) {
-        setAppData('clock.timer', { ...t, endsAt: null, left: t.total });
-        ring(`timer ${t.endsAt}`, tr('Timer finished'), t.label || tr('Your countdown is done.'));
+      const timers = getAppData<Countdown[]>(TIMERS, []);
+      const over = (t: Countdown) => t.endsAt !== null && t.endsAt <= Date.now();
+      if (timers.some(over)) {
+        setAppData<Countdown[]>(
+          TIMERS,
+          timers.map((t) => (over(t) ? { ...t, endsAt: null, left: 0 } : t)),
+        );
+        for (const t of timers.filter(over))
+          ring(`timer ${t.id} ${t.endsAt}`, tr('Timer finished'), t.label || tr('Your countdown is done.'));
       }
       const snoozed = getAppData<Snoozed[]>('clock.snoozed', []);
       const awake = snoozed.filter((x) => x.at <= now.getTime());

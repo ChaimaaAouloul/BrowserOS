@@ -41,8 +41,32 @@ export default function Notes() {
       )
       .sort((a, b) => +b.pinned - +a.pinned || b.updated - a.updated);
   }, [notes, folder, q]);
+  /** Only a change of the words gives the note a new date. */
   const patch = (p: Partial<Note>) =>
-    setNotes((l) => l.map((n) => (n.id === id ? { ...n, ...p, updated: Date.now() } : n)));
+    setNotes((l) =>
+      l.map((n) => (n.id === id ? { ...n, ...p, updated: 'html' in p ? Date.now() : n.updated } : n)),
+    );
+  const editFolder = async (f: string) => {
+    if (f === 'All') return;
+    const a = await askConfirm({
+      title: `Folder “${tr(f)}”`,
+      body: 'Deleting a folder keeps its notes; they move to the first remaining folder.',
+      ok: 'Rename',
+      extra: folders.length > 1 ? 'Delete folder' : undefined,
+    });
+    if (a === 'extra') {
+      const rest = folders.filter((x) => x !== f);
+      setFolders(rest);
+      setNotes((l) => l.map((n) => (n.folder === f ? { ...n, folder: rest[0] } : n)));
+      setFolder('All');
+    } else if (a) {
+      const name = await askText({ title: 'Rename folder', value: f });
+      if (!name || folders.includes(name) || name === 'All') return;
+      setFolders((l) => l.map((x) => (x === f ? name : x)));
+      setNotes((l) => l.map((n) => (n.folder === f ? { ...n, folder: name } : n)));
+      setFolder(name);
+    }
+  };
   const add = () => {
     const n: Note = {
       id: uid(),
@@ -95,28 +119,9 @@ export default function Notes() {
                   'min-h-7 rounded-full px-2.5 text-[0.8125rem] whitespace-nowrap pointer-coarse:min-h-10',
                   folder === f ? 'bg-fg text-surface' : 'hover:bg-raised',
                 )}
-                onClick={() => setFolder(f)}
-                onDoubleClick={async () => {
-                  if (f === 'All') return;
-                  const a = await askConfirm({
-                    title: `Folder “${tr(f)}”`,
-                    body: 'Deleting a folder keeps its notes; they move to the first remaining folder.',
-                    ok: 'Rename',
-                    extra: folders.length > 1 ? 'Delete folder' : undefined,
-                  });
-                  if (a === 'extra') {
-                    const rest = folders.filter((x) => x !== f);
-                    setFolders(rest);
-                    setNotes((l) => l.map((n) => (n.folder === f ? { ...n, folder: rest[0] } : n)));
-                    setFolder('All');
-                  } else if (a) {
-                    const name = await askText({ title: 'Rename folder', value: f });
-                    if (!name || folders.includes(name) || name === 'All') return;
-                    setFolders((l) => l.map((x) => (x === f ? name : x)));
-                    setNotes((l) => l.map((n) => (n.folder === f ? { ...n, folder: name } : n)));
-                    setFolder(name);
-                  }
-                }}
+                onClick={() => (folder === f ? void editFolder(f) : setFolder(f))}
+                title={f === 'All' ? undefined : 'Press the chosen folder again to rename or delete it'}
+                onContextMenu={(e) => (e.preventDefault(), e.stopPropagation(), void editFolder(f))}
               >
                 {tr(f)}
               </button>
@@ -261,6 +266,10 @@ export default function Notes() {
   );
 }
 
+const box = (li: Element) => {
+  const done = (li as HTMLElement).dataset.done;
+  return done === undefined ? '' : done === '1' ? '[x] ' : '[ ] ';
+};
 export function toMarkdown(html: string): string {
   const walk = (n: Node): string => {
     if (n.nodeType === 3) return n.textContent ?? '';
@@ -291,7 +300,7 @@ export function toMarkdown(html: string): string {
         return `\n> ${inner().trim().replace(/\n/g, '\n> ')}\n`;
       case 'UL':
       case 'OL':
-        return `\n${[...el.children].map((li, i) => `${el.tagName === 'UL' ? '-' : `${i + 1}.`} ${walk(li).trim()}`).join('\n')}\n`;
+        return `\n${[...el.children].map((li, i) => `${el.tagName === 'UL' ? '-' : `${i + 1}.`} ${box(li)}${walk(li).trim()}`).join('\n')}\n`;
       case 'A':
         return `[${inner()}](${el.getAttribute('href')})`;
       case 'IMG':

@@ -620,3 +620,40 @@ test('tasks: one that repeats comes back, with its steps', async ({ page }) => {
   await expect(w.getByRole('checkbox', { name: 'Fern' })).toBeChecked();
   expect(errors).toEqual([]);
 });
+
+test('notes: a list to tick, typed or from the button, survives and is exported', async ({ page }) => {
+  const errors = watch(page);
+  await start(page, { widgets: [] });
+  await open(page, 'Notes');
+  const w = win(page, 'notes');
+  await w.getByRole('button', { name: 'New note' }).first().click();
+  const box = w.getByRole('textbox', { name: 'Note', exact: true });
+  await box.click();
+  await page.keyboard.type('Trip');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('[] Tickets');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Passport');
+  await expect(box.locator('li[data-done="0"]')).toHaveCount(2);
+  // The box beside the text ticks, the text does not.
+  const first = box.locator('li').first();
+  const b = (await first.boundingBox())!;
+  await page.mouse.click(b.x - 12, b.y + 12);
+  await expect(first).toHaveAttribute('data-done', '1');
+  await page.mouse.click(b.x + 20, b.y + 12);
+  await expect(first).toHaveAttribute('data-done', '1');
+  await page.keyboard.press('Control+Enter');
+  await expect(first).toHaveAttribute('data-done', '0');
+  await page.keyboard.press('Control+Enter');
+  await page.keyboard.press('End');
+  await page.keyboard.press('Enter');
+  await expect(box.locator('li').nth(1)).toHaveAttribute('data-done', '0');
+  await page.keyboard.type('Hotel');
+  await page.reload();
+  await expect(box.locator('li')).toHaveText(['Tickets', 'Hotel', 'Passport']);
+  await expect(box.locator('li[data-done="1"]')).toHaveCount(1);
+  await box.getByText('Hotel').click();
+  await w.getByRole('button', { name: 'Check list' }).click();
+  await expect(box.locator('li')).toHaveCount(2);
+  expect(errors).toEqual([]);
+});

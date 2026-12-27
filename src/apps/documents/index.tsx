@@ -7,13 +7,13 @@ import { openMenu, saveAs, toast, toastError, uid, useDocument } from '@/os/sdk'
 import { mimeOf } from '@/os/mime';
 import { Button, Divider, Loading } from '@/ui';
 import { withoutComments } from '@/ui/Comments';
-import { htmlToText, RichText, sanitizeHtml, type RichTextApi } from '@/ui/RichText';
+import { htmlToText, writtenChecks, RichText, sanitizeHtml, type RichTextApi } from '@/ui/RichText';
 import type { TableEdit } from '@/ui/tables';
 import { toMarkdown } from '../notes';
 import { Pages } from './Pages';
 
 const page = (title: string, body: string, look: PageLook) =>
-  `<!doctype html><html><head><meta charset="utf-8"><title>${title.replace(/[<&]/g, '')}</title>${Object.values(look).some(Boolean) ? `<meta name="browseros-pages" content="${JSON.stringify(look).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">` : ''}<style>body{font:16px/1.6 Georgia,serif;max-width:42em;margin:3em auto;padding:0 1.5em;color:#1a1a1a}img{max-width:100%}blockquote{margin-inline:0;padding-inline-start:1em;color:#555}table{border-collapse:collapse}td,th{border:1px solid #bbb;padding:.3em .6em}hr[style*=break-after]{border:0;margin:0}@page{margin:18mm;${lookCss(look, dir === 'rtl')}}@media print{body{margin:0;padding:0;max-width:none}}</style></head><body>${sanitizeHtml(body)}</body></html>`;
+  `<!doctype html><html><head><meta charset="utf-8"><title>${title.replace(/[<&]/g, '')}</title>${Object.values(look).some(Boolean) ? `<meta name="browseros-pages" content="${JSON.stringify(look).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">` : ''}<style>body{font:16px/1.6 Georgia,serif;max-width:42em;margin:3em auto;padding:0 1.5em;color:#1a1a1a}img{max-width:100%}blockquote{margin-inline:0;padding-inline-start:1em;color:#555}table{border-collapse:collapse}td,th{border:1px solid #bbb;padding:.3em .6em}hr[style*=break-after]{border:0;margin:0}li[data-done]{list-style:none}li[data-done]::before{content:"☐ "}li[data-done="1"]::before{content:"☑ "}@page{margin:18mm;${lookCss(look, dir === 'rtl')}}@media print{body{margin:0;padding:0;max-width:none}}</style></head><body>${sanitizeHtml(body)}</body></html>`;
 
 export default function Documents() {
   const html = useRef('');
@@ -66,7 +66,7 @@ export default function Documents() {
   const word = () => {
     try {
       void saveAs(
-        new Blob([writeDocx(sanitizeHtml(html.current), name, lang, look) as BlobPart], {
+        new Blob([writeDocx(writtenChecks(sanitizeHtml(html.current)), name, lang, look) as BlobPart], {
           type: mimeOf('a.docx'),
         }),
         `${name}.docx`,
@@ -144,7 +144,7 @@ export default function Documents() {
                   },
                   {
                     label: 'Plain text (.txt)',
-                    onClick: () => void saveAs(htmlToText(html.current), `${name}.txt`),
+                    onClick: () => void saveAs(htmlToText(writtenChecks(html.current)), `${name}.txt`),
                   },
                   '-',
                   { label: 'Print or save as PDF', icon: <Printer size={14} />, onClick: print },

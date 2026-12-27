@@ -52,3 +52,31 @@ test('alarms: two at the same minute ring once, wait five minutes, and only one 
   await expect(ring).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test('clock: several timers at once, and cities without a time zone of their own', async ({ page }) => {
+  const errors = watch(page);
+  await page.clock.install({ time: new Date('2026-12-28T10:00:00') });
+  await start(page);
+  await open(page, 'Clock');
+  const w = win(page, 'clock');
+  await w.getByLabel('Add a city').fill('marrakesh');
+  await page.keyboard.press('Enter');
+  await expect(w.getByText('Marrakesh')).toBeVisible();
+  await w.getByLabel('Add a city').fill('Atlantis');
+  await page.keyboard.press('Enter');
+  await expect(w.getByRole('alert')).toHaveText(/No city found/);
+  await w.getByRole('button', { name: 'Timer', exact: true }).click();
+  await w.getByLabel('Label').fill('Pasta');
+  await w.getByRole('button', { name: '1 min', exact: true }).click();
+  await w.getByLabel('Label').fill('Sauce');
+  await w.getByRole('button', { name: '3 min', exact: true }).click();
+  await expect(w.getByRole('timer')).toHaveCount(2);
+  await page.clock.runFor(62_000);
+  await expect(page.getByRole('alertdialog').getByText('Pasta')).toBeVisible();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Stop' }).click();
+  await expect(w.getByRole('timer').first()).toHaveText(/^01:5\d$/);
+  await expect(w.getByRole('timer').last()).toHaveText('00:00');
+  await w.getByRole('button', { name: 'Remove the timer' }).last().click();
+  await expect(w.getByRole('timer')).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
