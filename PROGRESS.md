@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-27 19:42 CET — Long code files
+
+- Text Editor: in a code file of 180 KB each letter blocked for 280 ms since the colours; only the lines that change are drawn again now
+- Measured and found quick enough: a table of 5,000 rows with formulas (opens in 1.1 s, 93 ms at most while typing), a document of 2,500 paragraphs (0.9 s, 55 ms)
+
 ## 2026-12-27 19:35 CET — Empty pages
 
 - E-book Reader: a chapter could count pages that stay empty (8 instead of 6 in the example). Chrome kept the columns it had made before the window had a width. Found through the reading test, which failed on GitHub

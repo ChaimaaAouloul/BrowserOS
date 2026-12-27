@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { colour, indent, langOf, nextLine, type Lang } from '@/apps/editor/colours';
+import { colour, colourBlocks, indent, langOf, nextLine, type Lang } from '@/apps/editor/colours';
 
 const plain = (h: string) =>
   h
@@ -22,6 +22,16 @@ it('colours code and never changes the text', () => {
   const odd = '<b a="1">&amp;</b> `${x} "un\nclosed /* # --';
   for (const l of ['c', 'script', 'hash', 'markup', 'css', 'json', 'md', 'sql'] as Lang[])
     expect(plain(colour(odd, l))).toBe(odd);
+});
+it('cuts into blocks that are complete in themselves', () => {
+  const text = 'a = 1 /* one\n\ntwo */ b\n"x"\n`p\nq` + 2';
+  for (const n of [1, 2, 60]) {
+    const blocks = colourBlocks(text, 'script', n);
+    expect(plain(blocks.join(''))).toBe(`${text}\n`);
+    for (const b of blocks) expect(b.split('<span').length).toBe(b.split('</span>').length);
+  }
+  expect(colourBlocks(text, 'script', 1)[2]).toContain('<span class="t-com">two */</span>');
+  expect(colourBlocks(text, 'script', 1)[3]).toBe('<span class="t-str">"x"</span>\n');
 });
 it('knows keys from values in JSON and tags from attributes', () => {
   expect(found(colour('{"a": "b", "n": -1.5, "t": true}', 'json'))).toEqual([

@@ -116,6 +116,25 @@ export function colour(text: string, lang: Lang): string {
   return out + esc(text.slice(at));
 }
 
+/** The same in blocks of some lines, each complete in itself, so that only the block that changed is drawn. */
+export function colourBlocks(text: string, lang: Lang, lines = 60): string[] {
+  let open = '';
+  const all = colour(text, lang)
+    .split('\n')
+    .map((l) => {
+      const line = open + l;
+      const from = l.lastIndexOf('<span');
+      const to = l.lastIndexOf('</span>');
+      // A comment or a text may run over several lines.
+      if (from > to) open = l.slice(from, l.indexOf('>', from) + 1);
+      else if (to >= 0) open = '';
+      return `${line}${open && '</span>'}\n`;
+    });
+  return Array.from({ length: Math.ceil(all.length / lines) }, (_, i) =>
+    all.slice(i * lines, (i + 1) * lines).join(''),
+  );
+}
+
 /** Tab and Shift+Tab move whole lines when several are chosen. Gives the new text of those lines. */
 export function indent(lines: string, back: boolean): string {
   return lines

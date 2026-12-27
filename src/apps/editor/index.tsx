@@ -1,12 +1,14 @@
 import { Eye, FilePlus, FolderOpen, Pencil, Save, Search, WrapText } from 'lucide-react';
-import { useDeferredValue, useMemo, useRef, useState } from 'react';
+import { memo, useDeferredValue, useMemo, useRef, useState } from 'react';
 import { cx, toast, useDocument, useShortcut, type FsNode } from '@/os/sdk';
 import { markdownToHtml } from '@/lib/markdown';
 import { placesOf, replaceAll } from '@/lib/find';
 import { FindBar } from '@/ui/FindBar';
-import { colour, indent, langOf, nextLine } from './colours';
+import { colourBlocks, indent, langOf, nextLine } from './colours';
 import { Button, Loading, Segmented, Spacer, Toolbar } from '@/ui';
 
+// Every character of the file is escaped in colours.ts.
+const Block = memo(({ html }: { html: string }) => <div dangerouslySetInnerHTML={{ __html: html }} />);
 export default function Editor() {
   const [text, setText] = useState('');
   const [wrap, setWrap] = useState(true);
@@ -41,7 +43,10 @@ export default function Editor() {
   const lang = langOf(doc.node?.name);
   // The colours may come a moment after the letters, never the other way round.
   const later = useDeferredValue(text);
-  const colours = useMemo(() => (lang && later.length < 200_000 ? colour(later, lang) : null), [later, lang]);
+  const colours = useMemo(
+    () => (lang && later.length < 300_000 ? colourBlocks(later, lang) : null),
+    [later, lang],
+  );
   const lines = useMemo(() => text.split('\n').length, [text]);
   const places = useMemo(() => placesOf(text, find ?? ''), [text, find]);
   const show = (list: number[], n: number, t = text) => {
@@ -174,9 +179,11 @@ export default function Editor() {
                   'code-colours pointer-events-none absolute inset-0 overflow-hidden p-3 [overflow-wrap:break-word] [scrollbar-gutter:stable]',
                   wrap ? 'whitespace-pre-wrap' : 'whitespace-pre',
                 )}
-                // Every character of the file is escaped in colours.ts.
-                dangerouslySetInnerHTML={{ __html: colours + '\n' }}
-              />
+              >
+                {colours.map((html, i) => (
+                  <Block key={i} html={html} />
+                ))}
+              </pre>
             )}
             <textarea
               ref={area}
