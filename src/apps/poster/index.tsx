@@ -505,10 +505,10 @@ export default function Poster() {
                 </select>
               </Field>
               <h2 className="text-sm text-muted">Items</h2>
-              <ul className="grid gap-0.5">
+              <ul className="grid grid-cols-1 gap-0.5">
                 {[...page.items].reverse().map((i) => (
-                  <li key={i.id}>
-                    <button type="button" className="row" onClick={() => setSel(i.id)}>
+                  <li key={i.id} className="min-w-0">
+                    <button type="button" className="row min-w-0" onClick={() => setSel(i.id)}>
                       <span
                         className="size-4 shrink-0 rounded border border-line"
                         style={{ background: i.color }}

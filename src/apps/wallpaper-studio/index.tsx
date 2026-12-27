@@ -109,7 +109,7 @@ export default function WallpaperStudio() {
           onChange={(v) => setLook((l) => ({ ...l, detail: v / 100 }))}
           format={(v) => `${v}%`}
         />
-        <div className="grid gap-2">
+        <div className="grid min-w-0 grid-cols-1 gap-2">
           <h2 className="text-sm text-muted">Colours</h2>
           <div className="flex gap-1.5">
             {look.colors.map((c, i) => (

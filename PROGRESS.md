@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-27 08:52 CET — Checks repaired
+
+- Resumed after an interruption. The checks of the two last pushes had failed: the app list check compared the generated table with its formatted version. The list is now formatted the same way, so the site can be deployed again
+- Wallpaper Studio and Poster: the side panels no longer run past the right edge
+
 ## 2026-12-26 14:32 CET — All browsers
 
 - Firefox and Safari's engine are now part of the checks of every change: desktop, files, home and productivity tests (`npm run test:browsers`)
