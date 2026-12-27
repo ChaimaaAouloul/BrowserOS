@@ -12,7 +12,8 @@ import {
   useAppData,
   useFs,
 } from '@/os/sdk';
-import { Button } from '@/ui';
+import { isLocked, lockFile, unlockFile } from '@/lib/lock';
+import { Button, Field } from '@/ui';
 
 /** Reload without letting open windows write their old state back. */
 function restart() {
@@ -22,6 +23,14 @@ function restart() {
 export default function Backup() {
   const [last, setLast] = useAppData<number | null>('backup.last', null);
   const [busy, setBusy] = useState('');
+  const [protect, setProtect] = useState(false);
+  const [pass, setPass] = useState('');
+  const [again, setAgain] = useState('');
+  /** A protected file waiting for its password. */
+  const [locked, setLocked] = useState<File | null>(null);
+  const [key, setKey] = useState('');
+  const [wrong, setWrong] = useState('');
+  const ready = !protect || (pass.length >= 8 && pass === again);
   const input = useRef<HTMLInputElement>(null);
   const nodes = useFs((s) => s.nodes);
   const files = Object.values(nodes).filter((n) => n.kind === 'file');
@@ -29,7 +38,11 @@ export default function Backup() {
     setBusy('Preparing your backup');
     try {
       setLast(Date.now());
-      downloadBlob(await createBackup(), `BrowserOS backup ${dayKey()}.zip`);
+      const zip = await createBackup();
+      if (protect) downloadBlob(await lockFile(zip, pass), `BrowserOS backup ${dayKey()}.locked`);
+      else downloadBlob(zip, `BrowserOS backup ${dayKey()}.zip`);
+      setPass('');
+      setAgain('');
       unlock('saver');
       toast('Backup downloaded', { tone: 'success' });
     } catch (e) {
@@ -37,7 +50,7 @@ export default function Backup() {
     }
     setBusy('');
   };
-  const load = async (f: File) => {
+  const load = async (f: Blob) => {
     setBusy('Checking the backup');
     try {
       const b = await readBackup(f);
@@ -56,6 +69,26 @@ export default function Backup() {
       toastError(e);
     }
     setBusy('');
+  };
+  const choose = async (f: File) => {
+    setLocked(null);
+    setKey('');
+    setWrong('');
+    if (await isLocked(f)) setLocked(f);
+    else await load(f);
+  };
+  const open = async () => {
+    setBusy('Unlocking');
+    setWrong('');
+    try {
+      const zip = await unlockFile(locked!, key);
+      setLocked(null);
+      setKey('');
+      await load(zip);
+    } catch (e) {
+      setWrong((e as Error).message);
+      setBusy('');
+    }
   };
   const wipe = async () => {
     if (
@@ -85,10 +118,55 @@ export default function Backup() {
             ? `Last backup: ${new Date(last).toLocaleDateString(undefined, { dateStyle: 'long' })}.`
             : 'You have not made one yet.'}
         </p>
-        <Button tone="primary" disabled={!!busy} onClick={() => void save()}>
-          Download backup
-        </Button>
-        <p className="text-xs text-muted">The file is not encrypted. Keep it somewhere private.</p>
+        <form
+          className="grid w-full justify-items-start gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (ready) void save();
+          }}
+        >
+          <label className="flex min-h-9 items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="size-4 accent-accent"
+              checked={protect}
+              onChange={(e) => setProtect(e.target.checked)}
+            />
+            Protect it with a password
+          </label>
+          {protect && (
+            <div className="grid w-full gap-3 @lg:grid-cols-2">
+              <Field label="Password, 8 characters or more">
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  className="field"
+                  value={pass}
+                  onChange={(e) => setPass(e.target.value)}
+                />
+              </Field>
+              <Field label="Same password again">
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  className="field"
+                  value={again}
+                  onChange={(e) => setAgain(e.target.value)}
+                />
+              </Field>
+            </div>
+          )}
+          <Button tone="primary" type="submit" disabled={!!busy || !ready}>
+            Download backup
+          </Button>
+          <p className="text-xs text-muted" role="status">
+            {!protect
+              ? 'Without a password, anyone who has the file can read it.'
+              : again && pass !== again
+                ? 'The two passwords are different.'
+                : 'Nobody can recover this password. Without it, the backup cannot be opened.'}
+          </p>
+        </form>
       </section>
       <section className="mt-3 grid justify-items-start gap-2 rounded-[calc(var(--radius)*1.4)] bg-sunken p-4">
         <h2 className="font-semibold">Restore</h2>
@@ -99,10 +177,38 @@ export default function Backup() {
         <input
           ref={input}
           type="file"
-          accept=".zip,application/zip"
+          accept=".zip,.locked,application/zip"
           hidden
-          onChange={(e) => (e.target.files?.[0] && void load(e.target.files[0]), (e.target.value = ''))}
+          onChange={(e) => (e.target.files?.[0] && void choose(e.target.files[0]), (e.target.value = ''))}
         />
+        {locked && (
+          <form
+            className="mt-1 grid w-full justify-items-start gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void open();
+            }}
+          >
+            <Field label={`Password of ${locked.name}`}>
+              <input
+                type="password"
+                autoComplete="off"
+                autoFocus
+                className="field"
+                value={key}
+                onChange={(e) => setKey(e.target.value)}
+              />
+            </Field>
+            {wrong && (
+              <p role="alert" className="text-sm text-danger">
+                {wrong}
+              </p>
+            )}
+            <Button tone="primary" type="submit" disabled={!!busy || !key}>
+              Unlock
+            </Button>
+          </form>
+        )}
       </section>
       <section className="mt-3 grid justify-items-start gap-2 p-4">
         <h2 className="font-semibold">Start over</h2>

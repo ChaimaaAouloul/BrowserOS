@@ -94,3 +94,29 @@ test('paint: draw, save, find it in Files', async ({ page }) => {
   await expect(w.locator('header').first()).toContainText('Sketch.bpaint');
   expect(errors).toEqual([]);
 });
+
+test('a backup with a password opens only with that password', async ({ page }) => {
+  const errors = watch(page);
+  await start(page, { theme: 'cozy' });
+  await open(page, 'backup');
+  const w = win(page, 'backup');
+  await w.getByLabel('Protect it with a password').check();
+  const go = w.getByRole('button', { name: 'Download backup' });
+  await w.getByLabel(/^Password, 8/).fill('mint tea 7');
+  await w.getByLabel('Same password again').fill('mint tea');
+  await expect(w.getByText('The two passwords are different.')).toBeVisible();
+  await expect(go).toBeDisabled();
+  await w.getByLabel('Same password again').fill('mint tea 7');
+  const dl = page.waitForEvent('download');
+  await go.click();
+  const buffer = readFileSync(await (await dl).path());
+  expect(buffer.subarray(0, 8).toString()).toBe('BOSLOCK1');
+  await w.locator('input[type=file]').setInputFiles({ name: 'b.locked', mimeType: '', buffer });
+  await w.getByLabel('Password of b.locked').fill('green tea 7');
+  await w.getByRole('button', { name: 'Unlock' }).click();
+  await expect(w.getByRole('alert')).toContainText('not right');
+  await w.getByLabel('Password of b.locked').fill('mint tea 7');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Restore backup' })).toBeVisible();
+  expect(errors).toEqual([]);
+});

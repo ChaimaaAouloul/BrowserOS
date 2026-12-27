@@ -6,14 +6,13 @@ What is planned, roughly in order. Nothing here is promised for a date.
 
 - Translations, starting with French, Spanish and Arabic (right to left)
 - A pass on real iPhones and iPads
-- Optional encryption of a backup with a password
 - Open and save folders of the computer directly, in browsers that allow it
 
 ## Later
 
 - Apps from a link, in a sandbox with explicit permissions
 - Sync between your own devices without a server in the middle
-- More widgets: photos, countdowns, habits
+- More widgets
 - Comments and page breaks in Documents, pivot tables in Sheets
 
 ## Not planned

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Backups can be protected with a password
+- New widgets: Habits, Countdowns, Ambient sounds
+- Fixed in Safari: dragging a window after resizing it
+- Every change is also tested in Firefox and in Safari's engine
+
 ## 1.0.0 (2026-12-26)
 
 First public version.

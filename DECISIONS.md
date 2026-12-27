@@ -11,3 +11,10 @@
 - The presentation page is plain HTML and CSS in `site/`. `scripts/site.mjs` fills in the app list from the registry and puts the desktop in `app/`.
 - The desktop moved from `/BrowserOS/` to `/BrowserOS/app/`. Browser storage belongs to the whole address, so nothing saved is lost. `site/sw.js` retires the service worker that used to control the old address.
 - Visits are counted with Cloudflare Web Analytics (free, no cookies) on the presentation page only. The desktop has no analytics at all, and the page says so.
+
+## Second day (2026-12-27)
+
+- **Backup password**: built into the browser (Web Crypto), no library. The locked file is not a ZIP, so it gets its own ending, `.locked`. There is no recovery, and the app says so before saving.
+- **Content security policy only in the build**, because the development server needs inline scripts and a socket.
+- **Safari private windows refuse Blobs in IndexedDB**, so contents are stored as plain bytes there and turned back into Blobs when read.
+- **Firefox and Safari tests do not hold back a release.** They run on every change and show up red when they fail.
