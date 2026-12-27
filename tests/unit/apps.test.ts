@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { cellId, evaluator, parseCsv, parseId, shiftFormula, toCsv } from '@/lib/sheet';
+import {
+  asText,
+  cellId,
+  evaluator,
+  moveRefs,
+  parseCsv,
+  parseId,
+  renameRefs,
+  shiftFormula,
+  toCsv,
+} from '@/lib/sheet';
 import { streaks } from '@/apps/habits/logic';
 import { parseCards, review } from '@/apps/flashcards/logic';
 import { layout, type Topic } from '@/apps/mindmap/logic';
@@ -49,6 +59,65 @@ describe('sheets', () => {
     expect(shiftFormula('=A1+$B$2+B$3&"A1"', 1, 2)).toBe('=B3+$B$2+C$3&"A1"');
     expect(shiftFormula('=A1', -1, 0)).toBe('=#REF!');
     expect(shiftFormula('A1', 1, 1)).toBe('A1');
+  });
+  it('reads other sheets and whole columns', () => {
+    const others = { Costs: { B1: '4', B2: '6' }, 'My sheet': { A1: '=Costs!B1*2' } };
+    const get = (f: string) => {
+      const r = evaluator({ A1: '1', X1: f }, others)('X1');
+      return r.error ?? r.value;
+    };
+    expect(get('=Costs!B1+A1')).toBe(5);
+    expect(get("='My sheet'!A1")).toBe(8);
+    expect(get('=SUM(costs!B:B)')).toBe(10);
+    expect(get('=SUM(Costs!B1:B500)')).toBe(10);
+    expect(get('=Nope!A1')).toBe('#REF!');
+  });
+  it('knows dates', () => {
+    const c = { A1: '2026-01-31', A2: '2026-03-01' };
+    const f = (x: string) => run({ ...c, B1: x }, 'B1');
+    expect(f('=A2-A1')).toBe(29);
+    expect(f('=A1+1')).toBe('2026-02-01');
+    expect(f('=EDATE(A1,1)')).toBe('2026-02-28');
+    expect(f('=EOMONTH(A1,1)')).toBe('2026-02-28');
+    expect(f('=DATEDIF(A1,A2,"M")')).toBe(1);
+    expect(f('=YEAR(A1)*100+MONTH(A2)')).toBe(202603);
+    expect(f('=WEEKDAY("2026-12-27")')).toBe(1);
+    expect(f('=DATE(2026,2,30)')).toBe('2026-03-02');
+    expect(f('=A1<A2')).toBe(true);
+  });
+  it('looks things up and counts with conditions', () => {
+    const c = { A1: 'Tea', A2: 'Milk', A3: 'Tea', B1: '2', B2: '3', B3: '5', C1: '1', C2: '1', C3: '2' };
+    const f = (x: string) => run({ ...c, D1: x }, 'D1');
+    expect(f('=INDEX(B1:B3,MATCH("Milk",A1:A3,0))')).toBe(3);
+    expect(f('=XLOOKUP("Mi*",A1:A3,B1:B3)')).toBe(3);
+    expect(f('=XLOOKUP("Jam",A1:A3,B1:B3,"none")')).toBe('none');
+    expect(f('=SUMIFS(B1:B3,A1:A3,"Tea",C1:C3,">1")')).toBe(5);
+    expect(f('=COUNTIFS(A1:A3,"Tea",B1:B3,"<3")')).toBe(1);
+    expect(f('=AVERAGEIF(A1:A3,"Tea",B1:B3)')).toBe(3.5);
+    expect(f('=IFS(B1>5,"a",B2=3,"b",TRUE,"c")')).toBe('b');
+    expect(f('=_xlfn.TEXTJOIN("-",TRUE,A1:A3)')).toBe('Tea-Milk-Tea');
+    expect(f('=ROUNDUP(2.1,0)+ROUNDDOWN(-2.9,0)')).toBe(1);
+    expect(f('=ROUND(PMT(0.01,12,1000),2)')).toBe(-88.85);
+    expect(f('=LARGE(B1:B3,2)')).toBe(3);
+    expect(f('=PROPER("l\'été à paris")')).toBe("L'Été À Paris");
+  });
+  it('keeps codes and phone numbers as they were typed', () => {
+    expect(run({ A1: '0612345678' }, 'A1')).toBe('0612345678');
+    expect(run({ A1: '0.5' }, 'A1')).toBe(0.5);
+    expect(run({ A1: "'=1+1" }, 'A1')).toBe('=1+1');
+    for (const s of ['12', '=x', "'a", 'plain', 'true', '007']) expect(run({ A1: asText(s) }, 'A1')).toBe(s);
+  });
+  it('follows added and removed rows and columns', () => {
+    const f = (x: string, axis: 'row' | 'col', at: number, n: number, here = true) =>
+      moveRefs(x, axis, at, n, 'Costs', here);
+    expect(f('=A1+$A$5&"A5"', 'row', 2, 1)).toBe('=A1+$A$6&"A5"');
+    expect(f('=SUM(A1:A5)', 'row', 4, -1)).toBe('=SUM(A1:A4)');
+    expect(f('=SUM(A1:A5)', 'row', 0, -1)).toBe('=SUM(A1:A4)');
+    expect(f('=A3*2', 'row', 2, -1)).toBe('=#REF!*2');
+    expect(f('=B1+C1', 'col', 1, 2)).toBe('=D1+E1');
+    expect(f('=A5+Costs!A5', 'row', 0, 1, false)).toBe('=A5+Costs!A6');
+    expect(f('=LOG10(A5)', 'row', 0, 1)).toBe('=LOG10(A6)');
+    expect(renameRefs('=Costs!A1&"Costs!"', 'costs', 'Q1 costs')).toBe('=\'Q1 costs\'!A1&"Costs!"');
   });
   it('reads and writes CSV', () => {
     const rows = [

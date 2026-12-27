@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Fixed: entries of menus did not answer the mouse or a finger, only the keyboard
+- Documents opens and writes Word files (.docx), and has tables and page breaks
+- Sheets opens and writes Excel files (.xlsx), with several sheets, sorting, added and deleted rows and columns, dates and 45 more functions
+- Sheets keeps the zero at the start of phone numbers and codes, and long CSV files stay complete when saved
 - BrowserOS speaks Arabic, French and Spanish: it follows the language of the browser, or your choice in Settings
 - Backup can copy your files into a real folder of the computer and keep it up to date (Chrome, Edge and similar)
 - Backups can be protected with a password

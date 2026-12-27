@@ -1,8 +1,15 @@
 # Progress
 
+## 2026-12-27 12:19 CET — Excel files
+
+- Sheets opens and writes Excel files (.xlsx): texts, numbers, dates, formulas, bold, fills, alignment, widths and all the sheets. A formula we do not know keeps the result Excel had found. Checked both ways with LibreOffice
+- Sheets: several sheets with references between them, sorting, adding and deleting rows and columns with formulas that follow, many more functions, dates that can be added and subtracted
+- Fixed: a CSV file with more than 200 rows lost the rest when it was saved. Long sheets now draw only what is visible, up to 20,000 rows
+- Fixed: phone numbers and codes lost their first zero
+
 ## 2026-12-27 12:04 CET — Menus, Word files
 
-- **Fixed: menus did not answer the mouse.** A press closed the menu before the click arrived, in every menu since the first day; the keyboard and touch code paths had hidden it. A test now clicks real menu entries.
+- **Fixed: menus did not answer the mouse.** A press closed the menu before the click arrived, in every menu since the first day, with a finger too. Only the keyboard worked, and no test clicked a menu. A test now clicks real menu entries.
 - Documents opens and writes Word files (.docx): headings, lists, tables with joined cells, pictures, links, colours, notes, Arabic. A Word file opens as a copy, so what BrowserOS cannot show is never lost
 - Documents: page breaks, tables (Tab moves and adds rows), better printing
 - Opened a file made by LibreOffice, and saved ours back

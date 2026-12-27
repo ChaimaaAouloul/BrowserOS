@@ -10,8 +10,10 @@ import {
   FilePlus2,
   FolderOpen,
   PaintBucket,
+  Plus,
   Redo2,
   Save,
+  Table2,
   Undo2,
 } from 'lucide-react';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
@@ -20,8 +22,12 @@ import {
   colName,
   display,
   evaluator,
+  extent,
   FUNCTION_NAMES,
+  moveRefs,
   parseCsv,
+  parseId,
+  renameRefs,
   shiftFormula,
   toCsv,
   type Cells,
@@ -30,35 +36,61 @@ import {
   type Result,
 } from '@/lib/sheet';
 import { svgText, svgToPng } from '@/lib/svg';
-import { clamp, cx, saveAs, toast, useDocument, useShortcut } from '@/os/sdk';
+import { MAX_COLS, MAX_ROWS, readXlsx, sheetName, writeXlsx, type SheetData } from '@/lib/xlsx';
+import { mimeOf } from '@/os/mime';
+import {
+  askConfirm,
+  askText,
+  clamp,
+  cx,
+  openMenu,
+  saveAs,
+  toast,
+  toastError,
+  useDocument,
+  useShortcut,
+  type MenuItem,
+} from '@/os/sdk';
 import { Button, Divider, Sheet, Toolbar } from '@/ui';
 
-const COLS = 26;
-const ROWS = 200;
 interface Book {
-  cells: Cells;
-  styles: Record<string, CellStyle>;
-  widths: Record<number, number>;
+  sheets: SheetData[];
+  active: number;
 }
-const BLANK: Book = { cells: {}, styles: {}, widths: {} };
+const blank = (name = tr('Sheet 1')): SheetData => ({ name, cells: {}, styles: {}, widths: {} });
+/** Room for more than what is filled in. */
+const room = (s: SheetData): [number, number] => {
+  const [w, h] = extent(s.cells);
+  return [clamp(w + 6, 26, MAX_COLS), clamp(h + 50, 200, MAX_ROWS)];
+};
+const HEAD_W = 44;
+const HEAD_H = 26;
+/** Dark text on light fills, light text on dark ones. */
+const ink = (fill: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(fill.slice(i, i + 2), 16));
+  return 0.299 * r + 0.587 * g + 0.114 * b > 130 ? '#1a1a1a' : '#ffffff';
+};
 type Pos = [number, number];
 const FILLS = ['', '#fbe7a1', '#cfe8c9', '#c9e2f0', '#f3cdc4', '#ddd3ec'];
 const FILL_NAMES = ['No fill', 'Yellow', 'Green', 'Blue', 'Red', 'Purple'];
 
 interface RowProps {
   r: number;
-  book: Book;
+  sheet: SheetData;
+  cols: number;
+  height: number;
   get: (id: string) => Result;
   /** Selected columns in this row, and the active one. */
   from: number;
   to: number;
   at: number;
 }
-const Row = memo(function Row({ r, book, get, from, to, at }: RowProps) {
+const Row = memo(function Row({ r, sheet, cols, height, get, from, to, at }: RowProps) {
   return (
-    <tr>
+    <tr style={{ height }}>
       <th
         scope="row"
+        data-row={r}
         className={cx(
           'sticky left-0 z-10 border-e border-b border-line bg-sunken text-xs font-normal',
           from >= 0 ? 'font-semibold text-fg' : 'text-muted',
@@ -66,9 +98,9 @@ const Row = memo(function Row({ r, book, get, from, to, at }: RowProps) {
       >
         {r + 1}
       </th>
-      {Array.from({ length: COLS }, (_, c) => {
+      {Array.from({ length: cols }, (_, c) => {
         const id = cellId(c, r);
-        const st = book.styles[id];
+        const st = sheet.styles[id];
         const res = get(id);
         const num = typeof res.value === 'number';
         return (
@@ -85,7 +117,7 @@ const Row = memo(function Row({ r, book, get, from, to, at }: RowProps) {
             )}
             style={{
               textAlign: st?.align ?? (num ? 'right' : undefined),
-              color: st?.fill ? '#1a1a1a' : undefined,
+              color: st?.fill ? ink(st.fill) : undefined,
               background:
                 c >= from && c <= to && from >= 0 && c !== at
                   ? `color-mix(in srgb, var(--accent) 20%, ${st?.fill || 'var(--surface)'})`
@@ -101,7 +133,14 @@ const Row = memo(function Row({ r, book, get, from, to, at }: RowProps) {
 });
 
 export default function Sheets() {
-  const [book, setBook] = useState<Book>(BLANK);
+  const [book, setBook] = useState<Book>(() => ({ sheets: [blank()], active: 0 }));
+  const sheet = book.sheets[book.active] ?? book.sheets[0];
+  const { cells, styles } = sheet;
+  const [cols, rows] = useMemo(() => room(sheet), [sheet]);
+  // Fingers need taller rows.
+  const [rowH] = useState(() => (matchMedia('(pointer: coarse)').matches ? 36 : 26));
+  /** First and last row drawn. A long sheet only draws the part you see. */
+  const [view, setView] = useState<Pos>([0, 60]);
   const past = useRef<Book[]>([]);
   const future = useRef<Book[]>([]);
   const [at, setAt] = useState<Pos>([0, 0]);
@@ -114,7 +153,10 @@ export default function Sheets() {
   const bar = useRef<HTMLInputElement>(null);
   const cellInput = useRef<HTMLInputElement>(null);
   const clip = useRef<{ text: string; at: Pos; cells: string[][] } | null>(null);
-  const get = useMemo(() => evaluator(book.cells), [book.cells]);
+  const get = useMemo(
+    () => evaluator(cells, Object.fromEntries(book.sheets.map((s) => [s.name, s.cells]))),
+    [cells, book.sheets],
+  );
   const [x0, x1] = [Math.min(at[0], end[0]), Math.max(at[0], end[0])];
   const [y0, y1] = [Math.min(at[1], end[1]), Math.max(at[1], end[1])];
   const id = cellId(...at);
@@ -124,32 +166,71 @@ export default function Sheets() {
     folder: 'documents',
     untitled: 'Spreadsheet',
     load: async (blob, node) => {
-      const text = await blob.text();
       let next: Book;
+      let copy = false;
       if (/\.(csv|tsv)$/i.test(node.name)) {
+        const lines = parseCsv(await blob.text());
+        if (lines.length > MAX_ROWS || lines.some((l) => l.length > MAX_COLS))
+          throw new Error(`Sheets opens tables of up to ${MAX_ROWS} rows and ${MAX_COLS} columns.`);
         const cells: Cells = {};
-        parseCsv(text)
-          .slice(0, ROWS)
-          .forEach((row, r) => row.slice(0, COLS).forEach((v, c) => v && (cells[cellId(c, r)] = v)));
-        next = { ...BLANK, cells };
+        lines.forEach((row, r) => row.forEach((v, c) => v && (cells[cellId(c, r)] = v)));
+        next = { sheets: [{ ...blank(), cells }], active: 0 };
+      } else if (/\.xlsx$/i.test(node.name)) {
+        const x = readXlsx(new Uint8Array(await blob.arrayBuffer()));
+        next = { sheets: x.sheets, active: 0 };
+        copy = true;
+        toast(
+          x.cut
+            ? `This workbook is very large: only the first ${MAX_ROWS} rows and ${MAX_COLS} columns are here.`
+            : x.kept
+              ? `Formulas that are not known here: ${x.kept}. Their results are kept.`
+              : 'Opened as a copy. The Excel file stays as it is.',
+        );
       } else {
-        const j = JSON.parse(text) as Partial<Book>;
-        if (typeof j.cells !== 'object' || !j.cells) throw new Error('This is not a BrowserOS spreadsheet.');
+        const j = JSON.parse(await blob.text()) as Partial<Book & SheetData>;
+        // The first version had a single sheet.
+        const list = Array.isArray(j.sheets) ? j.sheets : j.cells ? [{ ...j, name: tr('Sheet 1') }] : [];
+        if (!list.length || list.some((s) => typeof s?.cells !== 'object' || !s.cells))
+          throw new Error('This is not a BrowserOS spreadsheet.');
+        const names: string[] = [];
         next = {
-          cells: Object.fromEntries(Object.entries(j.cells).filter(([, v]) => typeof v === 'string')),
-          styles: j.styles ?? {},
-          widths: j.widths ?? {},
+          active: clamp(Math.trunc(Number(j.active) || 0), 0, list.length - 1),
+          sheets: list.map((s) => {
+            const name = sheetName(String(s.name ?? ''), names);
+            names.push(name);
+            return {
+              name,
+              cells: Object.fromEntries(
+                Object.entries(s.cells!).filter(
+                  ([k, v]) => /^[A-Z]{1,3}\d+$/.test(k) && typeof v === 'string',
+                ),
+              ),
+              styles: s.styles ?? {},
+              widths: s.widths ?? {},
+            };
+          }),
         };
       }
       past.current = [];
       future.current = [];
       setBook(next);
-      setAt([0, 0]);
-      setEnd([0, 0]);
+      home();
+      return copy ? 'copy' : undefined;
     },
     // A CSV file stays a CSV file.
-    serialize: () => (doc.node && /\.csv$/i.test(doc.node.name) ? csv() : JSON.stringify(book)),
+    serialize: () =>
+      doc.node && /\.csv$/i.test(doc.node.name)
+        ? csv()
+        : JSON.stringify({ format: 'browseros-sheet', version: 2, ...book }),
   });
+  const home = () => {
+    setAt([0, 0]);
+    setEnd([0, 0]);
+    setDraft(null);
+    setInCell(false);
+    setView([0, 60]);
+    grid.current?.scrollTo(0, 0);
+  };
 
   const commit = (next: Book) => {
     past.current = [...past.current.slice(-60), book];
@@ -165,43 +246,54 @@ export default function Sheets() {
     const n = future.current.pop();
     if (n) (past.current.push(book), setBook(n), doc.touch());
   };
+  /** The same book with this sheet changed. */
+  const change = (p: Partial<SheetData>): Book => ({
+    ...book,
+    sheets: book.sheets.map((s) => (s === sheet ? { ...s, ...p } : s)),
+  });
   const write = (changes: Cells) => {
-    const cells = { ...book.cells };
+    const next = { ...cells };
     for (const [k, v] of Object.entries(changes)) {
-      if (v) cells[k] = v;
-      else delete cells[k];
+      if (v) next[k] = v;
+      else delete next[k];
     }
-    commit({ ...book, cells });
+    commit(change({ cells: next }));
   };
   const each = (f: (id: string, c: number, r: number) => void) => {
     for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) f(cellId(c, r), c, r);
   };
   const style = (p: CellStyle) => {
-    const styles = { ...book.styles };
-    each((k) => (styles[k] = { ...styles[k], ...p }));
-    commit({ ...book, styles });
+    const next = { ...styles };
+    each((k) => (next[k] = { ...next[k], ...p }));
+    commit(change({ styles: next }));
   };
   const go = (c: number, r: number, extend = false) => {
-    const p: Pos = [clamp(c, 0, COLS - 1), clamp(r, 0, ROWS - 1)];
+    const p: Pos = [clamp(c, 0, cols - 1), clamp(r, 0, rows - 1)];
     if (!extend) setAt(p);
     setEnd(p);
     // Keep the cell clear of the sticky headers.
-    requestAnimationFrame(() => {
-      const box = grid.current;
-      const td = box?.querySelector<HTMLElement>(`#${cellId(...p)}`);
-      if (!box || !td) return;
-      const [l, t] = [td.offsetLeft, td.offsetTop];
-      if (l - 44 < box.scrollLeft) box.scrollLeft = l - 44;
-      else if (l + td.offsetWidth > box.scrollLeft + box.clientWidth)
-        box.scrollLeft = l + td.offsetWidth - box.clientWidth;
-      if (t - 26 < box.scrollTop) box.scrollTop = t - 26;
-      else if (t + td.offsetHeight > box.scrollTop + box.clientHeight)
-        box.scrollTop = t + td.offsetHeight - box.clientHeight;
-    });
+    const box = grid.current;
+    if (!box) return;
+    const [l, t] = [left(p[0]), HEAD_H + p[1] * rowH];
+    const [x, y] = [box.scrollLeft, box.scrollTop];
+    if (l - HEAD_W < x) box.scrollLeft = l - HEAD_W;
+    else if (l + width(p[0]) > x + box.clientWidth) box.scrollLeft = l + width(p[0]) - box.clientWidth;
+    if (t - HEAD_H < y) box.scrollTop = t - HEAD_H;
+    else if (t + rowH > y + box.clientHeight) box.scrollTop = t + rowH - box.clientHeight;
+  };
+  const width = (c: number) => sheet.widths[c] ?? 96;
+  const left = (c: number) => Array.from({ length: c }, (_, i) => width(i)).reduce((a, b) => a + b, HEAD_W);
+  const look = () => {
+    const box = grid.current;
+    if (!box) return;
+    // In steps of ten rows, so that scrolling does not draw everything again each time.
+    const first = Math.max(0, Math.floor((box.scrollTop - HEAD_H) / rowH / 10) * 10 - 10);
+    const last = first + Math.ceil(box.clientHeight / rowH / 10) * 10 + 30;
+    if (first !== view[0] || last !== view[1]) setView([first, last]);
   };
   const begin = (text: string, cell = true) => (setDraft(text), setInCell(cell));
   const finish = (dc: number, dr: number) => {
-    if (draft !== null && draft !== (book.cells[id] ?? '')) write({ [id]: draft });
+    if (draft !== null && draft !== (cells[id] ?? '')) write({ [id]: draft });
     setDraft(null);
     setInCell(false);
     if (dc || dr) go(at[0] + dc, at[1] + dr);
@@ -212,10 +304,10 @@ export default function Sheets() {
   }, [inCell]);
 
   const selected = () => {
-    const rows: string[][] = [];
+    const out: string[][] = [];
     for (let r = y0; r <= y1; r++)
-      rows.push(Array.from({ length: x1 - x0 + 1 }, (_, i) => book.cells[cellId(x0 + i, r)] ?? ''));
-    return rows;
+      out.push(Array.from({ length: x1 - x0 + 1 }, (_, i) => cells[cellId(x0 + i, r)] ?? ''));
+    return out;
   };
   const copy = (e: React.ClipboardEvent, cut = false) => {
     if (draft !== null) return;
@@ -232,17 +324,18 @@ export default function Sheets() {
     e.preventDefault();
     const text = e.clipboardData.getData('text/plain');
     const own = clip.current && clip.current.text === text ? clip.current : null;
-    const rows = own ? own.cells : parseCsv(text, '\t');
+    const lines = own ? own.cells : parseCsv(text, '\t');
+    if (!lines.length) return;
     const out: Cells = {};
-    rows.forEach((row, r) =>
+    lines.forEach((row, r) =>
       row.forEach((v, c) => {
-        if (x0 + c >= COLS || y0 + r >= ROWS) return;
+        if (x0 + c >= MAX_COLS || y0 + r >= MAX_ROWS) return;
         out[cellId(x0 + c, y0 + r)] = own ? shiftFormula(v, x0 - own.at[0], y0 - own.at[1]) : v;
       }),
     );
     write(out);
     setAt([x0, y0]);
-    setEnd([clamp(x0 + rows[0].length - 1, 0, COLS - 1), clamp(y0 + rows.length - 1, 0, ROWS - 1)]);
+    setEnd([clamp(x0 + lines[0].length - 1, 0, MAX_COLS - 1), clamp(y0 + lines.length - 1, 0, MAX_ROWS - 1)]);
   };
   const clear = () => {
     const out: Cells = {};
@@ -251,7 +344,7 @@ export default function Sheets() {
   };
   const fillDown = () => {
     const out: Cells = {};
-    each((k, c, r) => r > y0 && (out[k] = shiftFormula(book.cells[cellId(c, y0)] ?? '', 0, r - y0)));
+    each((k, c, r) => r > y0 && (out[k] = shiftFormula(cells[cellId(c, y0)] ?? '', 0, r - y0)));
     write(out);
   };
   const key = (e: React.KeyboardEvent) => {
@@ -268,25 +361,23 @@ export default function Sheets() {
     };
     if (moves[e.key]) {
       const [dc, dr] = moves[e.key];
-      if (mod) go(dc ? (dc > 0 ? COLS - 1 : 0) : c, dr ? (dr > 0 ? ROWS - 1 : 0) : r, e.shiftKey);
+      if (mod) go(dc ? (dc > 0 ? cols - 1 : 0) : c, dr ? (dr > 0 ? rows - 1 : 0) : r, e.shiftKey);
       else go(c + dc, r + dr, e.shiftKey);
     } else if (e.key === 'Home') go(0, mod ? 0 : r, e.shiftKey);
-    else if (e.key === 'Enter' || e.key === 'F2') begin(book.cells[id] ?? '');
+    else if (e.key === 'Enter' || e.key === 'F2') begin(cells[id] ?? '');
     else if (e.key === 'Delete' || e.key === 'Backspace') clear();
     else if (mod && e.key.toLowerCase() === 'd') fillDown();
-    else if (mod && e.key.toLowerCase() === 'a') (setAt([0, 0]), setEnd([COLS - 1, ROWS - 1]));
+    else if (mod && e.key.toLowerCase() === 'a') (setAt([0, 0]), setEnd([cols - 1, rows - 1]));
     else if (!mod && !e.altKey && e.key.length === 1) begin(e.key);
     else return;
     e.preventDefault();
   };
-  useShortcut('b', () => style({ bold: !book.styles[id]?.bold }));
+  useShortcut('b', () => style({ bold: !styles[id]?.bold }));
   useShortcut('z', (e) => draft === null && (e.shiftKey ? redo() : undo()));
   useShortcut('y', () => draft === null && redo());
 
   const csv = () => {
-    let [mc, mr] = [0, 0];
-    for (let r = 0; r < ROWS; r++)
-      for (let c = 0; c < COLS; c++) if (book.cells[cellId(c, r)]) [mc, mr] = [Math.max(mc, c), r];
+    const [mc, mr] = extent(cells).map((n) => Math.max(0, n - 1));
     return toCsv(
       Array.from({ length: mr + 1 }, (_, r) =>
         Array.from({ length: mc + 1 }, (_, c) => display(get(cellId(c, r)))),
@@ -294,14 +385,211 @@ export default function Sheets() {
     );
   };
 
+  const name = ((doc.node ?? doc.origin)?.name ?? tr('Spreadsheet')).replace(/\.\w+$/, '');
+  const excel = () => {
+    try {
+      const file = writeXlsx(book.sheets);
+      void saveAs(new Blob([file as BlobPart], { type: mimeOf('a.xlsx') }), `${name}.xlsx`);
+    } catch (e) {
+      toastError(e);
+    }
+  };
+  const under = (e: React.MouseEvent, items: MenuItem[]) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    openMenu(r.left, r.bottom + 4, items);
+  };
+
+  /** Adds (n above 0) or removes rows or columns. Formulas on every sheet follow. */
+  const move = (axis: 'row' | 'col', from: number, n: number) => {
+    const k = axis === 'col' ? 0 : 1;
+    if (n > 0 && extent(cells)[k] + n > [MAX_COLS, MAX_ROWS][k]) return toast('There is no room left here');
+    const shift = <T,>(o: Record<string, T>) => {
+      const out: Record<string, T> = {};
+      for (const [key, v] of Object.entries(o)) {
+        const p = parseId(key);
+        if (p[k] >= from) {
+          if (n < 0 && p[k] < from - n) continue;
+          p[k] += n;
+        }
+        out[cellId(...p)] = v;
+      }
+      return out;
+    };
+    const widths =
+      axis === 'row'
+        ? sheet.widths
+        : Object.fromEntries(
+            Object.entries(sheet.widths)
+              .filter(([c]) => n > 0 || +c < from || +c >= from - n)
+              .map(([c, w]) => [+c >= from ? +c + n : +c, w]),
+          );
+    commit({
+      ...book,
+      sheets: book.sheets.map((s) => {
+        const here = s === sheet;
+        const moved = Object.fromEntries(
+          Object.entries(here ? shift(s.cells) : s.cells).map(([key, v]) => [
+            key,
+            moveRefs(v, axis, from, n, sheet.name, here),
+          ]),
+        );
+        return here ? { ...s, cells: moved, styles: shift(s.styles), widths } : { ...s, cells: moved };
+      }),
+    });
+    const start: Pos = axis === 'row' ? [x0, from] : [from, y0];
+    setAt(start);
+    setEnd(start);
+  };
+  const rowItems = (): MenuItem[] => {
+    const n = y1 - y0 + 1;
+    return [
+      { label: 'Add a row above', onClick: () => move('row', y0, 1) },
+      { label: 'Add a row below', onClick: () => move('row', y1 + 1, 1) },
+      { label: n > 1 ? `Delete ${n} rows` : 'Delete the row', onClick: () => move('row', y0, -n) },
+    ];
+  };
+  const colItems = (): MenuItem[] => {
+    const n = x1 - x0 + 1;
+    return [
+      { label: 'Add a column before', onClick: () => move('col', x0, 1) },
+      { label: 'Add a column after', onClick: () => move('col', x1 + 1, 1) },
+      { label: n > 1 ? `Delete ${n} columns` : 'Delete the column', onClick: () => move('col', x0, -n) },
+    ];
+  };
+  /** Sorts the selection, or the whole table around one cell, by the column of the active cell. */
+  const sort = (down: boolean) => {
+    let [a, b, c, d] = [x0, y0, x1, y1];
+    const [w, h] = extent(cells);
+    [c, d] = [Math.min(c, w - 1), Math.min(d, h - 1)];
+    const filled = (x: number, y: number, x2: number, y2: number) => {
+      for (let r = y; r <= y2; r++) for (let i = x; i <= x2; i++) if (cells[cellId(i, r)]) return true;
+      return false;
+    };
+    if (b >= d) {
+      [a, b, c, d] = [at[0], at[1], at[0], at[1]];
+      for (let grown = true; grown;) {
+        grown = false;
+        if (a > 0 && filled(a - 1, b, a - 1, d)) (a--, (grown = true));
+        if (b > 0 && filled(a, b - 1, c, b - 1)) (b--, (grown = true));
+        if (c < w - 1 && filled(c + 1, b, c + 1, d)) (c++, (grown = true));
+        if (d < h - 1 && filled(a, d + 1, c, d + 1)) (d++, (grown = true));
+      }
+    }
+    if (b >= d) return toast('Select a table with at least two rows');
+    const value = (r: number) => get(cellId(at[0], r)).value;
+    // Titles over numbers or dates stay on top. So does a first row in bold.
+    const kind = (v: unknown) =>
+      typeof v === 'string' ? (/^\d{4}-\d\d-\d\d/.test(v) ? 'date' : 'text') : typeof v;
+    const titled =
+      Array.from({ length: c - a + 1 }, (_, i) => a + i).some((x) => {
+        const top = get(cellId(x, b)).value;
+        const next = get(cellId(x, b + 1)).value;
+        return typeof top === 'string' && kind(top) === 'text' && next !== null && kind(next) !== 'text';
+      }) ||
+      (!!styles[cellId(a, b)]?.bold && !styles[cellId(a, b + 1)]?.bold);
+    const first = titled ? b + 1 : b;
+    const order = Array.from({ length: d - first + 1 }, (_, i) => first + i);
+    const names = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+    order.sort((p, q) => {
+      const [x, y] = [value(p), value(q)];
+      if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1; // Empty cells go last.
+      const both = typeof x === 'number' && typeof y === 'number';
+      const by = both
+        ? x - y
+        : typeof x !== typeof y
+          ? typeof x === 'number'
+            ? -1
+            : 1
+          : names.compare(`${x}`, `${y}`);
+      return down ? -by : by;
+    });
+    const [next, look] = [{ ...cells }, { ...styles }];
+    order.forEach((from, i) => {
+      for (let x = a; x <= c; x++) {
+        const [src, to] = [cellId(x, from), cellId(x, first + i)];
+        if (cells[src]) next[to] = shiftFormula(cells[src], 0, first + i - from);
+        else delete next[to];
+        if (styles[src]) look[to] = styles[src];
+        else delete look[to];
+      }
+    });
+    commit(change({ cells: next, styles: look }));
+  };
+  const sortItems = (): MenuItem[] => [
+    { label: 'Sort A to Z, small to large', onClick: () => sort(false) },
+    { label: 'Sort Z to A, large to small', onClick: () => sort(true) },
+  ];
+
+  /* ---------- Several sheets ---------- */
+  const show = (i: number) => {
+    if (i === book.active) return;
+    if (draft !== null) finish(0, 0);
+    setBook((b) => ({ ...b, active: i }));
+    home();
+  };
+  const addSheet = (like?: SheetData) => {
+    const names = book.sheets.map((s) => s.name);
+    const n = like ? sheetName(like.name, names) : sheetName(`${tr('Sheet')} ${names.length + 1}`, names);
+    commit({ sheets: [...book.sheets, like ? { ...like, name: n } : blank(n)], active: book.sheets.length });
+    home();
+  };
+  const rename = async (i: number) => {
+    const s = book.sheets[i];
+    const typed = await askText({ title: 'Rename sheet', value: s.name, ok: 'Rename' });
+    if (!typed?.trim() || typed === s.name) return;
+    const n = sheetName(
+      typed,
+      book.sheets.filter((x) => x !== s).map((x) => x.name),
+    );
+    commit({
+      ...book,
+      sheets: book.sheets.map((x) => ({
+        ...x,
+        name: x === s ? n : x.name,
+        cells: Object.fromEntries(Object.entries(x.cells).map(([k, v]) => [k, renameRefs(v, s.name, n)])),
+      })),
+    });
+  };
+  const removeSheet = async (i: number) => {
+    const s = book.sheets[i];
+    if (
+      Object.keys(s.cells).length &&
+      !(await askConfirm({
+        title: `Delete the sheet “${s.name}”?`,
+        body: 'You can undo this.',
+        ok: 'Delete',
+        danger: true,
+      }))
+    )
+      return;
+    const left = book.sheets.filter((x) => x !== s);
+    commit({ sheets: left, active: clamp(book.active - (i < book.active ? 1 : 0), 0, left.length - 1) });
+    home();
+  };
+  const tabItems = (i: number): MenuItem[] => [
+    { label: 'Rename', onClick: () => void rename(i) },
+    { label: 'Duplicate', onClick: () => addSheet(book.sheets[i]) },
+    { label: 'Delete', danger: true, disabled: book.sheets.length < 2, onClick: () => void removeSheet(i) },
+  ];
+
   const cellAt = (e: React.PointerEvent): Pos | null => {
     const td = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('td[data-c]');
     return td && grid.current?.contains(td) ? [+td.dataset.c!, +td.dataset.r!] : null;
   };
   const dragging = useRef(false);
   const down = (e: React.PointerEvent) => {
-    const p = cellAt(e);
-    if (!p || (e.target as HTMLElement).tagName === 'INPUT') return;
+    if ((e.target as HTMLElement).tagName === 'INPUT') return;
+    const side = (e.target as HTMLElement).closest<HTMLElement>('th[data-row]');
+    const p: Pos | null = side ? [0, +side.dataset.row!] : cellAt(e);
+    if (!p) return;
+    // A right click inside the selection keeps it for the menu.
+    if (e.button && draft === null && p[1] >= y0 && p[1] <= y1 && (side || (p[0] >= x0 && p[0] <= x1)))
+      return;
+    if (side) {
+      if (draft !== null) finish(0, 0);
+      if (!e.shiftKey) setAt(p);
+      return setEnd([cols - 1, p[1]]);
+    }
     // While typing a formula, clicking a cell inserts its name.
     if (draft?.[0] === '=' && /[-+*/^&=<>(,;:]$/.test(draft)) {
       e.preventDefault();
@@ -320,12 +608,11 @@ export default function Sheets() {
   });
   const many = x0 !== x1 || y0 !== y1;
   const sum = picked.reduce((a, b) => a + b, 0);
-  const st = book.styles[id] ?? {};
+  const st = styles[id] ?? {};
   const hint = /([A-Z]{2,})$/i.exec(draft?.[0] === '=' ? draft : '')?.[1].toUpperCase();
   const suggestions = hint ? FUNCTION_NAMES.filter((f) => f.startsWith(hint) && f !== hint).slice(0, 6) : [];
-  const width = (c: number) => book.widths[c] ?? 96;
   const editing = {
-    value: draft ?? book.cells[id] ?? '',
+    value: draft ?? cells[id] ?? '',
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => setDraft(e.target.value),
     onKeyDown: (e: React.KeyboardEvent) => {
       if (e.key === 'Enter') finish(0, e.shiftKey ? -1 : 1);
@@ -350,21 +637,36 @@ export default function Sheets() {
           aria-label="New"
           icon={<FilePlus2 size={16} />}
           onClick={() =>
-            void doc.reset().then((ok) => ok && (setBook(BLANK), (past.current = []), (future.current = [])))
+            void doc
+              .reset()
+              .then(
+                (ok) =>
+                  ok &&
+                  (setBook({ sheets: [blank()], active: 0 }),
+                  home(),
+                  (past.current = []),
+                  (future.current = [])),
+              )
           }
         />
         <Button
           tone="ghost"
           aria-label="Open"
           icon={<FolderOpen size={16} />}
-          onClick={() => void doc.openPicker(['.bsheet', '.csv', '.tsv'])}
+          onClick={() => void doc.openPicker(['.bsheet', '.xlsx', '.csv', '.tsv'])}
         />
         <Button tone="ghost" aria-label="Save" icon={<Save size={16} />} onClick={() => void doc.save()} />
         <Button
           tone="ghost"
-          aria-label="Export as CSV"
+          aria-label="Export"
+          aria-haspopup="menu"
           icon={<Download size={16} />}
-          onClick={() => void saveAs(csv(), 'Spreadsheet.csv')}
+          onClick={(e) =>
+            under(e, [
+              { label: 'Excel (.xlsx)', onClick: excel },
+              { label: 'This sheet as CSV', onClick: () => void saveAs(csv(), `${name}.csv`) },
+            ])
+          }
         />
         <Divider />
         <Button
@@ -424,6 +726,13 @@ export default function Sheets() {
               onClick={() => (style({ fill: f || undefined }), setFillOpen(false))}
             />
           ))}
+        <Button
+          tone="ghost"
+          aria-label="Rows, columns and sorting"
+          aria-haspopup="menu"
+          icon={<Table2 size={16} />}
+          onClick={(e) => under(e, [...rowItems(), '-', ...colItems(), '-', ...sortItems()])}
+        />
         <select
           aria-label="Number format"
           className="field shrink-0"
@@ -455,12 +764,12 @@ export default function Sheets() {
           className="field min-w-0 flex-1 font-mono"
           autoComplete="off"
           spellCheck={false}
-          onFocus={() => draft === null && begin(book.cells[id] ?? '', false)}
+          onFocus={() => draft === null && begin(cells[id] ?? '', false)}
           onBlur={(e) =>
             draft !== null &&
             !inCell &&
             !grid.current?.contains(e.relatedTarget) &&
-            draft === (book.cells[id] ?? '') &&
+            draft === (cells[id] ?? '') &&
             setDraft(null)
           }
           {...editing}
@@ -492,6 +801,13 @@ export default function Sheets() {
         tabIndex={0}
         className="relative min-h-0 flex-1 overflow-auto text-sm outline-none select-none"
         onKeyDown={key}
+        onScroll={look}
+        onContextMenu={(e) => {
+          if (draft !== null) return;
+          e.preventDefault();
+          e.stopPropagation();
+          openMenu(e.clientX, e.clientY, [...rowItems(), '-', ...colItems(), '-', ...sortItems()]);
+        }}
         onCopy={copy}
         onCut={(e) => copy(e, true)}
         onPaste={paste}
@@ -501,30 +817,42 @@ export default function Sheets() {
           if (p && (p[0] !== end[0] || p[1] !== end[1])) setEnd(p);
         }}
         onPointerUp={() => (dragging.current = false)}
-        onDoubleClick={() => begin(book.cells[id] ?? '')}
+        onDoubleClick={() => begin(cells[id] ?? '')}
       >
         <table
+          aria-rowcount={rows}
           className="table-fixed border-separate border-spacing-0"
-          style={{ width: 44 + Array.from({ length: COLS }, (_, c) => width(c)).reduce((a, b) => a + b, 0) }}
+          style={{ width: left(cols) }}
         >
           <colgroup>
-            <col style={{ width: 44 }} />
-            {Array.from({ length: COLS }, (_, c) => (
+            <col style={{ width: HEAD_W }} />
+            {Array.from({ length: cols }, (_, c) => (
               <col key={c} style={{ width: width(c) }} />
             ))}
           </colgroup>
           <thead>
-            <tr>
+            <tr style={{ height: HEAD_H }}>
               <td className="sticky top-0 left-0 z-20 border-e border-b border-line bg-sunken" />
-              {Array.from({ length: COLS }, (_, c) => (
+              {Array.from({ length: cols }, (_, c) => (
                 <th
                   key={c}
                   scope="col"
                   className={cx(
-                    'sticky top-0 z-10 h-6.5 border-e border-b border-line bg-sunken text-xs',
+                    'sticky top-0 z-10 border-e border-b border-line bg-sunken text-xs',
                     c >= x0 && c <= x1 ? 'font-semibold' : 'font-normal text-muted',
                   )}
-                  onPointerDown={(e) => (e.stopPropagation(), setAt([c, 0]), setEnd([c, ROWS - 1]))}
+                  onPointerDown={(e) => {
+                    e.stopPropagation();
+                    if (draft !== null) finish(0, 0);
+                    if (e.button && c >= x0 && c <= x1) return;
+                    if (!e.shiftKey) setAt([c, 0]);
+                    setEnd([c, rows - 1]);
+                  }}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    openMenu(e.clientX, e.clientY, [...colItems(), '-', ...sortItems()]);
+                  }}
                 >
                   {colName(c)}
                   <span
@@ -537,7 +865,7 @@ export default function Sheets() {
                     onPointerMove={(e) => {
                       if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
                       const w = clamp(width(c) + e.movementX, 32, 480);
-                      setBook((b) => ({ ...b, widths: { ...b.widths, [c]: w } }));
+                      setBook(change({ widths: { ...sheet.widths, [c]: w } }));
                       doc.touch();
                     }}
                   />
@@ -545,21 +873,61 @@ export default function Sheets() {
               ))}
             </tr>
           </thead>
-          <tbody className="[&_td]:h-6.5 pointer-coarse:[&_td]:h-9">
-            {Array.from({ length: ROWS }, (_, r) => (
-              <Row
-                key={r}
-                r={r}
-                book={book}
-                get={get}
-                from={r >= y0 && r <= y1 ? x0 : -1}
-                to={r >= y0 && r <= y1 ? x1 : -1}
-                at={r === at[1] ? at[0] : -1}
-              />
-            ))}
+          <tbody>
+            {view[0] > 0 && <tr aria-hidden style={{ height: Math.min(view[0], rows) * rowH }} />}
+            {Array.from({ length: Math.max(0, Math.min(rows, view[1]) - view[0]) }, (_, i) => {
+              const r = view[0] + i;
+              const inside = r >= y0 && r <= y1;
+              return (
+                <Row
+                  key={r}
+                  r={r}
+                  sheet={sheet}
+                  cols={cols}
+                  height={rowH}
+                  get={get}
+                  from={inside ? x0 : -1}
+                  to={inside ? x1 : -1}
+                  at={r === at[1] ? at[0] : -1}
+                />
+              );
+            })}
+            {view[1] < rows && <tr aria-hidden style={{ height: (rows - view[1]) * rowH }} />}
           </tbody>
         </table>
-        {inCell && <CellEditor grid={grid} id={id} input={cellInput} bind={editing} />}
+        {inCell && (
+          <CellEditor
+            box={{ left: left(at[0]), top: HEAD_H + at[1] * rowH, width: width(at[0]), height: rowH }}
+            id={id}
+            input={cellInput}
+            bind={editing}
+          />
+        )}
+      </div>
+      <div className="flex flex-none items-center gap-1 overflow-x-auto border-t border-line bg-sunken px-2 py-1">
+        <div role="tablist" aria-label="Sheets" className="flex gap-1">
+          {book.sheets.map((s, i) => (
+            <button
+              key={s.name}
+              type="button"
+              role="tab"
+              aria-selected={s === sheet}
+              className={cx(
+                'max-w-44 truncate rounded-ui px-3 py-1 text-[0.8125rem] pointer-coarse:py-2.5',
+                s === sheet ? 'bg-surface font-semibold shadow-sm' : 'text-muted hover:bg-tint',
+              )}
+              onClick={(e) => (s === sheet ? under(e, tabItems(i)) : show(i))}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                openMenu(e.clientX, e.clientY, tabItems(i));
+              }}
+            >
+              {String(s.name)}
+            </button>
+          ))}
+        </div>
+        <Button tone="ghost" aria-label="Add a sheet" icon={<Plus size={15} />} onClick={() => addSheet()} />
       </div>
       <footer
         aria-live="polite"
@@ -581,18 +949,16 @@ export default function Sheets() {
 }
 
 function CellEditor({
-  grid,
+  box,
   id,
   input,
   bind,
 }: {
-  grid: React.RefObject<HTMLDivElement | null>;
+  box: { left: number; top: number; width: number; height: number };
   id: string;
   input: React.RefObject<HTMLInputElement | null>;
   bind: React.InputHTMLAttributes<HTMLInputElement>;
 }) {
-  const td = grid.current?.querySelector<HTMLElement>(`#${id}`);
-  if (!td) return null;
   return (
     <input
       ref={input}
@@ -600,12 +966,7 @@ function CellEditor({
       autoComplete="off"
       spellCheck={false}
       className="absolute z-10 bg-surface px-1.5 text-fg shadow-pop outline-2 outline-accent"
-      style={{
-        left: td.offsetLeft,
-        top: td.offsetTop,
-        height: td.offsetHeight,
-        width: Math.max(td.offsetWidth, `${bind.value}`.length * 8 + 24),
-      }}
+      style={{ ...box, width: Math.max(box.width, `${bind.value}`.length * 8 + 24) }}
       {...bind}
     />
   );

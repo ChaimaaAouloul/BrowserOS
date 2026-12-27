@@ -151,3 +151,62 @@ test('documents: a Word file comes in, a table is filled, a Word file goes out',
   await expect(page.getByRole('dialog').locator('input').last()).toHaveValue('Untitled document.bdoc');
   expect(errors).toEqual([]);
 });
+
+test('sheets: several sheets, sorting, new rows, and a trip through Excel', async ({ page }) => {
+  const errors = watch(page);
+  await start(page);
+  await open(page, 'Sheets');
+  const w = win(page, 'sheets');
+  const type = async (cell: string, words: string[]) => {
+    await w.locator(`#${cell}`).click();
+    for (const s of words) {
+      await page.keyboard.type(s);
+      await page.keyboard.press('Enter');
+    }
+  };
+  await type('A1', ['Item', 'Rent', 'Food', 'Bus']);
+  await type('B1', ['Cost', '700', '250', '40', '=SUM(B2:B4)']);
+  // Sort the table by cost: the title stays on top and the total, below a gap in A, is part of it.
+  await w.locator('#A2').click();
+  await w.locator('#B4').click({ modifiers: ['Shift'] });
+  await w.locator('#B2').click();
+  await w.locator('#A2').click();
+  await w.locator('#A2').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Add a row above' }).click();
+  await expect(w.locator('#B6')).toHaveText('990');
+  await expect(w.locator('#A3')).toHaveText('Rent');
+  await w.locator('#A3').click();
+  await w.locator('#B5').click({ modifiers: ['Shift'] });
+  await w.getByRole('button', { name: 'Rows, columns and sorting' }).click();
+  await page.getByRole('menuitem', { name: /Sort A to Z/ }).click();
+  await expect(w.locator('#A3')).toHaveText('Bus');
+  await expect(w.locator('#B3')).toHaveText('40');
+  await expect(w.locator('#B6')).toHaveText('990');
+  // A second sheet reads the first, and follows its new name.
+  await w.getByRole('button', { name: 'Add a sheet' }).click();
+  await type('A1', ["='Sheet 1'!B6*2"]);
+  await expect(w.locator('#A1')).toHaveText('1980');
+  await w.getByRole('tab', { name: 'Sheet 1' }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Rename' }).click();
+  await page.getByRole('dialog').getByRole('textbox').fill('Costs');
+  await page.keyboard.press('Enter');
+  await expect(w.getByRole('tab', { name: 'Costs' })).toBeVisible();
+  await expect(w.locator('#A1')).toHaveText('1980');
+  // Out to Excel and back.
+  await w.getByRole('button', { name: 'Export' }).click();
+  await page.getByRole('menuitem', { name: 'Excel (.xlsx)' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click();
+  await w.getByRole('button', { name: 'Open', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Do not save' }).click();
+  await page.getByRole('dialog').getByText('Spreadsheet.xlsx').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Open', exact: true }).click();
+  await expect(w.locator('#B6')).toHaveText('990');
+  await w.getByRole('tab', { name: 'Sheet 2' }).click();
+  await expect(w.locator('#A1')).toHaveText('1980');
+  // The arrow keys scroll far down in a sheet that only draws what is visible.
+  await w.locator('#A1').click();
+  for (let i = 0; i < 4; i++) await page.keyboard.press('PageDown');
+  await expect(w.locator('#A61')).toBeVisible();
+  await expect(w.locator('#A1')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

@@ -21,21 +21,29 @@ export function parseId(id: string): [number, number] {
   return [[...m[1]].reduce((a, ch) => a * 26 + ch.charCodeAt(0) - 64, 0) - 1, +m[2] - 1];
 }
 
-type Token = { t: 'num' | 'str' | 'ref' | 'range' | 'name' | 'op'; v: string };
+type Token = { t: 'num' | 'str' | 'ref' | 'range' | 'name' | 'op'; v: string; sheet?: string };
+const SHEET = String.raw`(?:'((?:[^']|'')+)'|([\p{L}_][\p{L}\d_.]*))!`;
+const REF = String.raw`\$?[A-Z]{1,3}\$?\d+`;
+/** A formula writes the name of another sheet in quotes when it holds spaces or looks like a cell. */
+export const quoteSheet = (n: string) =>
+  /^[\p{L}_][\p{L}\d_]*$/u.test(n) && !/^[A-Z]{1,3}\d+$/i.test(n) ? n : `'${n.replace(/'/g, "''")}'`;
 export function tokenize(src: string): Token[] {
   const out: Token[] = [];
-  const re =
-    /\s*(?:(\d+\.?\d*(?:e[+-]?\d+)?|\.\d+)|"((?:[^"]|"")*)"|(\$?[A-Z]{1,2}\$?\d+:\$?[A-Z]{1,2}\$?\d+)|(\$?[A-Z]{1,2}\$?\d+)(?![A-Z0-9(])|([A-Z][A-Z0-9.]*)|(<=|>=|<>|[-+*/^&=<>(),;%]))/giy;
+  const re = new RegExp(
+    String.raw`\s*(?:(\d+\.?\d*(?:e[+-]?\d+)?|\.\d+)|"((?:[^"]|"")*)"|(?:${SHEET})?(?:(${REF}:${REF}|\$?[A-Z]{1,3}:\$?[A-Z]{1,3}(?![A-Z0-9(]))|(${REF})(?![A-Z0-9(]))|([A-Z_][A-Z0-9_.]*)|(<=|>=|<>|[-+*/^&=<>(),;%]))`,
+    'giyu',
+  );
   while (re.lastIndex < src.length) {
     if (!src.slice(re.lastIndex).trim()) break;
     const m = re.exec(src);
     if (!m) throw new CellError('#ERROR!');
-    const [, num, str, range, ref, name, op] = m;
+    const [, num, str, quoted, plain, range, ref, name, op] = m;
+    const sheet = quoted?.replace(/''/g, "'") ?? plain;
     if (num !== undefined) out.push({ t: 'num', v: num });
     else if (str !== undefined) out.push({ t: 'str', v: str.replace(/""/g, '"') });
-    else if (range) out.push({ t: 'range', v: range.toUpperCase().replace(/\$/g, '') });
-    else if (ref) out.push({ t: 'ref', v: ref.toUpperCase().replace(/\$/g, '') });
-    else if (name) out.push({ t: 'name', v: name.toUpperCase() });
+    else if (range) out.push({ t: 'range', v: range.toUpperCase().replace(/\$/g, ''), sheet });
+    else if (ref) out.push({ t: 'ref', v: ref.toUpperCase().replace(/\$/g, ''), sheet });
+    else if (name) out.push({ t: 'name', v: name.toUpperCase().replace(/^_XLFN\.(_XLWS\.)?/, '') });
     else out.push({ t: 'op', v: op === ';' ? ',' : op });
   }
   return out;
@@ -105,7 +113,64 @@ function compare(a: Value | null, op: string, b: Value | null): boolean {
             ? x <= y
             : x >= y;
 }
-const FUNCS: Record<string, (a: Arg[]) => Value> = {
+/* Dates are text, "2026-12-27", so they read the same everywhere. */
+const DATE = /^(\d{4})-(\d{2})-(\d{2})(?:[ T]\d{2}:\d{2}(?::\d{2})?)?$/;
+const isDate = (v: unknown): v is string => typeof v === 'string' && DATE.test(v);
+const DAY = 864e5;
+const days = (v: Arg): number => {
+  const m = DATE.exec(toStr(v));
+  if (!m) throw new CellError('#VALUE!');
+  return Date.UTC(+m[1], +m[2] - 1, +m[3]) / DAY;
+};
+const iso = (d: number) => {
+  const t = new Date(d * DAY);
+  if (Number.isNaN(t.getTime())) throw new CellError('#NUM!');
+  return t.toISOString().slice(0, 10);
+};
+const ymd = (v: Arg) => iso(days(v)).split('-').map(Number);
+/** Adds months and stays inside the month: January 31 plus one is the last of February. */
+const addMonths = (v: Arg, n: number, end = false) => {
+  const [y, m, d] = ymd(v);
+  const last = new Date(Date.UTC(y, m + n, 0)).getUTCDate();
+  return iso(Date.UTC(y, m - 1 + n, end ? last : Math.min(d, last)) / DAY);
+};
+const grid = (v: Arg): (Value | null)[][] => (Array.isArray(v) ? v : [[v]]);
+const pick = <T>(v: T | undefined, code = '#REF!'): T => {
+  if (v === undefined) throw new CellError(code);
+  return v;
+};
+/** Position in a list: exact, or the last one not above for sorted lists. */
+const position = (key: Arg, list: (Value | null)[], mode: number) => {
+  if (mode === 0) return list.findIndex(wild(key));
+  let at = -1;
+  list.forEach((v, i) => v !== null && compare(v, mode > 0 ? '<=' : '>=', key as Value) && (at = i));
+  return at;
+};
+/** Equal, where * and ? in a text stand for anything and for one character. */
+const wild = (key: Arg): ((v: Value | null) => boolean) => {
+  if (typeof key !== 'string' || !/[*?]/.test(key)) return (v) => v !== null && compare(v, '=', key as Value);
+  const re = new RegExp(
+    `^${key
+      .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+      .replace(/\*/g, '.*')
+      .replace(/\?/g, '.')}$`,
+    'is',
+  );
+  return (v) => typeof v === 'string' && re.test(v);
+};
+/** Rows that pass every pair of range and condition. */
+const passing = (pairs: Arg[]) => {
+  const tests = Array.from({ length: Math.floor(pairs.length / 2) }, (_, i) => ({
+    cells: flat([pairs[i * 2]]),
+    ok: criterion(pairs[i * 2 + 1]),
+  }));
+  return (i: number) => tests.every((t) => t.ok(t.cells[i] ?? null));
+};
+const roundTo = (x: number, d: number, how: (n: number) => number) => {
+  const f = 10 ** d;
+  return (Math.sign(x) * how(parseFloat((Math.abs(x) * f).toPrecision(14)))) / f;
+};
+const FUNCS: Record<string, (a: Arg[]) => Value | null> = {
   SUM: (a) => nums(a).reduce((x, y) => x + y, 0),
   AVERAGE: (a) => avg(nums(a)),
   MIN: (a) => (nums(a).length ? Math.min(...nums(a)) : 0),
@@ -151,6 +216,7 @@ const FUNCS: Record<string, (a: Arg[]) => Value> = {
   LEFT: ([x, n = 1]) => toStr(x).slice(0, toNum(n)),
   RIGHT: ([x, n = 1]) => (toNum(n) ? toStr(x).slice(-toNum(n)) : ''),
   TODAY: () => dayKey(),
+  NOW: () => `${dayKey()} ${new Date().toTimeString().slice(0, 5)}`,
   COUNTIF: ([r, c]) => flat([r]).filter(criterion(c)).length,
   SUMIF: ([r, c, s = r]) => {
     const test = criterion(c);
@@ -160,58 +226,211 @@ const FUNCS: Record<string, (a: Arg[]) => Value> = {
       return test(v) && typeof x === 'number' ? t + x : t;
     }, 0);
   },
-  VLOOKUP: ([key, table, col]) => {
+  COUNTIFS: (a) => flat([a[0]]).filter((_, i) => passing(a)(i)).length,
+  SUMIFS: ([s, ...a]) => {
+    const ok = passing(a);
+    return flat([s]).reduce<number>((t, v, i) => (typeof v === 'number' && ok(i) ? t + v : t), 0);
+  },
+  AVERAGEIF: ([r, c, s = r]) => {
+    const ok = passing([r, c]);
+    return avg(flat([s]).filter((v, i): v is number => typeof v === 'number' && ok(i)));
+  },
+  AVERAGEIFS: ([s, ...a]) => {
+    const ok = passing(a);
+    return avg(flat([s]).filter((v, i): v is number => typeof v === 'number' && ok(i)));
+  },
+  COUNTBLANK: (a) => flat(a).filter((v) => v === null || v === '').length,
+  SUMPRODUCT: (a) => {
+    const lists = a.map((x) => flat([x]));
+    return lists[0].reduce<number>(
+      (t, _, i) => t + lists.reduce((p, l) => p * (typeof l[i] === 'number' ? (l[i] as number) : 0), 1),
+      0,
+    );
+  },
+  LARGE: ([r, k]) => pick(nums([r]).sort((x, y) => y - x)[toNum(k) - 1], '#NUM!'),
+  SMALL: ([r, k]) => pick(nums([r]).sort((x, y) => x - y)[toNum(k) - 1], '#NUM!'),
+  RANK: ([x, r, up = 0]) => {
+    const at = nums([r])
+      .sort((a, b) => (truthy(up) ? a - b : b - a))
+      .indexOf(toNum(x));
+    if (at < 0) throw new CellError('#N/A');
+    return at + 1;
+  },
+  ROUNDUP: ([x, d = 0]) => roundTo(toNum(x), toNum(d), Math.ceil),
+  ROUNDDOWN: ([x, d = 0]) => roundTo(toNum(x), toNum(d), Math.floor),
+  EXP: ([x]) => Math.exp(toNum(x)),
+  LN: ([x]) => Math.log(toNum(x)),
+  LOG: ([x, b = 10]) => Math.log(toNum(x)) / Math.log(toNum(b)),
+  RAND: () => Math.random(),
+  RANDBETWEEN: ([a, b]) => Math.floor(toNum(a) + Math.random() * (toNum(b) - toNum(a) + 1)),
+  PMT: ([rate, n, pv, fv = 0, start = 0]) => {
+    const [r, k, p, f] = [rate, n, pv, fv].map(toNum);
+    if (!r) return -(p + f) / k;
+    const g = (1 + r) ** k;
+    return (-r * (p * g + f)) / ((g - 1) * (truthy(start) ? 1 + r : 1));
+  },
+  MID: ([x, from, n]) => toStr(x).substr(toNum(from) - 1, toNum(n)),
+  FIND: ([t, x, from = 1]) => {
+    const at = toStr(x).indexOf(toStr(t), toNum(from) - 1);
+    if (at < 0) throw new CellError('#VALUE!');
+    return at + 1;
+  },
+  SEARCH: ([t, x, from = 1]) => {
+    const at = toStr(x)
+      .toLowerCase()
+      .indexOf(toStr(t).toLowerCase(), toNum(from) - 1);
+    if (at < 0) throw new CellError('#VALUE!');
+    return at + 1;
+  },
+  SUBSTITUTE: ([x, a, b]) => (toStr(a) ? toStr(x).split(toStr(a)).join(toStr(b)) : toStr(x)),
+  PROPER: ([x]) =>
+    toStr(x)
+      .toLowerCase()
+      .replace(/(^|[^\p{L}])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase()),
+  REPT: ([x, n]) => toStr(x).repeat(Math.min(1000, Math.max(0, toNum(n)))),
+  VALUE: ([x]) => toNum(typeof x === 'string' ? literal(x.trim()) : x),
+  CONCATENATE: (a) => flat(a).map(toStr).join(''),
+  TEXTJOIN: ([sep, skip, ...a]) =>
+    flat(a)
+      .map(toStr)
+      .filter((t) => t || !truthy(skip))
+      .join(toStr(sep)),
+  ISBLANK: ([x]) => x === null || x === undefined,
+  ISNUMBER: ([x]) => typeof x === 'number',
+  ISTEXT: ([x]) => typeof x === 'string',
+  DATE: ([y, m, d]) => iso(Date.UTC(toNum(y), toNum(m) - 1, toNum(d)) / DAY),
+  YEAR: ([d]) => ymd(d)[0],
+  MONTH: ([d]) => ymd(d)[1],
+  DAY: ([d]) => ymd(d)[2],
+  WEEKDAY: ([d, kind = 1]) => {
+    const day = (days(d) + 4) % 7; // January 1, 1970 was a Thursday.
+    return toNum(kind) === 1 ? day + 1 : ((day + 6) % 7) + (toNum(kind) === 3 ? 0 : 1);
+  },
+  DAYS: ([end, start]) => days(end) - days(start),
+  DATEDIF: ([start, end, unit = 'D']) => {
+    if (days(end) < days(start)) throw new CellError('#NUM!');
+    const [a, b] = [ymd(start), ymd(end)];
+    const months = (b[0] - a[0]) * 12 + b[1] - a[1] - (b[2] < a[2] ? 1 : 0);
+    const u = toStr(unit).toUpperCase();
+    return u === 'Y' ? Math.floor(months / 12) : u === 'M' ? months : days(end) - days(start);
+  },
+  EDATE: ([d, n]) => addMonths(d, toNum(n)),
+  EOMONTH: ([d, n]) => addMonths(d, toNum(n), true),
+  ROWS: ([r]) => grid(r).length,
+  COLUMNS: ([r]) => grid(r)[0].length,
+  INDEX: ([r, row, col]) => {
+    const g = grid(r);
+    // In a single row, the one number is a column.
+    const [y, x] = col === undefined && g.length === 1 ? [1, toNum(row)] : [toNum(row), toNum(col ?? 1)];
+    return pick(g[y - 1]?.[x - 1]);
+  },
+  MATCH: ([key, r, mode = 1]) => {
+    const at = position(key, flat([r]), toNum(mode));
+    if (at < 0) throw new CellError('#N/A');
+    return at + 1;
+  },
+  XLOOKUP: ([key, keys, results, missing]) => {
+    const at = position(key, flat([keys]), 0);
+    if (at >= 0) return pick(flat([results])[at]);
+    if (missing === undefined) throw new CellError('#N/A');
+    return toStr(missing);
+  },
+  HLOOKUP: ([key, table, row, near = true]) => {
+    const g = grid(table);
+    const at = position(key, g[0], truthy(near) ? 1 : 0);
+    if (at < 0) throw new CellError('#N/A');
+    return pick(g[toNum(row) - 1]?.[at]);
+  },
+  VLOOKUP: ([key, table, col, near = false]) => {
     if (!Array.isArray(table)) throw new CellError('#VALUE!');
-    const row = table.find((r) => compare(r[0], '=', key as Value));
-    if (!row) throw new CellError('#N/A');
+    const first = table.map((r) => r[0]);
+    let at = position(key, first, 0);
+    if (at < 0 && truthy(near)) at = position(key, first, 1);
+    if (at < 0) throw new CellError('#N/A');
+    const row = table[at];
     if (!(toNum(col) >= 1 && toNum(col) <= row.length)) throw new CellError('#REF!');
     return row[toNum(col) - 1] ?? 0;
   },
 };
-export const FUNCTION_NAMES = [...Object.keys(FUNCS), 'IF', 'IFERROR'].sort();
+export const FUNCTION_NAMES = [...Object.keys(FUNCS), 'IF', 'IFERROR', 'IFS'].sort();
 
 export const literal = (raw: string): Value => {
+  if (raw[0] === "'") return raw.slice(1); // Text on purpose, as in other spreadsheets.
   const s = raw.trim();
+  // Phone numbers and codes start with a zero. As a number they would lose it.
+  if (/^0\d+$/.test(s)) return raw;
   if (/^(true|false)$/i.test(s)) return s.toLowerCase() === 'true';
   if (/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s)) return Number(s);
   if (/^[-+]?(\d+\.?\d*|\.\d+)%$/.test(s)) return parseFloat(s) / 100;
   return raw;
 };
 
+/** The text to put in a cell so that it reads back as exactly this text. */
+export const asText = (s: string) =>
+  s[0] === '=' || s[0] === "'" || typeof literal(s) !== 'string' ? `'${s}` : s;
+
 export interface Result {
   value: Value | null;
   error?: string;
 }
-/** Evaluates cells on demand and remembers results. Make a new one after each change. */
-export function evaluator(cells: Cells): (id: string) => Result {
-  const memo = new Map<string, Result>();
+/** The size of what is filled in: columns and rows. */
+export function extent(cells: Cells): [number, number] {
+  let [w, h] = [0, 0];
+  for (const id in cells) {
+    const [c, r] = parseId(id);
+    if (c >= w) w = c + 1;
+    if (r >= h) h = r + 1;
+  }
+  return [w, h];
+}
+/**
+ * Evaluates cells on demand and remembers results. Make a new one after each change.
+ * `others` holds the other sheets by name, for formulas such as =Costs!B2.
+ */
+export function evaluator(cells: Cells, others: Record<string, Cells> = {}): (id: string) => Result {
+  const byName = new Map(Object.entries(others).map(([n, c]) => [n.toLowerCase(), c]));
+  const memos = new Map<Cells, Map<string, Result>>();
+  const sizes = new Map<Cells, [number, number]>();
   const busy = new Set<string>();
-  const get = (id: string): Result => {
+  const sizeOf = (c: Cells) => {
+    if (!sizes.has(c)) sizes.set(c, extent(c));
+    return sizes.get(c)!;
+  };
+  const get = (id: string, own = cells): Result => {
+    let memo = memos.get(own);
+    if (!memo) memos.set(own, (memo = new Map()));
     const known = memo.get(id);
     if (known) return known;
-    const raw = cells[id];
+    const raw = own[id];
     if (raw === undefined || raw === '') return { value: null };
     if (raw[0] !== '=' || raw.length === 1) return { value: literal(raw) };
-    if (busy.has(id)) return { value: null, error: '#CYCLE!' };
-    busy.add(id);
+    const key = `${[...memos.keys()].indexOf(own)} ${id}`;
+    if (busy.has(key)) return { value: null, error: '#CYCLE!' };
+    busy.add(key);
     let res: Result;
     try {
-      const v = run(tokenize(raw.slice(1)));
+      const v = run(tokenize(raw.slice(1)), own);
       if (typeof v === 'number' && !Number.isFinite(v)) throw new CellError('#NUM!');
       res = { value: typeof v === 'number' ? parseFloat(v.toPrecision(14)) : v };
     } catch (e) {
       res = { value: null, error: e instanceof CellError ? e.message : '#ERROR!' };
     }
-    busy.delete(id);
+    busy.delete(key);
     memo.set(id, res);
     return res;
   };
-  const read = (id: string): Value | null => {
-    const r = get(id);
-    if (r.error) throw new CellError(r.error);
-    return r.value;
-  };
-  const run = (tk: Token[]): Value => {
+  const run = (tk: Token[], own: Cells): Value => {
+    const on = (k: Token) => {
+      if (!k.sheet) return own;
+      const c = byName.get(k.sheet.toLowerCase());
+      if (!c) throw new CellError('#REF!');
+      return c;
+    };
+    const read = (id: string, from: Cells): Value | null => {
+      const r = get(id, from);
+      if (r.error) throw new CellError(r.error);
+      return r.value;
+    };
     let i = 0;
     const is = (v: string) => tk[i]?.t === 'op' && tk[i].v === v;
     const eat = (v: string) => is(v) && !!++i;
@@ -234,9 +453,15 @@ export function evaluator(cells: Cells): (id: string) => Result {
     const add = (): Arg => {
       let a = mul();
       for (;;) {
-        if (eat('+')) a = toNum(a) + toNum(mul());
-        else if (eat('-')) a = toNum(a) - toNum(mul());
-        else return a;
+        if (eat('+')) {
+          const b = mul();
+          if (isDate(a)) a = iso(days(a) + toNum(b));
+          else a = isDate(b) ? iso(days(b) + toNum(a)) : toNum(a) + toNum(b);
+        } else if (eat('-')) {
+          const b = mul();
+          if (isDate(a)) a = isDate(b) ? days(a) - days(b) : iso(days(a) - toNum(b));
+          else a = toNum(a) - toNum(b);
+        } else return a;
       }
     };
     const mul = (): Arg => {
@@ -271,13 +496,19 @@ export function evaluator(cells: Cells): (id: string) => Result {
       if (!k) throw new CellError('#ERROR!');
       if (k.t === 'num') return Number(k.v);
       if (k.t === 'str') return k.v;
-      if (k.t === 'ref') return read(k.v);
+      if (k.t === 'ref') return read(k.v, on(k));
       if (k.t === 'range') {
-        const [a, b] = k.v.split(':').map(parseId);
+        const from = on(k);
+        const whole = !/\d/.test(k.v); // B:B
+        const [a, b] = k.v.split(':').map((x) => parseId(whole ? `${x}1` : x));
+        // Nothing is filled in below the last used row.
+        const bottom = Math.max(a[1], b[1], whole ? sizeOf(from)[1] - 1 : 0);
+        const last = Math.max(Math.min(a[1], b[1]), Math.min(bottom, sizeOf(from)[1] - 1));
         const out: (Value | null)[][] = [];
-        for (let r = Math.min(a[1], b[1]); r <= Math.max(a[1], b[1]); r++) {
+        for (let r = Math.min(a[1], b[1]); r <= last; r++) {
           const row: (Value | null)[] = [];
-          for (let c = Math.min(a[0], b[0]); c <= Math.max(a[0], b[0]); c++) row.push(read(cellId(c, r)));
+          for (let c = Math.min(a[0], b[0]); c <= Math.max(a[0], b[0]); c++)
+            row.push(read(cellId(c, r), from));
           out.push(row);
         }
         return out;
@@ -288,7 +519,10 @@ export function evaluator(cells: Cells): (id: string) => Result {
         return v;
       }
       if (k.t !== 'name') throw new CellError('#ERROR!');
-      if (k.v === 'TRUE' || k.v === 'FALSE') return k.v === 'TRUE';
+      if (k.v === 'TRUE' || k.v === 'FALSE') {
+        if (eat('(')) need(')');
+        return k.v === 'TRUE';
+      }
       need('(');
       if (k.v === 'IF') {
         const yes = truthy(cmp());
@@ -303,7 +537,22 @@ export function evaluator(cells: Cells): (id: string) => Result {
         need(')');
         return v;
       }
-      if (k.v === 'IFERROR') {
+      if (k.v === 'IFS') {
+        let v: Arg | undefined;
+        do {
+          if (v !== undefined) skip();
+          else {
+            const yes = truthy(cmp());
+            need(',');
+            if (yes) v = cmp();
+            else skip();
+          }
+        } while (eat(','));
+        need(')');
+        if (v === undefined) throw new CellError('#N/A');
+        return v;
+      }
+      if (k.v === 'IFERROR' || k.v === 'IFNA') {
         const at = i;
         let v: Arg;
         try {
@@ -332,7 +581,7 @@ export function evaluator(cells: Cells): (id: string) => Result {
     if (Array.isArray(v)) v = v[0][0];
     return v ?? 0;
   };
-  return get;
+  return (id) => get(id);
 }
 
 export function display(r: Result, format: Format = 'auto', currency = 'EUR'): string {
@@ -354,12 +603,12 @@ export function display(r: Result, format: Format = 'auto', currency = 'EUR'): s
 export function shiftFormula(raw: string, dc: number, dr: number): string {
   if (raw[0] !== '=') return raw;
   return raw
-    .split(/("(?:[^"]|"")*")/)
+    .split(/("(?:[^"]|"")*"|'(?:[^']|'')+'!)/)
     .map((part, i) =>
       i % 2
         ? part
         : part.replace(
-            /(\$?)\b([A-Z]{1,2})(\$?)(\d+)\b(?!\()/gi,
+            /(\$?)\b([A-Z]{1,3})(\$?)(\d+)\b(?![(!])/gi,
             (_, pc: string, c: string, pr: string, r: string) => {
               const [x, y] = parseId(c + r);
               const nx = pc ? x : x + dc;
@@ -370,6 +619,56 @@ export function shiftFormula(raw: string, dc: number, dr: number): string {
     )
     .join('');
 }
+
+/**
+ * Follows rows or columns that are added (n above 0) or removed (below 0) at `at`.
+ * `here` tells whether the formula is on the changed sheet, whose name is `sheet`.
+ */
+export function moveRefs(
+  raw: string,
+  axis: 'row' | 'col',
+  at: number,
+  n: number,
+  sheet: string,
+  here: boolean,
+): string {
+  if (raw[0] !== '=') return raw;
+  const re = new RegExp(
+    String.raw`"(?:[^"]|"")*"|(?:${SHEET})?(?<![\p{L}\d_.$])(\$?)([A-Z]{1,3})(\$?)(\d+)(?::(\$?)([A-Z]{1,3})(\$?)(\d+))?(?![\p{L}\d_(!.])`,
+    'giu',
+  );
+  const move = (x: number) => (x < at ? x : n > 0 ? x + n : x >= at - n ? x + n : -1);
+  return raw.replace(re, (m: string, ...g: (string | undefined)[]) => {
+    const [q, p, c1, col1, r1, row1, c2, col2, r2, row2] = g;
+    if (!col1) return m;
+    const name = q?.replace(/''/g, "'") ?? p;
+    if (name ? name.toLowerCase() !== sheet.toLowerCase() : !here) return m;
+    const prefix = m.slice(0, m.indexOf('!') + 1);
+    const a = parseId(col1 + row1);
+    const b = col2 ? parseId(col2 + row2) : a;
+    const k = axis === 'col' ? 0 : 1;
+    let [x, y] = [move(a[k]), move(b[k])];
+    if (col2) {
+      // A range that loses one end keeps the rest.
+      if (x < 0 && y < 0) return `${prefix}#REF!`;
+      if (x < 0) x = at;
+      if (y < 0) y = at - 1;
+    } else if (x < 0) return `${prefix}#REF!`;
+    [a[k], b[k]] = [x, col2 ? y : x];
+    const one = (d: string | undefined, e: string | undefined, v: [number, number]) =>
+      `${d}${colName(v[0])}${e}${v[1] + 1}`;
+    return prefix + one(c1, r1, a) + (col2 ? `:${one(c2, r2, b)}` : '');
+  });
+}
+/** Follows a sheet that gets another name. */
+export const renameRefs = (raw: string, from: string, to: string) =>
+  raw[0] !== '='
+    ? raw
+    : raw.replace(
+        new RegExp(String.raw`"(?:[^"]|"")*"|(?<![\p{L}\d_.])${SHEET}`, 'giu'),
+        (m: string, q?: string, p?: string) =>
+          (q?.replace(/''/g, "'") ?? p)?.toLowerCase() === from.toLowerCase() ? `${quoteSheet(to)}!` : m,
+      );
 
 export function parseCsv(text: string, sep?: string): string[][] {
   const first = text.slice(0, text.indexOf('\n') + 1 || undefined);

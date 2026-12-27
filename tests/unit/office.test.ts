@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
+import { evaluator } from '@/lib/sheet';
+import { dateKind, readXlsx, sheetName, writeXlsx, type SheetData } from '@/lib/xlsx';
 import { imageSize, readDocx, toHex, writeDocx } from '@/lib/docx';
 
 const PNG =
@@ -86,5 +88,103 @@ describe('word documents', () => {
     expect(toHex('#abc')).toBe('AABBCC');
     expect(toHex('rgba(0, 0, 0, 0)')).toBe('');
     expect(imageSize(Uint8Array.from(atob(PNG), (c) => c.charCodeAt(0)))).toEqual([2, 1]);
+  });
+});
+
+const sheet = (name: string, cells: Record<string, string>, more: Partial<SheetData> = {}): SheetData => ({
+  name,
+  cells,
+  styles: {},
+  widths: {},
+  ...more,
+});
+describe('excel workbooks', () => {
+  it('keep texts, numbers, dates, formulas, looks and widths', () => {
+    const a = sheet(
+      'Plan',
+      {
+        A1: 'Rent & food',
+        A2: '0612345678',
+        A3: "'=not a formula",
+        B1: '700.5',
+        B2: '2026-12-27',
+        B3: 'TRUE',
+        C1: "=SUM(B1,'My costs'!A1)*2",
+        C2: '=B2+1',
+        C3: '=1/0',
+        C4: '=CONCAT(A1,"!")',
+      },
+      {
+        styles: { A1: { bold: true, fill: '#cfe8c9' }, B1: { format: 'currency', align: 'center' } },
+        widths: { 0: 180 },
+      },
+    );
+    const b = sheet('My costs', { A1: '10%' });
+    const { sheets, kept, cut } = readXlsx(writeXlsx([a, b]));
+    expect(kept).toBe(0);
+    expect(cut).toBe(false);
+    expect(sheets.map((s) => s.name)).toEqual(['Plan', 'My costs']);
+    expect(sheets[0].cells).toEqual(a.cells);
+    expect(sheets[0].styles).toEqual(a.styles);
+    expect(sheets[0].widths).toEqual({ 0: 180 });
+    expect(sheets[1].cells.A1).toBe('0.1');
+  });
+  const book = (rows: string, extra: Record<string, string> = {}) =>
+    zipSync(
+      Object.fromEntries(
+        Object.entries({
+          'xl/workbook.xml': '<workbook xmlns:r="r"><sheets><sheet name="S" r:id="a"/></sheets></workbook>',
+          'xl/_rels/workbook.xml.rels':
+            '<Relationships><Relationship Id="a" Target="worksheets/sheet1.xml"/></Relationships>',
+          'xl/worksheets/sheet1.xml': `<worksheet><sheetData>${rows}</sheetData></worksheet>`,
+          ...extra,
+        }).map(([k, v]) => [k, strToU8(v)]),
+      ),
+    );
+  it('fill in shared formulas and keep the result of unknown ones', () => {
+    const { sheets, kept } = readXlsx(
+      book(
+        '<row r="1"><c r="A1"><v>2</v></c><c r="B1"><f t="shared" ref="B1:B2" si="0">A1*$A$1</f><v>4</v></c></row>' +
+          '<row r="2"><c r="A2"><v>3</v></c><c r="B2"><f t="shared" si="0"/><v>6</v></c><c r="C2"><f>FORECAST(1,2,3)</f><v>42</v></c><c r="D2"><f>C2+1</f><v>43</v></c></row>',
+      ),
+    );
+    expect(sheets[0].cells).toEqual({
+      A1: '2',
+      B1: '=A1*$A$1',
+      A2: '3',
+      B2: '=A2*$A$1',
+      C2: '42',
+      D2: '=C2+1',
+    });
+    expect(kept).toBe(1);
+    expect(evaluator(sheets[0].cells)('D2').value).toBe(43);
+  });
+  it('read shared strings in parts and dates by their format', () => {
+    const { sheets } = readXlsx(
+      book(
+        '<row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" s="1"><v>46383</v></c><c r="C1" s="2"><v>0.5</v></c></row>',
+        {
+          'xl/sharedStrings.xml': '<sst><si><r><t>Hel</t></r><r><t>lo</t></r><rPh><t>x</t></rPh></si></sst>',
+          'xl/styles.xml':
+            '<styleSheet><cellXfs><xf numFmtId="0"/><xf numFmtId="14"/><xf numFmtId="20"/></cellXfs></styleSheet>',
+        },
+      ),
+    );
+    expect(sheets[0].cells).toEqual({ A1: 'Hello', B1: '2026-12-27', C1: '12:00' });
+  });
+  it('tell dates from numbers', () => {
+    expect(dateKind('dd/mm/yyyy')).toBe('date');
+    expect(dateKind('[$-409]d mmm yy h:mm')).toBe('both');
+    expect(dateKind('#,##0.00 "days"')).toBe(null);
+    expect(dateKind('[Red]0.00')).toBe(null);
+    expect(dateKind('General')).toBe(null);
+  });
+  it('give sheets a name Excel accepts', () => {
+    expect(sheetName('a/b', [])).toBe('a b');
+    expect(sheetName('Plan', ['plan'])).toBe('Plan 2');
+    expect(sheetName('x'.repeat(40), []).length).toBe(31);
+  });
+  it('refuse a file that is not one', () => {
+    expect(() => readXlsx(strToU8('hello'))).toThrow('damaged');
   });
 });
