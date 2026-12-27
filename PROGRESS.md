@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-27 19:12 CET — Steadier tests
+
+- Two tests made steadier for Firefox and Safari (a race in the reading test, a slow start in Firefox); the apps themselves were right
+
 ## 2026-12-27 19:08 CET — Desktop search
 
 - Search of the desktop: also finds the words of notes, tasks, events (with their next day) and recipes, and opens the right one; the journal stays out, on purpose

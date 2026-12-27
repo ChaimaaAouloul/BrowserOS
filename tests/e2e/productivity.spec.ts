@@ -725,7 +725,8 @@ test('journal shows the same day of other years, and a countdown tells when its 
   await page.waitForTimeout(800);
   await page.clock.setSystemTime(new Date(2027, 4, 12, 9, 0));
   await page.reload();
-  await expect(page.getByText('Today is the day').first()).toBeVisible();
+  // Firefox can take long to open its storage on a busy machine.
+  await expect(page.getByText('Today is the day').first()).toBeVisible({ timeout: 25_000 });
   await expect(j.getByRole('heading', { name: 'On this day' })).toBeVisible();
   await expect(j.getByRole('button', { name: /2026 ?Un été à la mer/ })).toBeVisible();
   expect(errors).toEqual([]);

@@ -363,6 +363,9 @@ test('books: read aloud follows the text, turns the pages and stops', async ({ p
   // Only the voice that stays on the device is used, and every line is read once.
   await expect(w.getByRole('button', { name: 'Read aloud' })).toBeVisible();
   expect(await said()).toEqual(text.split('\n\n').map((l) => `near: ${l}`));
+  // From the first page again, so that there is time to stop.
+  while (!(await w.getByText(/^Page 1 of/).isVisible()))
+    await w.getByRole('button', { name: 'Previous page' }).click();
   await w.getByRole('button', { name: 'Read aloud' }).click();
   await w.getByRole('button', { name: 'Stop reading aloud' }).click();
   const n = (await said()).length;
