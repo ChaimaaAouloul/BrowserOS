@@ -4026,5 +4026,14 @@
   "dirty": "يحتاج إلى حمّام",
   "sleepy": "نعسان",
   "delighted": "سعيد جدًا",
-  "content": "مرتاح"
+  "content": "مرتاح",
+  "Add a column": "إضافة عمود",
+  "Add a row": "إضافة صف",
+  "Delete row": "حذف الصف",
+  "Delete table": "حذف الجدول",
+  "Page break": "فاصل صفحات",
+  "This Word document is damaged or protected by a password.": "ملف Word هذا تالف أو محمي بكلمة مرور.",
+  "Excel workbook": "مصنف Excel",
+  "Word document": "مستند Word",
+  "Opened as a copy. The Word file stays as it is.": "فُتح كنسخة. يبقى ملف Word كما هو."
 }

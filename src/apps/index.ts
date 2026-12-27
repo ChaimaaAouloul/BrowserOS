@@ -45,7 +45,7 @@ export const APPS: AppManifest[] = [
     'Write, format, print and export documents',
     [840, 680],
     () => import('./documents'),
-    { opens: ['.bdoc', '.html', '.htm'], keywords: 'word write letter print page' },
+    { opens: ['.bdoc', '.docx', '.html', '.htm'], keywords: 'word docx write letter print page' },
   ),
   app(
     'calendar',

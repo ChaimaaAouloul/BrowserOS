@@ -3561,5 +3561,14 @@
   "dirty": "a besoin d’un bain",
   "sleepy": "a sommeil",
   "delighted": "aux anges",
-  "content": "de bonne humeur"
+  "content": "de bonne humeur",
+  "Add a column": "Ajouter une colonne",
+  "Add a row": "Ajouter une ligne",
+  "Delete row": "Supprimer la ligne",
+  "Delete table": "Supprimer le tableau",
+  "Page break": "Saut de page",
+  "This Word document is damaged or protected by a password.": "Ce document Word est endommagé ou protégé par un mot de passe.",
+  "Excel workbook": "Classeur Excel",
+  "Word document": "Document Word",
+  "Opened as a copy. The Word file stays as it is.": "Ouvert en copie. Le fichier Word reste tel quel."
 }

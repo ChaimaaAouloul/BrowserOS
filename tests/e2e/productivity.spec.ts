@@ -116,3 +116,38 @@ test('whiteboard and mind map: draw, undo, add topics by keyboard', async ({ pag
   await expect(m.getByText('Risks')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('documents: a Word file comes in, a table is filled, a Word file goes out', async ({ page }) => {
+  const errors = watch(page);
+  await start(page);
+  await open(page, 'Documents');
+  const w = win(page, 'documents');
+  const text = w.getByRole('textbox', { name: 'Document' });
+  await text.click();
+  await page.keyboard.type('Budget');
+  await w.getByRole('button', { name: 'Page break' }).click();
+  await w.getByRole('button', { name: 'Table', exact: true }).click();
+  await page.getByRole('menuitem', { name: '2 × 2' }).click();
+  await text.locator('td').first().click();
+  for (const s of ['Rent', '700', 'Food', '250', 'Total']) {
+    await page.keyboard.type(s);
+    await page.keyboard.press('Tab');
+  }
+  await expect(text.locator('tr')).toHaveCount(3);
+  await w.getByRole('button', { name: 'Table', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Add a column' }).click();
+  await expect(text.locator('tr').first().locator('td')).toHaveCount(3);
+  await w.getByRole('button', { name: 'Export' }).click();
+  await page.getByRole('menuitem', { name: 'Word (.docx)' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click();
+  // Open the Word file again. It is a copy: saving asks for a new name.
+  await w.getByRole('button', { name: 'Open', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Do not save' }).click();
+  await page.getByRole('dialog').getByText('Untitled document.docx').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Open', exact: true }).click();
+  await expect(text.locator('tr').last()).toContainText('Total');
+  await expect(text.locator('hr')).toHaveCount(1);
+  await w.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('dialog').locator('input').last()).toHaveValue('Untitled document.bdoc');
+  expect(errors).toEqual([]);
+});

@@ -16,9 +16,17 @@ import {
   Strikethrough,
   Underline,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { askText, canvasBlob, cx, fs, loadImage, pickOne, toastError } from '@/os/sdk';
 import { Button, Divider, Toolbar } from '@/ui';
+import { editTable, nextCell, type TableEdit } from './tables';
+
+export interface RichTextApi {
+  /** Adds HTML where the caret is. */
+  insert: (html: string) => void;
+  inTable: () => boolean;
+  table: (what: TableEdit) => void;
+}
 
 /** Strip scripts, styles that could escape the page, event handlers and remote content. */
 export function sanitizeHtml(html: string): string {
@@ -58,7 +66,9 @@ export function sanitizeHtml(html: string): string {
       'sub',
       'sup',
     ],
-    ALLOWED_ATTR: ['href', 'src', 'alt', 'style', 'align', 'size', 'colspan', 'rowspan'],
+    ALLOWED_ATTR: ['href', 'src', 'alt', 'style', 'align', 'size', 'colspan', 'rowspan', 'width', 'dir'],
+    // The rule for addresses below would otherwise remove these.
+    ADD_URI_SAFE_ATTR: ['align', 'size', 'colspan', 'rowspan', 'width', 'dir'],
     ALLOWED_URI_REGEXP: /^(?:https?:|mailto:|data:image\/(?:png|jpeg|gif|webp);)/i,
   });
 }
@@ -80,6 +90,7 @@ if (DOMPurify.isSupported)
         'font-weight',
         'font-style',
         'text-decoration',
+        'break-after',
       ]
         .map((p) => [p, el.style.getPropertyValue(p)])
         .filter(([, v]) => v && !/url|expression/i.test(v));
@@ -120,6 +131,7 @@ export function RichText({
   className,
   extra,
   paper,
+  api,
 }: {
   /** Changing this loads `html` into the editor again. */
   docKey: string;
@@ -129,6 +141,7 @@ export function RichText({
   className?: string;
   extra?: React.ReactNode;
   paper?: boolean;
+  api?: React.RefObject<RichTextApi | null>;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const range = useRef<Range | null>(null);
@@ -156,8 +169,9 @@ export function RichText({
   }, []);
   const emit = () => onChange(ref.current!.innerHTML);
   const cmd = (c: string, v?: string) => {
+    const typing = document.activeElement === ref.current;
     ref.current!.focus();
-    if (range.current) {
+    if (range.current && !typing) {
       const s = getSelection()!;
       s.removeAllRanges();
       s.addRange(range.current);
@@ -166,6 +180,27 @@ export function RichText({
     document.execCommand(c, false, v);
     emit();
   };
+  const caretIn = (el: Node) => {
+    const s = getSelection()!;
+    s.selectAllChildren(el);
+    s.collapseToStart();
+  };
+  const cell = () => {
+    // The event that fills `range` comes a little late when someone types fast.
+    const now = getSelection()?.anchorNode;
+    const n = now && ref.current?.contains(now) ? now : range.current?.startContainer;
+    const el = (n instanceof Element ? n : n?.parentElement)?.closest('td, th');
+    return el && ref.current?.contains(el) ? (el as HTMLTableCellElement) : null;
+  };
+  const table = (what: TableEdit) => {
+    const c = cell();
+    if (!c) return;
+    const next = editTable(c, what);
+    ref.current!.focus();
+    if (next) caretIn(next);
+    emit();
+  };
+  useImperativeHandle(api, () => ({ insert: (h) => cmd('insertHTML', h), inTable: () => !!cell(), table }));
   const block = (tag: string) =>
     cmd('formatBlock', document.queryCommandValue('formatBlock').toLowerCase() === tag ? 'p' : tag);
   const b = (c: string, name: string, Icon: typeof Bold) => (
@@ -243,6 +278,17 @@ export function RichText({
           onKeyDown={(e) => {
             if (e.key === 'Tab') {
               e.preventDefault();
+              const c = cell();
+              if (c) {
+                const next = nextCell(c, e.shiftKey ? -1 : 1);
+                if (next) caretIn(next);
+                else if (!e.shiftKey) {
+                  table('row');
+                  const first = cell()?.closest('tr')?.cells[0];
+                  if (first) caretIn(first);
+                }
+                return;
+              }
               cmd(e.shiftKey ? 'outdent' : 'indent');
             }
           }}

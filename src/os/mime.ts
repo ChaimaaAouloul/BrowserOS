@@ -36,9 +36,10 @@ const BY_EXT: Record<string, string> = {
   mov: 'video/quicktime',
   mkv: 'video/x-matroska',
   pdf: 'application/pdf',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   zip: 'application/zip',
   epub: 'application/epub+zip',
-  doc: 'application/x-browseros-document',
   bdoc: 'application/x-browseros-document',
   bsheet: 'application/x-browseros-sheet',
   bpaint: 'application/x-browseros-paint',
@@ -49,7 +50,6 @@ const BY_EXT: Record<string, string> = {
   bposter: 'application/x-browseros-poster',
   btheme: 'application/x-browseros-theme',
 };
-delete BY_EXT.doc; // Real Word files are not supported; do not claim otherwise.
 
 export const extOf = (name: string) => splitName(name)[1].slice(1).toLowerCase();
 export const mimeOf = (name: string, fallback = 'application/octet-stream') =>
@@ -62,6 +62,8 @@ export function kindLabel(name: string, mime: string): string {
   if (mime.startsWith('video/')) return `${e.toUpperCase() || 'Video'} video`;
   const names: Record<string, string> = {
     pdf: 'PDF document',
+    docx: 'Word document',
+    xlsx: 'Excel workbook',
     zip: 'ZIP archive',
     epub: 'E-book',
     txt: 'Text',
@@ -71,7 +73,7 @@ export function kindLabel(name: string, mime: string): string {
     bsheet: 'Spreadsheet',
     bpaint: 'Painting',
     bpix: 'Pixel art',
-    bflip: 'application/x-browseros-flipbook',
+    bflip: 'Flipbook',
     bboard: 'Whiteboard',
     bmind: 'Mind map',
     bposter: 'Poster',

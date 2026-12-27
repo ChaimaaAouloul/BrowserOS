@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-27 12:04 CET — Menus, Word files
+
+- **Fixed: menus did not answer the mouse.** A press closed the menu before the click arrived, in every menu since the first day; the keyboard and touch code paths had hidden it. A test now clicks real menu entries.
+- Documents opens and writes Word files (.docx): headings, lists, tables with joined cells, pictures, links, colours, notes, Arabic. A Word file opens as a copy, so what BrowserOS cannot show is never lost
+- Documents: page breaks, tables (Tab moves and adds rows), better printing
+- Opened a file made by LibreOffice, and saved ours back
+
 ## 2026-12-27 11:44 CET — Words left in English
 
 - Opened all 91 apps in Arabic with their tabs and options, and looked for English words left on screen

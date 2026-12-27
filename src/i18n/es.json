@@ -3742,5 +3742,14 @@
   "dirty": "necesita un baño",
   "sleepy": "tiene sueño",
   "delighted": "feliz",
-  "content": "a gusto"
+  "content": "a gusto",
+  "Add a column": "Añadir una columna",
+  "Add a row": "Añadir una fila",
+  "Delete row": "Eliminar la fila",
+  "Delete table": "Eliminar la tabla",
+  "Page break": "Salto de página",
+  "This Word document is damaged or protected by a password.": "Este documento de Word está dañado o protegido con contraseña.",
+  "Excel workbook": "Libro de Excel",
+  "Word document": "Documento de Word",
+  "Opened as a copy. The Word file stays as it is.": "Abierto como copia. El archivo de Word no cambia."
 }

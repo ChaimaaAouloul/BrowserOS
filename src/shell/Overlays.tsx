@@ -57,6 +57,8 @@ function MenuList({
         role="menu"
         className="panel anim-pop fixed z-[10001] max-h-[calc(100dvh-12px)] min-w-48 overflow-y-auto rounded-[calc(var(--radius)*1.2)] p-1 text-sm shadow-pop"
         style={{ left: pos.x, top: pos.y, background: 'var(--panel-solid)' }}
+        // The desktop closes menus when it is pressed. A press in here must reach the click.
+        onPointerDown={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
           e.stopPropagation();
           if (e.key === 'ArrowDown') step(1);

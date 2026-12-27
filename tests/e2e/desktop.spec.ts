@@ -119,3 +119,20 @@ test('nothing can be sent to another address', async ({ page }) => {
   });
   expect(sent).toEqual([false, 'connect-src']);
 });
+
+test('menus answer the mouse', async ({ page }) => {
+  await start(page);
+  await page.mouse.click(700, 300, { button: 'right' });
+  await page.getByRole('menuitem', { name: 'New folder' }).click();
+  await expect(page.getByRole('menu')).toBeHidden();
+  await expect(page.getByText('New folder')).toBeVisible();
+  // An entry that opens a second menu.
+  await page.mouse.click(700, 300, { button: 'right' });
+  await page.getByRole('menuitem', { name: 'Icon size' }).click();
+  await page.getByRole('menuitemcheckbox').last().click();
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  // A press outside only closes it.
+  await page.mouse.click(700, 300, { button: 'right' });
+  await page.mouse.click(300, 600);
+  await expect(page.getByRole('menu')).toHaveCount(0);
+});

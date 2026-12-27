@@ -147,13 +147,15 @@ export function useDocument(o: {
   ext: string;
   folder: string;
   untitled: string;
-  load: (data: Blob, node: FsNode) => void | Promise<void>;
+  /** Return 'copy' for a file in another format: saving then makes a new file and leaves that one alone. */
+  load: (data: Blob, node: FsNode) => void | 'copy' | Promise<void | 'copy'>;
   serialize: () => Blob | string | Promise<Blob | string>;
 }) {
   const win = useWindow();
   const latest = useRef(o);
   latest.current = o;
   const [fileId, setFileId] = useState<string | null>(null);
+  const [origin, setOrigin] = useState<FsNode | null>(null);
   const [dirty, setDirty] = useState(false);
   const [loading, setLoading] = useState(!!win.params.fileId);
   const dirtyRef = useRef(false);
@@ -168,8 +170,9 @@ export function useDocument(o: {
     if (!n) return void setLoading(false);
     setLoading(true);
     try {
-      await latest.current.load(await fsApi.readBlob(id), n);
-      setFileId(id);
+      const copy = (await latest.current.load(await fsApi.readBlob(id), n)) === 'copy';
+      setOrigin(copy ? n : null);
+      setFileId(copy ? null : id);
       mark(false);
       win.setParams({ fileId: id });
     } catch (e) {
@@ -188,11 +191,13 @@ export function useDocument(o: {
         toast('Saved', { tone: 'success' });
         return true;
       }
-      const name = cur?.name ?? tr(latest.current.untitled) + latest.current.ext;
+      const name =
+        cur?.name ?? (origin ? splitName(origin.name)[0] : tr(latest.current.untitled)) + latest.current.ext;
       const blob = typeof data === 'string' ? new Blob([data], { type: mimeOf(name, 'text/plain') }) : data;
-      const made = await saveAs(blob, name, cur?.parentId ?? latest.current.folder);
+      const made = await saveAs(blob, name, (cur ?? origin)?.parentId ?? latest.current.folder);
       if (!made) return false;
       setFileId(made.id);
+      setOrigin(null);
       mark(false);
       win.setParams({ fileId: made.id });
       return true;
@@ -204,7 +209,7 @@ export function useDocument(o: {
   const leave = async (): Promise<boolean> => {
     if (!dirtyRef.current) return true;
     const a = await askConfirm({
-      title: `Save changes to “${node?.name ?? tr(latest.current.untitled)}”?`,
+      title: `Save changes to “${(node ?? origin)?.name ?? tr(latest.current.untitled)}”?`,
       body: 'If you do not save, your latest changes will be lost.',
       ok: 'Save',
       extra: 'Do not save',
@@ -218,19 +223,22 @@ export function useDocument(o: {
 
   const want = win.params.fileId;
   useEffect(() => {
-    if (want && want !== fileId) void leaveRef.current().then((ok) => ok && open(want));
+    if (want && want !== fileId && want !== origin?.id)
+      void leaveRef.current().then((ok) => ok && open(want));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [want]);
   useEffect(() => {
     setCloseGuard(win.id, () => leaveRef.current());
     return () => setCloseGuard(win.id, null);
   }, [win.id]);
-  const title = `${node?.name ?? tr(o.untitled)}${dirty ? ' •' : ''}`;
+  const title = `${(node ?? origin)?.name ?? tr(o.untitled)}${dirty ? ' •' : ''}`;
   useEffect(() => setTitle(win.id, title), [win.id, title]);
   useShortcut('s', () => void saveRef.current());
 
   return {
     node,
+    /** The file this copy was made from, until it is saved. */
+    origin,
     dirty,
     loading,
     touch: () => !dirtyRef.current && mark(true),
@@ -244,6 +252,7 @@ export function useDocument(o: {
     reset: async (): Promise<boolean> => {
       if (!(await leave())) return false;
       setFileId(null);
+      setOrigin(null);
       win.setParams({});
       mark(false);
       return true;
