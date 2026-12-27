@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-27 18:44 CET — Read aloud
+
+- E-book Reader: reads aloud, marks the paragraph it reads and turns the pages; speed and voice to choose
+- Only voices installed on the device are used: those that send the text to a server are left out
+- Tested with a stand-in voice (test browsers have none); not yet heard with a real one
+
 ## 2026-12-27 18:38 CET — Text Editor
 
 - Text Editor: colours for code (30 kinds of files, light and dark themes), Tab and Shift+Tab on several lines, indent after Enter, and a preview of web pages where scripts cannot run

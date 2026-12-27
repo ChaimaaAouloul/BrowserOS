@@ -1,11 +1,22 @@
 import { dir } from '@/i18n';
-import { ALargeSmall, Bookmark, ChevronLeft, ChevronRight, List, Search, Upload } from 'lucide-react';
+import {
+  ALargeSmall,
+  Bookmark,
+  ChevronLeft,
+  ChevronRight,
+  List,
+  Search,
+  Square,
+  Upload,
+  Volume2,
+} from 'lucide-react';
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { clamp, cx, fs, toast, toastError, useAppData, useFilesOf, useKeys, useWindow } from '@/os/sdk';
 import { bookDir, readEpub, readText, searchBook, type Book, type Hit } from '@/lib/epub';
 import { rangesOf } from '@/lib/find';
+import { guessLang, speak, useSpeechPrefs, useVoices, voiceFor } from '@/lib/speech';
 import { renderMarkdown } from '@/lib/markdown';
-import { Button, Empty, Loading, Segmented, Slider } from '@/ui';
+import { Button, Empty, Field, Loading, Segmented, Slider } from '@/ui';
 import { SAMPLE } from './sample';
 
 const PAPER = {
@@ -145,6 +156,76 @@ function Reader({ id, onClose }: { id: string; onClose: () => void }) {
       CSS.highlights.delete('find-now');
     };
   }, [seek, ch, pages, box, look, rtl]);
+  const [reading, setReading] = useState(false);
+  const [speech, setSpeech] = useSpeechPrefs();
+  const voices = useVoices();
+  const spoken = useMemo(
+    () =>
+      book
+        ? guessLang(
+            book.chapters
+              .map((c) => c.html.replace(/<[^>]*>/g, ' '))
+              .join(' ')
+              .slice(0, 9000),
+          )
+        : 'en',
+    [book],
+  );
+  /** Read when a sentence ends, long after the effect below began. */
+  const spot = useRef({ page, pages, go: (_c: number, _p: number) => {}, prefs: speech });
+  useEffect(() => {
+    if (!reading || !book) return;
+    let stop = () => {};
+    const words = [
+      ...flow.current!.querySelectorAll<HTMLElement>('p, h1, h2, h3, h4, li, pre, td, figcaption'),
+    ].filter((e) => e.textContent!.trim() && !e.querySelector('p, li'));
+    const pageOf = (e: HTMLElement) => {
+      const here = flow.current!.getBoundingClientRect();
+      const r = e.getClientRects()[0] ?? e.getBoundingClientRect();
+      const step = ((box.w + gap) * here.width) / flow.current!.offsetWidth;
+      return clamp(
+        Math.floor((rtl ? here.right - r.right : r.left - here.left) / step + 0.01),
+        0,
+        spot.current.pages - 1,
+      );
+    };
+    const say = (i: number) => {
+      CSS.highlights?.delete('reading');
+      const e = words[i];
+      if (!e) {
+        if (ch < book.chapters.length - 1) spot.current.go(ch + 1, 0);
+        else setReading(false);
+        return;
+      }
+      const p = pageOf(e);
+      if (p !== spot.current.page) spot.current.go(ch, p);
+      if (typeof Highlight !== 'undefined') {
+        const r = document.createRange();
+        r.selectNodeContents(e);
+        CSS.highlights.set('reading', new Highlight(r));
+      }
+      const voice = voiceFor(spoken, spot.current.prefs);
+      if (!voice) return setReading(false);
+      stop = speak(e.textContent!, voice, spot.current.prefs.rate, () => say(i + 1));
+    };
+    // After the page of a new chapter is laid out.
+    const h = setTimeout(
+      () =>
+        say(
+          Math.max(
+            0,
+            words.findIndex((e) => pageOf(e) >= spot.current.page),
+          ),
+        ),
+      60,
+    );
+    return () => {
+      clearTimeout(h);
+      stop();
+      CSS.highlights?.delete('reading');
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- turning a page must not start again
+  }, [reading, ch, book, spoken]);
   // Pictures change the length of a chapter when they arrive.
   const relayout = () => setBox((b) => ({ ...b }));
   const go = (c: number, p: number, n = pages) => {
@@ -154,6 +235,9 @@ function Reader({ id, onClose }: { id: string; onClose: () => void }) {
     setPage(p);
     setCh(c);
   };
+  useEffect(() => {
+    spot.current = { page, pages, go, prefs: speech };
+  });
   const turn = (d: number) => {
     if (!book) return;
     if (page + d >= 0 && page + d < pages) go(ch, page + d);
@@ -175,6 +259,7 @@ function Reader({ id, onClose }: { id: string; onClose: () => void }) {
   const here: Place = { ch, at: page / pages, total: book.chapters.length };
   const mine = marks[id] ?? [];
   const same = (m: Place) => m.ch === ch && Math.floor(m.at * pages + 0.0001) === page;
+  const mouths = voices.filter((v) => v.lang.toLowerCase().startsWith(spoken));
   const done = Math.round(((ch + (page + 1) / pages) / book.chapters.length) * 100);
   return (
     <div className="flex h-full flex-col" style={{ background: bg, color: ink }}>
@@ -183,6 +268,19 @@ function Reader({ id, onClose }: { id: string; onClose: () => void }) {
           Library
         </Button>
         <p className="min-w-0 flex-1 truncate text-center text-sm">{book.chapters[ch].title}</p>
+        <Button
+          tone="ghost"
+          icon={reading ? <Square size={16} className="fill-current" /> : <Volume2 size={17} />}
+          aria-label={reading ? 'Stop reading aloud' : 'Read aloud'}
+          title={reading ? 'Stop reading aloud' : 'Read aloud'}
+          onClick={() => {
+            if (!reading && !voiceFor(spoken))
+              return toast('No voice for this language', {
+                body: 'BrowserOS only uses voices installed on this device. You can add some in its settings.',
+              });
+            setReading(!reading);
+          }}
+        />
         <Button
           tone="ghost"
           icon={<Search size={17} />}
@@ -352,6 +450,32 @@ function Reader({ id, onClose }: { id: string; onClose: () => void }) {
                   value={look.size}
                   onChange={(size) => setLook({ ...look, size })}
                 />
+                <Slider
+                  label="Reading speed"
+                  min={0.6}
+                  max={2}
+                  step={0.1}
+                  value={speech.rate}
+                  format={(v) => `${v.toFixed(1)}×`}
+                  onChange={(rate) => setSpeech({ ...speech, rate })}
+                />
+                {mouths.length > 1 && (
+                  <Field label="Voice">
+                    <select
+                      className="field"
+                      value={voiceFor(spoken, speech)?.voiceURI}
+                      onChange={(e) =>
+                        setSpeech({ ...speech, voices: { ...speech.voices, [spoken]: e.target.value } })
+                      }
+                    >
+                      {mouths.map((v) => (
+                        <option key={v.voiceURI} value={v.voiceURI}>
+                          {String(v.name)}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                )}
                 <Segmented
                   label="Font"
                   value={look.serif ? 'serif' : 'sans'}

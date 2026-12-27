@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- E-book Reader: read aloud with the voices of your device, following the text and turning the pages; speed and voice to choose
 - Text Editor: colours for code in 30 kinds of files, Tab and Shift+Tab on several lines, new lines keep their indent, and a safe preview of web pages
 - World Explorer no longer keeps the processor busy: the globe turns for a moment, then rests
 - Notes and Documents: lists to tick (type `[]` and a space, or use the button; Ctrl+Enter ticks), kept in Markdown, Word, text and web files; `- `, `1. `, `# ` and `> ` start a list, heading or quote

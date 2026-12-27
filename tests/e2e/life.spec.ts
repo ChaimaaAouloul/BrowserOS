@@ -345,3 +345,55 @@ test('recipes: a step with a time starts the timer', async ({ page }) => {
   await expect(r.getByRole('timer')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test('books: read aloud follows the text, turns the pages and stops', async ({ page }) => {
+  const errors = watch(page);
+  // Test browsers have no voices: this one says every sentence at once and remembers it.
+  await page.addInitScript(() => {
+    const said: string[] = [];
+    const voices = [
+      { voiceURI: 'far', name: 'Far', lang: 'en-GB', localService: false, default: true },
+      { voiceURI: 'near', name: 'Near', lang: 'en-US', localService: true, default: false },
+    ];
+    class Utterance {
+      voice: { voiceURI: string } | null = null;
+      onend: (() => void) | null = null;
+      constructor(public text: string) {}
+    }
+    let timer = 0;
+    const synth = {
+      getVoices: () => voices,
+      addEventListener() {},
+      removeEventListener() {},
+      cancel: () => clearTimeout(timer),
+      speak(u: Utterance) {
+        said.push(`${u.voice?.voiceURI}: ${u.text}`);
+        timer = window.setTimeout(() => u.onend?.(), 25);
+      },
+    };
+    Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true });
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: Utterance, configurable: true });
+    Object.assign(window, { said });
+  });
+  const said = () => page.evaluate(() => (window as unknown as { said: string[] }).said);
+  await start(page, { widgets: [] });
+  await open(page, 'E-book Reader');
+  const w = win(page, 'ebook');
+  const text = Array.from({ length: 60 }, (_, i) => `Line ${i} of the story and the sea.`).join('\n\n');
+  await w
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'sea.txt', mimeType: 'text/plain', buffer: Buffer.from(text) });
+  await w.getByRole('button', { name: /sea/ }).click();
+  await expect(w.getByText(/^Page 1 of/)).toBeVisible();
+  await w.getByRole('button', { name: 'Read aloud' }).click();
+  await expect(w.getByText(/^Page 2 of/)).toBeVisible();
+  // Only the voice that stays on the device is used, and every line is read once.
+  await expect(w.getByRole('button', { name: 'Read aloud' })).toBeVisible();
+  expect(await said()).toEqual(text.split('\n\n').map((l) => `near: ${l}`));
+  await w.getByRole('button', { name: 'Read aloud' }).click();
+  await w.getByRole('button', { name: 'Stop reading aloud' }).click();
+  const n = (await said()).length;
+  await page.waitForTimeout(300);
+  expect((await said()).length).toBe(n);
+  expect(errors).toEqual([]);
+});

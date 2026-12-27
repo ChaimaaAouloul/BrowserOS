@@ -66,6 +66,9 @@
     background: #f2b33d;
     color: #1c1408;
   }
+  ::highlight(reading) {
+    background: color-mix(in srgb, #f2b33d 38%, transparent);
+  }
   ::highlight(find) {
     background: #f7dc80;
     color: #222;

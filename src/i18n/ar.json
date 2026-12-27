@@ -2582,7 +2582,7 @@
   "Add pictures, notes and words, then drag them around.": "أضف صورًا وملاحظات وكلمات، ثم اسحبها كما تشاء.",
   "Selected card": "البطاقة المحددة",
   "Tilt{0}": "الميل{0}",
-  "Voice": "تسجيل صوتي",
+  "Voice": "الصوت",
   "Voice {0}{1}": "تسجيل صوتي {0}{1}",
   "Rename {0}": "إعادة تسمية {0}",
   "Rename recording": "إعادة تسمية التسجيل",
@@ -4466,5 +4466,10 @@
   "Change the address": "تغيير العنوان",
   "Remove link": "إزالة الرابط",
   "Press the chosen folder again to rename or delete it": "اضغط على المجلد المحدد مرة أخرى لإعادة تسميته أو حذفه",
-  "For your safety, scripts and files from other sites do not run in this preview.": "حفاظًا على سلامتك، لا تعمل البرامج النصية ولا ملفات المواقع الأخرى في هذه المعاينة."
+  "For your safety, scripts and files from other sites do not run in this preview.": "حفاظًا على سلامتك، لا تعمل البرامج النصية ولا ملفات المواقع الأخرى في هذه المعاينة.",
+  "Stop reading aloud": "إيقاف القراءة بصوت عالٍ",
+  "Read aloud": "قراءة بصوت عالٍ",
+  "No voice for this language": "لا يوجد صوت لهذه اللغة",
+  "BrowserOS only uses voices installed on this device. You can add some in its settings.": "يستخدم BrowserOS الأصوات المثبتة على هذا الجهاز فقط. يمكنك إضافة أصوات من إعداداته.",
+  "Reading speed": "سرعة القراءة"
 }

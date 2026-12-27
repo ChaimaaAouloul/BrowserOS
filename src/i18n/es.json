@@ -4141,5 +4141,10 @@
   "Change the address": "Cambiar la dirección",
   "Remove link": "Quitar el enlace",
   "Press the chosen folder again to rename or delete it": "Pulsa de nuevo la carpeta elegida para cambiar su nombre o eliminarla",
-  "For your safety, scripts and files from other sites do not run in this preview.": "Por seguridad, los scripts y los archivos de otros sitios no funcionan en esta vista previa."
+  "For your safety, scripts and files from other sites do not run in this preview.": "Por seguridad, los scripts y los archivos de otros sitios no funcionan en esta vista previa.",
+  "Stop reading aloud": "Detener la lectura en voz alta",
+  "Read aloud": "Leer en voz alta",
+  "No voice for this language": "No hay voz para este idioma",
+  "BrowserOS only uses voices installed on this device. You can add some in its settings.": "BrowserOS solo usa las voces instaladas en este dispositivo. Puedes añadir más en sus ajustes.",
+  "Reading speed": "Velocidad de lectura"
 }
