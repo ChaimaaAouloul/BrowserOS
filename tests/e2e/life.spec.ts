@@ -404,3 +404,35 @@ test('flashcards: say a card aloud, ask the back first, search and save the list
   await expect(page.getByText('Saved to /Documents/World capitals.txt')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('video: subtitles beside the film come along, and keys change the volume', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName === 'webkit', 'Safari for Linux cannot record the film used here');
+  const errors = watch(page);
+  await start(page, { widgets: [] });
+  const bytes = await film(page);
+  await open(page, 'Video Player');
+  const v = win(page, 'video');
+  await v.locator('input[type=file]').setInputFiles([
+    { name: 'Colours.webm', mimeType: 'video/webm', buffer: Buffer.from(bytes) },
+    {
+      name: 'Colours.en.srt',
+      mimeType: 'application/x-subrip',
+      buffer: Buffer.from('1\n00:00:00,000 --> 00:00:09,000\nHello sea\n'),
+    },
+  ]);
+  await expect(v.getByRole('button', { name: 'Remove subtitles' })).toBeVisible();
+  const said = () =>
+    v
+      .locator('video')
+      .evaluate((e: HTMLVideoElement) => (e.textTracks[0]?.cues?.[0] as VTTCue | undefined)?.text);
+  await expect.poll(said).toBe('Hello sea');
+  await v.locator('video').focus();
+  await page.keyboard.press('m');
+  await expect(v.getByRole('button', { name: 'Unmute' })).toBeVisible();
+  await page.keyboard.press('ArrowUp');
+  await expect(v.getByLabel('Volume')).toHaveValue('0.1');
+  expect(errors).toEqual([]);
+});

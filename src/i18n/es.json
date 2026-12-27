@@ -4161,5 +4161,8 @@
   "Time for a long break.": "Es hora de una pausa larga.",
   "Search apps, files, notes, tasks and events, or type a calculation": "Busca aplicaciones, archivos, notas, tareas y eventos, o escribe un cálculo",
   "Search apps, files and notes, or calculate": "Busca aplicaciones, archivos y notas, o calcula",
-  "Start typing to find apps, files, notes, tasks and events.": "Empieza a escribir para encontrar aplicaciones, archivos, notas, tareas y eventos."
+  "Start typing to find apps, files, notes, tasks and events.": "Empieza a escribir para encontrar aplicaciones, archivos, notas, tareas y eventos.",
+  "Mute (M)": "Silenciar (M)",
+  "Unmute (M)": "Activar sonido (M)",
+  "Full screen (F)": "Pantalla completa (F)"
 }

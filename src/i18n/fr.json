@@ -3975,5 +3975,8 @@
   "Time for a long break.": "C’est l’heure d’une longue pause.",
   "Search apps, files, notes, tasks and events, or type a calculation": "Rechercher des applications, fichiers, notes, tâches et événements, ou saisir un calcul",
   "Search apps, files and notes, or calculate": "Rechercher des applications, fichiers et notes, ou calculer",
-  "Start typing to find apps, files, notes, tasks and events.": "Commencez à écrire pour trouver des applications, fichiers, notes, tâches et événements."
+  "Start typing to find apps, files, notes, tasks and events.": "Commencez à écrire pour trouver des applications, fichiers, notes, tâches et événements.",
+  "Mute (M)": "Couper le son (M)",
+  "Unmute (M)": "Rétablir le son (M)",
+  "Full screen (F)": "Plein écran (F)"
 }

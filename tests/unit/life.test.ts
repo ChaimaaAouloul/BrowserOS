@@ -1,3 +1,5 @@
+import { subsFor } from '@/apps/video/subs';
+import type { FsNode } from '@/os/fs';
 // @vitest-environment jsdom
 import { strToU8, zipSync } from 'fflate';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -213,4 +215,14 @@ it('adds up what several recipes need', () => {
   expect(l[0].items.map((i) => i.text)).toEqual(['2 onion', '500 g flour', '1½ lemon', 'Salt']);
   l[0].items[0].done = true;
   expect(addAmounts(l, 'main', ['3 onion'])[0].items.at(-1)!.text).toBe('3 onion');
+});
+describe('subtitles', () => {
+  it('finds those of a film', () => {
+    const f = (name: string) => ({ id: name, name }) as FsNode;
+    const all = ['Trip.fr.srt', 'Trip.srt', 'Trip 2.srt', 'Trip.txt', 'Été.vtt', 'Sea.fr.srt'].map(f);
+    expect(subsFor(f('Trip.mp4'), all)?.name).toBe('Trip.srt');
+    expect(subsFor(f('ete.webm'), all)?.name).toBe('Été.vtt');
+    expect(subsFor(f('Sea.mp4'), all)?.name).toBe('Sea.fr.srt');
+    expect(subsFor(f('Other.mp4'), all)).toBeUndefined();
+  });
 });

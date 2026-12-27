@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-27 19:47 CET — Video Player
+
+- Video Player: subtitles named like the film are found by themselves; arrows, M and F on the keyboard
+- Video Player: the place was kept only on pause, so closing the window while a film played lost it; kept every five seconds now (checked with a film of 30 seconds)
+- Video Player: full screen on iPhone goes through the film itself, the only way it allows (not tested on a real one)
+- Colours of code: contrast of 4.5 or more in all 16 themes, light and dark
+
 ## 2026-12-27 19:42 CET — Long code files
 
 - Text Editor: in a code file of 180 KB each letter blocked for 280 ms since the colours; only the lines that change are drawn again now

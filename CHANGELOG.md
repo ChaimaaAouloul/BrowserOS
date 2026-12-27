@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Video Player: subtitles beside the film come along, keys for volume (arrows, M) and full screen (F), full screen on iPhone, and the place is kept when the window closes
 - E-book Reader: no more empty pages at the end of a chapter
 - Files, Notes and Tasks stay quick with thousands of items; arrow keys keep the chosen file in sight; importing many files is much quicker
 - The search of the desktop (Ctrl+K) also finds notes, tasks, events and recipes, and opens them

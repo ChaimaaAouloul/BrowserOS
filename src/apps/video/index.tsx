@@ -15,6 +15,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import {
   canvasBlob,
+  clamp,
   cx,
   fs,
   pickOne,
@@ -27,8 +28,9 @@ import {
 } from '@/os/sdk';
 import { clockText } from '@/lib/recorder';
 import { Button, Empty } from '@/ui';
-import { srtToVtt } from './subs';
+import { srtToVtt, subsFor } from './subs';
 
+const subsUrl = (text: string) => URL.createObjectURL(new Blob([srtToVtt(text)], { type: 'text/vtt' }));
 const RATES = [0.5, 0.75, 1, 1.25, 1.5, 2];
 export default function Video() {
   const win = useWindow();
@@ -56,6 +58,13 @@ export default function Video() {
   useEffect(() => {
     setSubs(null);
     setBroken(false);
+    // Subtitles named like the film, in the same folder, come along: "Trip.srt" or "Trip.fr.vtt".
+    const film = cur ? fs.getNode(cur) : undefined;
+    const beside = film && subsFor(film, fs.listDir(film.parentId!));
+    if (!beside) return;
+    let on = true;
+    fs.readText(beside.id).then((t) => on && setSubs(subsUrl(t)), toastError);
+    return () => void (on = false);
   }, [cur]);
   useEffect(() => () => void (subs && URL.revokeObjectURL(subs)), [subs]);
   useEffect(() => {
@@ -67,7 +76,8 @@ export default function Video() {
     const v = el.current;
     if (!v || !cur || !Number.isFinite(v.duration)) return;
     // Near the end counts as finished: start over next time.
-    setSeen({ ...seen, [cur]: v.duration - v.currentTime < 8 ? 0 : Math.floor(v.currentTime) });
+    const at = v.duration - v.currentTime < 8 ? 0 : Math.floor(v.currentTime);
+    setSeen((s) => ({ ...s, [cur]: at }));
   };
   const toggle = () => {
     const v = el.current;
@@ -76,6 +86,17 @@ export default function Video() {
   const seek = (d: number) => {
     const v = el.current;
     if (v) v.currentTime = Math.max(0, Math.min(v.duration || 0, v.currentTime + d));
+  };
+  const setVolume = (volume: number) => {
+    setPrefs({ ...prefs, volume });
+    if (el.current) el.current.volume = volume;
+  };
+  const full = () => {
+    const film = el.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+    // The iPhone only knows a full screen for the film itself.
+    else if ('requestFullscreen' in Element.prototype) void box.current!.requestFullscreen().catch(() => {});
+    else film?.webkitEnterFullscreen?.();
   };
   const hop = (d: number) => {
     const i = files.findIndex((f) => f.id === cur);
@@ -149,6 +170,11 @@ export default function Video() {
         if (e.key === ' ' && (e.target as HTMLElement).tagName !== 'BUTTON') (e.preventDefault(), toggle());
         if (e.key === 'ArrowLeft') seek(-5);
         if (e.key === 'ArrowRight') seek(5);
+        const louder = { ArrowUp: 0.1, ArrowDown: -0.1 }[e.key];
+        if (louder) (e.preventDefault(), setVolume(clamp(prefs.volume + louder, 0, 1)));
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        if (e.key.toLowerCase() === 'm') setVolume(prefs.volume ? 0 : 0.9);
+        if (e.key.toLowerCase() === 'f') full();
       }}
     >
       {url && (
@@ -165,7 +191,12 @@ export default function Video() {
           onPlay={() => setOn(true)}
           onPause={() => (setOn(false), keep())}
           onEnded={() => files.length > 1 && hop(1)}
-          onTimeUpdate={(e) => setT(e.currentTarget.currentTime)}
+          onTimeUpdate={(e) => {
+            const now = e.currentTarget.currentTime;
+            setT(now);
+            // Now and then, because a window that closes has no time to say where it was.
+            if (on && Math.abs(now - (seen[cur] ?? 0)) >= 5) keep();
+          }}
           onLoadedMetadata={(e) => {
             const v = e.currentTarget;
             setLen(v.duration);
@@ -233,11 +264,8 @@ export default function Video() {
             tone="ghost"
             icon={prefs.volume ? <Volume2 size={17} /> : <VolumeX size={17} />}
             aria-label={prefs.volume ? 'Mute' : 'Unmute'}
-            onClick={() => {
-              const volume = prefs.volume ? 0 : 0.9;
-              setPrefs({ ...prefs, volume });
-              if (el.current) el.current.volume = volume;
-            }}
+            title={prefs.volume ? 'Mute (M)' : 'Unmute (M)'}
+            onClick={() => setVolume(prefs.volume ? 0 : 0.9)}
           />
           <input
             type="range"
@@ -247,11 +275,7 @@ export default function Video() {
             max={1}
             step={0.05}
             value={prefs.volume}
-            onChange={(e) => {
-              const volume = Number(e.target.value);
-              setPrefs({ ...prefs, volume });
-              if (el.current) el.current.volume = volume;
-            }}
+            onChange={(e) => setVolume(Number(e.target.value))}
           />
           <span className="flex-1" />
           <Button tone="ghost" onClick={() => (keep(), setCur(null))}>
@@ -283,9 +307,7 @@ export default function Video() {
               if (subs) return setSubs(null);
               const n = await pickOne(['.srt', '.vtt']);
               if (!n) return;
-              setSubs(
-                URL.createObjectURL(new Blob([srtToVtt(await fs.readText(n.id))], { type: 'text/vtt' })),
-              );
+              setSubs(subsUrl(await fs.readText(n.id)));
             }}
           />
           <Button
@@ -329,12 +351,8 @@ export default function Video() {
             tone="ghost"
             icon={<Maximize size={17} />}
             aria-label="Full screen"
-            title="Full screen"
-            onClick={() =>
-              void (
-                document.fullscreenElement ? document.exitFullscreen() : box.current!.requestFullscreen()
-              ).catch(() => {})
-            }
+            title="Full screen (F)"
+            onClick={full}
           />
         </div>
       </div>

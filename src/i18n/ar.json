@@ -4486,5 +4486,8 @@
   "Time for a long break.": "حان وقت استراحة طويلة.",
   "Search apps, files, notes, tasks and events, or type a calculation": "ابحث في التطبيقات والملفات والملاحظات والمهام والمواعيد، أو اكتب عملية حسابية",
   "Search apps, files and notes, or calculate": "ابحث في التطبيقات والملفات والملاحظات، أو احسب",
-  "Start typing to find apps, files, notes, tasks and events.": "ابدأ الكتابة للعثور على التطبيقات والملفات والملاحظات والمهام والمواعيد."
+  "Start typing to find apps, files, notes, tasks and events.": "ابدأ الكتابة للعثور على التطبيقات والملفات والملاحظات والمهام والمواعيد.",
+  "Mute (M)": "كتم الصوت (M)",
+  "Unmute (M)": "إلغاء كتم الصوت (M)",
+  "Full screen (F)": "ملء الشاشة (F)"
 }
