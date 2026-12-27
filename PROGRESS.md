@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-27 17:13 CET — End of the session
+
+- Full Playwright run with the new alarms: 164 of 164. CI green, live site opens without errors
+- Working time over the two days: 10:46 to 14:35 on 26 December, 08:45 to 17:15 on 27 December, about 12 h 20
+- Next steps: real iPhone and iPad, native review of Spanish and Arabic, our files in the real Office programs
+
 ## 2026-12-27 17:04 CET — Alarms
 
 - Alarms and timers ring for a minute instead of three seconds, with Stop and "5 more minutes"

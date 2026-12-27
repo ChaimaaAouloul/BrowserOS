@@ -22,5 +22,5 @@ Mis à jour le 27 décembre 2026.
 ## Décisions et blocages
 
 - Les choix sont notés dans `DECISIONS.md`. Un autre projet libre s'appelle aussi BrowserOS : à trancher avant un grand lancement.
-- Travail en deux séances : environ 4 heures le 26 décembre (arrêt sur une erreur), le reste le 27.
+- Travail en deux séances : 26 décembre de 10 h 46 à 14 h 35 (arrêt sur une erreur), puis 27 décembre de 8 h 45 à 17 h 15, soit environ 12 h 20. Un intervalle de 37 minutes sans envoi le 27 vers 9 h 24.
 - Aucun paiement, aucune option payante.
