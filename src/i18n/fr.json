@@ -3617,5 +3617,7 @@
   "spent so far": "dépensés jusqu’ici",
   "spent, {0} too much": "dépensés, {0} de trop",
   "spent, {0} left": "dépensés, il reste {0}",
-  "and {0} more": "et {0} de plus"
+  "and {0} more": "et {0} de plus",
+  "Angle": "Angle",
+  "Text on the page": "Texte sur la page"
 }

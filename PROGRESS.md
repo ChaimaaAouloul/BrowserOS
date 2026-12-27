@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-27 12:45 CET — Page editor
+
+- Poster Designer: double-click a text to write right on the page, lists with dots
+- The page editor is now a shared part, ready for the presentation app
+
 ## 2026-12-27 12:41 CET — Every button pressed
 
 - A check now presses every button of the 91 apps with a real mouse and lists those after which nothing happens. What is left is normal (a new game on a new board, black pieces on white's turn)

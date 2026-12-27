@@ -19,7 +19,6 @@ export const CONTEXT = {
   pet: ['Clean'],
   pdf: ['Draw'],
   'photo-editor': ['Clear', 'Light'],
-  poster: ['Turn'],
   'solar-system': ['Radius'],
   solitaire: ['{0} of {1}'],
   quiz: ['History'],

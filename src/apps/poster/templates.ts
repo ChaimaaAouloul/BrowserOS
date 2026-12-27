@@ -1,6 +1,6 @@
 // i18n: all
 import { ahead } from '@/i18n';
-import type { Item, Page } from './draw';
+import type { Item, Page } from '@/lib/page';
 
 type I = Omit<Partial<Item>, 'id'> & Pick<Item, 'kind' | 'x' | 'y' | 'w' | 'color'>;
 const page = (w: number, h: number, bg: string, items: I[]): Page => ({
