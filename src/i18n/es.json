@@ -1433,7 +1433,7 @@
   "New signature": "Nueva firma",
   "Find in this PDF": "Buscar en este PDF",
   "On {0} page{1}": "En {0} página{1}",
-  "Not found": "No encontrado",
+  "Not found": "Sin resultados",
   "Page {0} of {1}": "Página {0} de {1}",
   "Rotate page": "Girar página",
   "Move page up": "Subir página",
@@ -2240,7 +2240,7 @@
   "High\u0004tasks": "Alta",
   "Case": "Letras",
   "Nothing to change": "Nada que cambiar",
-  "{0} replaced": "{0} reemplazos",
+  "{0} replaced": "{0} reemplazados",
   "This pattern is not valid": "Este patrón no es válido",
   "Type or paste text here": "Escribe o pega texto aquí",
   "Text copied": "Texto copiado",
@@ -3912,5 +3912,12 @@
   "Arrow down": "Flecha hacia abajo",
   "Speech bubble": "Bocadillo",
   "More shapes": "Más formas",
-  "Shape": "Forma"
+  "Shape": "Forma",
+  "{0} found": "{0} encontrados",
+  "Previous match": "Resultado anterior",
+  "Next match": "Resultado siguiente",
+  "Replace": "Reemplazar",
+  "Close search": "Cerrar la búsqueda",
+  "Find and replace": "Buscar y reemplazar",
+  "{0} cells changed": "{0} celdas cambiadas"
 }

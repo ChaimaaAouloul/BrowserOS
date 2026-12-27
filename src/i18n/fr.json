@@ -3733,5 +3733,12 @@
   "Arrow down": "Flèche vers le bas",
   "Speech bubble": "Bulle",
   "More shapes": "Autres formes",
-  "Shape": "Forme"
+  "Shape": "Forme",
+  "{0} found": "{0} trouvés",
+  "Previous match": "Résultat précédent",
+  "Next match": "Résultat suivant",
+  "Replace": "Remplacer",
+  "Close search": "Fermer la recherche",
+  "Find and replace": "Rechercher et remplacer",
+  "{0} cells changed": "{0} cellules modifiées"
 }

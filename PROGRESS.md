@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-27 13:21 CET — Find and replace
+
+- Find and replace in Documents, Notes, Sheets and the Text Editor, with Ctrl+F: every match is marked, half-bold words are found too, undo brings the old words back
+- Paragraphs in Documents and Notes run in the direction of their own words
+- Full end-to-end run before this: 149 of 149
+
 ## 2026-12-27 13:06 CET — Slides
 
 - New app, Slides: eight kinds of slides, six looks, notes, a rehearsal view with a clock, full screen with keys, clicks or swipes. It opens and writes PowerPoint files, and makes PDF and pictures. Compared page by page with LibreOffice on its own templates and on files made with python-pptx: texts, shapes, free forms, tables, pictures, groups and notes come through, charts do not yet

@@ -1,7 +1,9 @@
-import { Eye, FilePlus, FolderOpen, Pencil, Save, WrapText } from 'lucide-react';
+import { Eye, FilePlus, FolderOpen, Pencil, Save, Search, WrapText } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
-import { cx, useDocument, useShortcut, type FsNode } from '@/os/sdk';
+import { cx, toast, useDocument, useShortcut, type FsNode } from '@/os/sdk';
 import { markdownToHtml } from '@/lib/markdown';
+import { placesOf, replaceAll } from '@/lib/find';
+import { FindBar } from '@/ui/FindBar';
 import { Button, Loading, Segmented, Spacer, Toolbar } from '@/ui';
 
 export default function Editor() {
@@ -10,6 +12,7 @@ export default function Editor() {
   const [mode, setMode] = useState<'edit' | 'view'>('edit');
   const [pos, setPos] = useState([1, 1]);
   const [find, setFind] = useState<string | null>(null);
+  const [hit, setHit] = useState(-1);
   const area = useRef<HTMLTextAreaElement>(null);
   const gutter = useRef<HTMLDivElement>(null);
   const doc = useDocument({
@@ -23,20 +26,51 @@ export default function Editor() {
     },
     serialize: () => text,
   });
-  useShortcut('f', () => setFind((f) => (f === null ? '' : null)));
+  const toggleFind = () => {
+    setMode('edit');
+    setHit(-1);
+    setFind((f) => (f === null ? '' : null));
+  };
+  useShortcut('f', toggleFind);
   const md = doc.node?.name.endsWith('.md');
   const lines = useMemo(() => text.split('\n').length, [text]);
-  const next = (e: React.FormEvent) => {
-    e.preventDefault();
+  const places = useMemo(() => placesOf(text, find ?? ''), [text, find]);
+  const show = (list: number[], n: number, t = text) => {
+    setHit(n);
     const el = area.current;
-    if (!el || !find) return;
-    const l = text.toLowerCase();
-    let i = l.indexOf(find.toLowerCase(), el.selectionEnd);
-    if (i < 0) i = l.indexOf(find.toLowerCase());
-    if (i < 0) return;
+    if (!el || n < 0) return;
+    el.setSelectionRange(list[n], list[n] + find!.length);
+    el.scrollTop = (t.slice(0, list[n]).split('\n').length - 5) * 21;
+  };
+  const step = (d: 1 | -1) =>
+    places.length &&
+    show(places, hit < 0 && d < 0 ? places.length - 1 : (hit + d + places.length) % places.length);
+  const put = (t: string) => {
+    // Through the browser's own editing, so that undo works.
+    const el = area.current!;
     el.focus();
-    el.setSelectionRange(i, i + find.length);
-    el.scrollTop = (text.slice(0, i).split('\n').length - 5) * 21;
+    if (!document.execCommand('insertText', false, t)) el.setRangeText(t);
+    setText(el.value);
+    doc.touch();
+    return el.value;
+  };
+  const replace = (by: string) => {
+    if (!places.length) return;
+    if (hit < 0) return show(places, 0);
+    const from = document.activeElement as HTMLElement | null;
+    const n = Math.min(hit, places.length - 1);
+    area.current!.setSelectionRange(places[n], places[n] + find!.length);
+    const now = put(by);
+    const rest = placesOf(now, find!);
+    show(rest, rest.length ? n % rest.length : -1, now);
+    from?.focus();
+  };
+  const all = (by: string) => {
+    const n = places.length;
+    area.current!.select();
+    put(replaceAll(text, find!, by));
+    setHit(-1);
+    toast(`${n} replaced`);
   };
   if (doc.loading) return <Loading />;
   return (
@@ -54,6 +88,13 @@ export default function Editor() {
         />
         <Button aria-label="Save" icon={<Save size={16} />} onClick={() => void doc.save()} />
         <Button onClick={() => void doc.saveAs()}>Save as</Button>
+        <Button
+          tone="ghost"
+          aria-label="Find and replace"
+          pressed={find !== null}
+          icon={<Search size={16} />}
+          onClick={toggleFind}
+        />
         <Spacer />
         {md && (
           <Segmented
@@ -74,18 +115,16 @@ export default function Editor() {
         />
       </Toolbar>
       {find !== null && (
-        <form onSubmit={next} className="flex gap-2 border-b border-line p-2">
-          <input
-            autoFocus
-            aria-label="Find"
-            placeholder="Find in this file"
-            className="field flex-1"
-            value={find}
-            onChange={(e) => setFind(e.target.value)}
-            onKeyDown={(e) => e.key === 'Escape' && setFind(null)}
-          />
-          <Button type="submit">Next</Button>
-        </form>
+        <FindBar
+          query={find}
+          count={places.length}
+          at={hit}
+          onQuery={(q) => (setFind(q), setHit(-1))}
+          onStep={step}
+          onReplace={replace}
+          onReplaceAll={all}
+          onClose={() => (setFind(null), area.current?.focus())}
+        />
       )}
       {mode === 'view' && md ? (
         <div

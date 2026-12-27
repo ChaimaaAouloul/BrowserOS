@@ -12,6 +12,7 @@ import {
   PaintBucket,
   Plus,
   Redo2,
+  Search,
   Save,
   Table2,
   Undo2,
@@ -35,6 +36,8 @@ import {
   type Format,
   type Result,
 } from '@/lib/sheet';
+import { placesOf, replaceAll } from '@/lib/find';
+import { FindBar } from '@/ui/FindBar';
 import { svgText, svgToPng } from '@/lib/svg';
 import { MAX_COLS, MAX_ROWS, readXlsx, sheetName, writeXlsx, type SheetData } from '@/lib/xlsx';
 import { mimeOf } from '@/os/mime';
@@ -291,6 +294,45 @@ export default function Sheets() {
     const last = first + Math.ceil(box.clientHeight / rowH / 10) * 10 + 30;
     if (first !== view[0] || last !== view[1]) setView([first, last]);
   };
+  const [find, setFind] = useState<string | null>(null);
+  const [visited, setVisited] = useState(false);
+  /** Cells with the word in what they show or in what was typed, row by row. */
+  const found = useMemo(() => {
+    if (!find) return [];
+    return Object.keys(cells)
+      .filter(
+        (k) => placesOf(cells[k], find).length || placesOf(display(get(k), styles[k]?.format), find).length,
+      )
+      .map((k) => ({ k, p: parseId(k)! }))
+      .sort((a, b) => a.p[1] - b.p[1] || a.p[0] - b.p[0]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [find, cells]);
+  const hit = visited ? found.findIndex((f) => f.k === id) : -1;
+  const step = (d: 1 | -1) => {
+    if (!found.length) return;
+    const after = (f: (typeof found)[number]) => (f.p[1] - at[1] || f.p[0] - at[0]) * d > 0;
+    const order = d > 0 ? found : [...found].reverse();
+    const next = (visited ? order.find(after) : order.find((f) => f.k === id || after(f))) ?? order[0];
+    setVisited(true);
+    go(next.p[0], next.p[1]);
+  };
+  const replace = (by: string) => {
+    if (hit < 0) return step(1);
+    // A result of a formula has nothing to replace: only what was typed changes.
+    write({ [id]: replaceAll(cells[id], find!, by) });
+    step(1);
+  };
+  const replaceEverywhere = (by: string) => {
+    const changes: Cells = {};
+    for (const { k } of found) {
+      const t = replaceAll(cells[k], find!, by);
+      if (t !== cells[k]) changes[k] = t;
+    }
+    write(changes);
+    toast(`${Object.keys(changes).length} cells changed`);
+  };
+  const toggleFind = () => (setFind(find === null ? '' : null), setVisited(false));
+  useShortcut('f', toggleFind);
   const begin = (text: string, cell = true) => (setDraft(text), setInCell(cell));
   const finish = (dc: number, dr: number) => {
     if (draft !== null && draft !== (cells[id] ?? '')) write({ [id]: draft });
@@ -683,6 +725,13 @@ export default function Sheets() {
           icon={<Redo2 size={16} />}
           onClick={redo}
         />
+        <Button
+          tone="ghost"
+          aria-label="Find and replace"
+          pressed={find !== null}
+          icon={<Search size={16} />}
+          onClick={toggleFind}
+        />
         <Divider />
         <Button
           tone="ghost"
@@ -754,6 +803,18 @@ export default function Sheets() {
           Chart
         </Button>
       </Toolbar>
+      {find !== null && (
+        <FindBar
+          query={find}
+          count={found.length}
+          at={hit}
+          onQuery={(q) => (setFind(q), setVisited(false))}
+          onStep={step}
+          onReplace={replace}
+          onReplaceAll={replaceEverywhere}
+          onClose={() => (setFind(null), grid.current?.focus())}
+        />
+      )}
       <div className="relative flex flex-none items-center gap-2 border-b border-line px-2 py-1.5">
         <span className="w-16 text-center text-sm font-semibold">
           {many ? `${cellId(x0, y0)}:${cellId(x1, y1)}` : id}

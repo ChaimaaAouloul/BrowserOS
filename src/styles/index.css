@@ -62,6 +62,14 @@
     outline-width: 4px;
     outline-offset: 3px;
   }
+  ::highlight(find) {
+    background: #f7dc80;
+    color: #222;
+  }
+  ::highlight(find-now) {
+    background: #e8973f;
+    color: #1c1408;
+  }
   ::selection {
     background: color-mix(in srgb, var(--accent) 32%, transparent);
   }
@@ -441,6 +449,11 @@
 }
 
 /* ---------- Rich text produced by Notes, Documents and the e-book reader ---------- */
+/* Each paragraph runs in the direction of its own words, whatever the language of the desktop. */
+.prose-os:not([dir]),
+.prose-os :is(p, div, h1, h2, h3, h4, li, blockquote, td, th):not([dir]) {
+  unicode-bidi: plaintext;
+}
 .prose-os {
   line-height: 1.65;
   overflow-wrap: anywhere;

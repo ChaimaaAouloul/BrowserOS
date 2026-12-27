@@ -1457,7 +1457,7 @@
   "New signature": "توقيع جديد",
   "Find in this PDF": "البحث في هذا الملف",
   "On {0} page{1}": "الصفحات المطابقة: {0}",
-  "Not found": "غير موجود",
+  "Not found": "لا نتائج",
   "Page {0} of {1}": "الصفحة {0} من {1}",
   "Rotate page": "تدوير الصفحة",
   "Move page up": "نقل الصفحة إلى أعلى",
@@ -4196,5 +4196,12 @@
   "Arrow down": "سهم إلى أسفل",
   "Speech bubble": "فقاعة كلام",
   "More shapes": "أشكال أخرى",
-  "Shape": "شكل"
+  "Shape": "شكل",
+  "{0} found": "{0} نتيجة",
+  "Previous match": "النتيجة السابقة",
+  "Next match": "النتيجة التالية",
+  "Replace": "استبدال",
+  "Close search": "إغلاق البحث",
+  "Find and replace": "بحث واستبدال",
+  "{0} cells changed": "تغيّرت {0} خلايا"
 }

@@ -284,3 +284,62 @@ test('slides: write, change the look, show, and a trip through PowerPoint', asyn
   await expect(w.getByRole('button', { name: 'Blue boats' })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('find and replace: in a document, a sheet and a text file', async ({ page }) => {
+  const errors = watch(page);
+  await start(page);
+  await open(page, 'Documents');
+  const d = win(page, 'documents');
+  const paper = d.getByRole('textbox', { name: 'Document' });
+  await paper.click();
+  await page.keyboard.type('A cat sat. The ');
+  await page.keyboard.press('Control+b');
+  await page.keyboard.type('Ca');
+  await page.keyboard.press('Control+b');
+  await page.keyboard.type('t ran.');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('No dog, cat');
+  await page.keyboard.press('Control+f');
+  await page.keyboard.type('cat');
+  await expect(d.getByText('3 found')).toBeVisible();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await expect(d.getByText('2 of 3')).toBeVisible();
+  await d.getByLabel('Replace with').fill('bird');
+  await d.getByRole('button', { name: 'Replace', exact: true }).click();
+  await expect(paper).toContainText('A cat sat. The bird ran.');
+  await d.getByRole('button', { name: 'All', exact: true }).click();
+  await expect(paper).toContainText('A bird sat. The bird ran.');
+  await expect(paper).toContainText('No dog, bird');
+  await d.getByRole('button', { name: 'Close search' }).click();
+  await page.keyboard.press('Control+z');
+  await expect(paper).toContainText('cat');
+
+  await open(page, 'Sheets');
+  const s = win(page, 'sheets');
+  await s.locator('#A1').click();
+  for (const t of ['Red bus', '=1+1', 'bus stop', 'tram']) {
+    await page.keyboard.type(t);
+    await page.keyboard.press('Enter');
+  }
+  await page.keyboard.press('Control+f');
+  await page.keyboard.type('BUS');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await expect(s.getByText('2 of 2')).toBeVisible();
+  await expect(s.getByLabel(/^Grid. Cell A3, bus stop/)).toBeVisible();
+  await s.getByLabel('Replace with').fill('boat');
+  await s.getByRole('button', { name: 'All', exact: true }).click();
+  await expect(s.locator('#A1')).toHaveText('Red boat');
+  await expect(s.locator('#A3')).toHaveText('boat stop');
+
+  await open(page, 'Text Editor');
+  const t = win(page, 'editor');
+  await t.getByRole('textbox', { name: 'Text' }).fill('one two one');
+  await page.keyboard.press('Control+f');
+  await page.keyboard.type('one');
+  await t.getByLabel('Replace with').fill('1');
+  await t.getByRole('button', { name: 'All', exact: true }).click();
+  await expect(t.getByRole('textbox', { name: 'Text' })).toHaveValue('1 two 1');
+  expect(errors).toEqual([]);
+});

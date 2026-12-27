@@ -16,12 +16,15 @@ import {
   ListOrdered,
   Quote,
   RemoveFormatting,
+  Search,
   Strikethrough,
   Underline,
 } from 'lucide-react';
 import { useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { askText, canvasBlob, cx, fs, loadImage, pickOne, toastError } from '@/os/sdk';
+import { askText, canvasBlob, cx, fs, loadImage, pickOne, toast, toastError, useShortcut } from '@/os/sdk';
 import { Button, Divider, Toolbar } from '@/ui';
+import { rangesOf } from '@/lib/find';
+import { FindBar } from './FindBar';
 import { editTable, nextCell, type TableEdit } from './tables';
 
 export interface RichTextApi {
@@ -195,6 +198,72 @@ export function RichText({
     emit();
     look();
   };
+  const [find, setFind] = useState<string | null>(null);
+  const [hits, setHits] = useState<Range[]>([]);
+  const [hit, setHit] = useState(-1);
+  const search = (q: string | null) => {
+    const list = q ? rangesOf(ref.current!, q) : [];
+    setFind(q);
+    setHits(list);
+    return list;
+  };
+  const show = (list: Range[], n: number) => {
+    setHit(n);
+    const box = list[n]?.getBoundingClientRect();
+    const view = ref.current!.parentElement!;
+    const v = view.getBoundingClientRect();
+    if (box && (box.top < v.top + 20 || box.bottom > v.bottom - 20))
+      view.scrollBy({ top: box.top - v.top - v.height / 3 });
+  };
+  const step = (d: 1 | -1) => {
+    // The text may have changed since.
+    const list = search(find);
+    if (list.length) show(list, hit < 0 && d < 0 ? list.length - 1 : (hit + d + list.length) % list.length);
+  };
+  const swapText = (r: Range, by: string) => {
+    ref.current!.focus({ preventScroll: true });
+    const s = getSelection()!;
+    s.removeAllRanges();
+    s.addRange(r);
+    // Through the browser's own editing, so that undo works.
+    document.execCommand(by ? 'insertText' : 'delete', false, by);
+  };
+  const replace = (by: string, all: boolean) => {
+    const from = document.activeElement as HTMLElement | null;
+    const list = search(find);
+    if (!list.length) return;
+    if (!all && hit < 0) return show(list, 0);
+    const n = Math.min(hit, list.length - 1);
+    if (all) for (const r of [...list].reverse()) swapText(r, by);
+    else swapText(list[n], by);
+    emit();
+    from?.focus();
+    const rest = search(find);
+    if (all) {
+      setHit(-1);
+      toast(`${list.length} replaced`);
+    } else show(rest, rest.length ? n % rest.length : -1);
+  };
+  const closeFind = () => {
+    const r = hits[hit];
+    search(null);
+    setHit(-1);
+    ref.current!.focus({ preventScroll: true });
+    if (r) {
+      getSelection()!.removeAllRanges();
+      getSelection()!.addRange(r);
+    }
+  };
+  useShortcut('f', () => (find === null ? search('') : closeFind()));
+  useEffect(() => {
+    if (!('highlights' in CSS)) return;
+    if (hits.length) CSS.highlights.set('find', new Highlight(...hits));
+    if (hits[hit]) CSS.highlights.set('find-now', new Highlight(hits[hit]));
+    return () => {
+      CSS.highlights.delete('find');
+      CSS.highlights.delete('find-now');
+    };
+  }, [hits, hit]);
   const caretIn = (el: Node) => {
     const s = getSelection()!;
     s.selectAllChildren(el);
@@ -280,7 +349,20 @@ export function RichText({
         })}
         {act('Insert picture', ImageIcon, () => void addImage())}
         {act('Clear formatting', RemoveFormatting, () => (cmd('removeFormat'), cmd('formatBlock', 'p')))}
+        {act('Find and replace', Search, () => (find === null ? search('') : closeFind()))}
       </Toolbar>
+      {find !== null && (
+        <FindBar
+          query={find}
+          count={hits.length}
+          at={hit}
+          onQuery={(q) => (search(q), setHit(-1))}
+          onStep={step}
+          onReplace={(by) => replace(by, false)}
+          onReplaceAll={(by) => replace(by, true)}
+          onClose={closeFind}
+        />
+      )}
       <div
         tabIndex={-1}
         className={cx('min-h-0 flex-1 overflow-y-auto outline-none', paper && 'bg-raised @2xl:p-6')}
