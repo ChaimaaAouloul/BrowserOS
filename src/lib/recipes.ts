@@ -1,6 +1,7 @@
 // i18n: list
 import { tr } from '@/i18n';
 import { uid } from '@/os/sdk';
+import { latinDigits } from '@/os/util';
 
 export interface Recipe {
   id: string;
@@ -19,17 +20,37 @@ const pretty = (n: number) => {
   const rest = n - whole;
   const f = Object.entries(FRACTIONS).find(([, v]) => Math.abs(v - rest) < 0.04)?.[0];
   if (n < 10 && f) return `${whole || ''}${f}`;
-  return String(n >= 10 ? Math.round(n) : Number(n.toFixed(1)));
+  return String(n >= 10 ? Math.round(n) : Number(n.toFixed(n < 0.1 ? 2 : 1)));
 };
+const NUMBER = String.raw`(?:\d+\s+\d+\s*\/\s*\d+|\d+\s*\/\s*\d+|\d+(?:[.,]\d+)?\s*[½¼¾⅓⅔]?|[½¼¾⅓⅔])`;
+const LEAD = new RegExp(`^(${NUMBER})\\s*(.*)$`);
+const RANGE = new RegExp(`^(${NUMBER})\\s*(-|–|to|à|a|إلى|أو|or|ou|o)\\s*(${NUMBER})\\s*(.*)$`);
+/** "1 1/2", "1½", "0,5" and "1/2" as numbers. */
+const amount = (t: string) =>
+  t
+    .replace(/[½¼¾⅓⅔]/g, (f) => ` ${FRACTIONS[f]}`)
+    .replace(/\s*\/\s*/g, '/')
+    .trim()
+    .split(/\s+/)
+    .reduce((sum, x) => {
+      const [a, b] = x.split('/').map((y) => Number(y.replace(',', '.')));
+      return sum + (b ? a / b : a);
+    }, 0);
 /** Leading amount of an ingredient line and the text after it. */
 export function parseAmount(line: string): [number | null, string] {
-  const m = line.trim().match(/^(\d+\s*\/\s*\d+|\d+(?:[.,]\d+)?)?\s*([½¼¾⅓⅔])?\s*(.*)$/)!;
-  if (!m[1] && !m[2]) return [null, m[3]];
-  const [a, b] = (m[1] ?? '0').split('/').map((x) => Number(x.replace(',', '.')));
-  return [(b ? a / b : a) + (m[2] ? FRACTIONS[m[2]] : 0), m[3]];
+  const t = latinDigits(line.trim());
+  // "2-3 eggs" is not one amount, and cannot be added to another.
+  if (RANGE.test(t)) return [null, line.trim()];
+  const m = LEAD.exec(t);
+  return m ? [amount(m[1]), m[2]] : [null, line.trim()];
 }
-/** "2 eggs" for twice the people becomes "4 eggs". */
+/** "2 eggs" for twice the people becomes "4 eggs", and "2-3 eggs" becomes "4-6 eggs". */
 export function scale(line: string, k: number): string {
+  const m = RANGE.exec(latinDigits(line.trim()));
+  if (m) {
+    const gap = /[-–]/.test(m[2]) ? '' : ' ';
+    return `${pretty(amount(m[1]) * k)}${gap}${m[2]}${gap}${pretty(amount(m[3]) * k)} ${m[4]}`.trim();
+  }
   const [n, rest] = parseAmount(line);
   return n === null ? rest : `${pretty(n * k)} ${rest}`;
 }

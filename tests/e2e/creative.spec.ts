@@ -161,3 +161,17 @@ test('photo editor: closing with changes asks first', async ({ page }) => {
   await page.getByRole('button', { name: 'Do not save' }).click();
   await expect(w).toBeHidden();
 });
+
+test('vision board: a card deleted with the keyboard can be brought back', async ({ page }) => {
+  await start(page, { widgets: [] });
+  await open(page, 'Vision Board');
+  const w = win(page, 'vision-board');
+  await w.getByRole('button', { name: 'Note', exact: true }).click();
+  await w.getByRole('textbox', { name: 'Text' }).fill('A year by the sea');
+  const card = w.getByRole('group', { name: 'Note: A year by the sea' });
+  await card.focus();
+  await page.keyboard.press('Backspace');
+  await expect(card).toHaveCount(0);
+  await page.getByRole('button', { name: 'Undo', exact: true }).last().click();
+  await expect(card).toBeVisible();
+});

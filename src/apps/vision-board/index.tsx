@@ -5,6 +5,7 @@ import {
   canvasBlob,
   clamp,
   cx,
+  deleteWithUndo,
   fs,
   loadImage,
   pickFiles,
@@ -117,6 +118,10 @@ export default function VisionBoard() {
     color: NOTES[(cards.length + i) % NOTES.length],
     ...p,
   });
+  const remove = (c: Card) => {
+    deleteWithUndo('vision.cards', c.text, () => setCards(cards.filter((x) => x.id !== c.id)));
+    setSel(null);
+  };
   const put = (l: Card[]) => {
     setCards([...cards, ...l]);
     setSel(l[l.length - 1]?.id ?? null);
@@ -279,7 +284,7 @@ export default function VisionBoard() {
                   e.preventDefault();
                   change(c.id, { x: c.x + d[0], y: c.y + d[1] });
                 }
-                if (e.key === 'Delete' || e.key === 'Backspace') setCards(cards.filter((x) => x.id !== c.id));
+                if (e.key === 'Delete' || e.key === 'Backspace') remove(c);
               }}
             >
               {c.kind === 'image' ? (
@@ -367,10 +372,7 @@ export default function VisionBoard() {
             icon={<Trash2 size={16} />}
             aria-label="Remove"
             title="Remove"
-            onClick={() => {
-              setCards(cards.filter((c) => c !== card));
-              setSel(null);
-            }}
+            onClick={() => remove(card)}
           />
         </div>
       )}

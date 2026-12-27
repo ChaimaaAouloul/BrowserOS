@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-27 20:11 CET — Recipes, Undo
+
+- Recipes for another number of people: "2-3 eggs" became "4 -3 eggs" and "1 1/2 cups" became "2 1/2"; ranges, mixed fractions and Arabic digits are read correctly now
+- Vision Board, alarms, own themes: Undo after deleting (Backspace removed a card for good)
+
 ## 2026-12-27 20:07 CET — Image Converter in Safari
 
 - Image Converter: it began with WebP, which Safari cannot write, so every picture failed there; it now begins with a format the browser can write. Many pictures are saved together

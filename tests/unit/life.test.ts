@@ -26,6 +26,15 @@ describe('kitchen', () => {
     expect(scale('1 onion', 0.5)).toBe('½ onion');
     expect(scale('1½ cups milk', 2)).toBe('3 cups milk');
     expect(scale('Salt', 3)).toBe('Salt');
+    expect(scale('2-3 eggs', 2)).toBe('4-6 eggs');
+    expect(scale('100 to 150g flour', 2)).toBe('200 to 300 g flour');
+    expect(scale('1 1/2 cups milk', 2)).toBe('3 cups milk');
+    expect(scale('1 / 2 lemon', 3)).toBe('1½ lemon');
+    expect(scale('٢ بيض', 2)).toBe('4 بيض');
+    expect(scale('0,5 l water', 3)).toBe('1½ l water');
+    expect(scale('200 g flour', 1.5)).toBe('300 g flour');
+    expect(scale('1 orange', 2)).toBe('2 orange');
+    expect(parseAmount('2-3 eggs')[0]).toBeNull();
   });
   it('adds to the shopping list without doubles', () => {
     let l = addTo(firstList(), 'main', ['Eggs', 'eggs', ' Milk ', '']);

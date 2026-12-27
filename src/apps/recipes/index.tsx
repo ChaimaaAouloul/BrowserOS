@@ -247,8 +247,8 @@ export default function Recipes() {
               />
             </div>
             <ul className="grid gap-1.5">
-              {r.ingredients.map((i) => (
-                <li key={i} className="border-b border-line pb-1.5">
+              {r.ingredients.map((i, k) => (
+                <li key={k} className="border-b border-line pb-1.5">
                   {scale(i, n / r.serves)}
                 </li>
               ))}

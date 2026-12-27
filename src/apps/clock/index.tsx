@@ -5,7 +5,7 @@ import { useMemo, useRef, useState } from 'react';
 import { clockText, leftOf, newTimer, useTimers, type Countdown } from '@/lib/timers';
 import { nextRing, type Alarm } from '@/shell/services';
 import { CITIES } from './cities';
-import { fold, cx, uid, useAppData, useFrame, useNow, useSettings } from '@/os/sdk';
+import { deleteWithUndo, fold, cx, uid, useAppData, useFrame, useNow, useSettings } from '@/os/sdk';
 import { Button, Empty, Segmented } from '@/ui';
 
 const pad = (n: number, l = 2) => String(Math.floor(n)).padStart(l, '0');
@@ -252,7 +252,11 @@ function Alarms() {
               tone="ghost"
               aria-label="Delete alarm"
               icon={<Trash2 size={15} />}
-              onClick={() => setAlarms((l) => l.filter((x) => x.id !== a.id))}
+              onClick={() =>
+                deleteWithUndo('clock.alarms', a.label || a.time, () =>
+                  setAlarms((l) => l.filter((x) => x.id !== a.id)),
+                )
+              }
             />
           </div>
           <div className="flex gap-1" role="group" aria-label="Repeat on">

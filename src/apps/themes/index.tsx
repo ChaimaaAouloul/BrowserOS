@@ -259,7 +259,15 @@ export default function Themes() {
                   <Button
                     aria-label={`Delete ${x.name}`}
                     icon={<Trash2 size={15} />}
-                    onClick={() => setSaved((l) => l.filter((_, k) => k !== i))}
+                    onClick={() => {
+                      setSaved((l) => l.filter((_, k) => k !== i));
+                      toast(`“${x.name.slice(0, 40)}” deleted`, {
+                        action: {
+                          label: 'Undo',
+                          run: () => setSaved((l) => [...l.slice(0, i), x, ...l.slice(i)]),
+                        },
+                      });
+                    }}
                   />
                 </li>
               ))}
