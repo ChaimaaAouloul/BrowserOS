@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-27 14:37 CET — Formulas and strokes
+
+- Compared 202 formulas with LibreOffice and followed Excel where they differ: powers and signs, DATEDIF parts, SEARCH and SUBSTITUTE options, VLOOKUP without a fourth value, MIN and MAX of dates, blank cells in COUNTIF
+- Quick strokes in Animation, PDF, Whiteboard and Pixel Art and quick drags of a chart no longer lose their last points
+- The chart test in Safari read the place before it was drawn; it waits now
+
 ## 2026-12-27 14:24 CET — Summaries by month
 
 - Summary tables put the days of a month together (LibreOffice computes the same totals from the formulas)

@@ -32,6 +32,7 @@ import {
   toastError,
   uid,
   useDocument,
+  useLive,
   useShortcut,
 } from '@/os/sdk';
 import { Button, Divider, Empty, Loading, Sheet, Spacer, Toolbar } from '@/ui';
@@ -436,7 +437,7 @@ function PageView({
   const scale = zoom * 1.25;
   const vp = viewportOf(leaf, scale);
   const rot = vp.rotation;
-  const [live, setLive] = useState<number[] | null>(null);
+  const [live, now, setLive] = useLive<number[]>();
   const [typing, setTyping] = useState<{ x: number; y: number; text: string } | null>(null);
   const at = (e: React.PointerEvent): [number, number] => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -480,6 +481,7 @@ function PageView({
           }
         }}
         onPointerMove={(e) => {
+          const live = now.current;
           if (!live) return;
           const [x, y] = at(e);
           const p = toPdf(x, y);
@@ -490,6 +492,7 @@ function PageView({
           } else setLive([...live, ...p]);
         }}
         onPointerUp={() => {
+          const live = now.current;
           if (live && live.length > 2)
             setMarks((m) => [
               ...m,

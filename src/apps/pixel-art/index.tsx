@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { encodeGif } from '@/lib/gif';
-import { canvasBlob, cx, saveAs, useDocument, useKeys, useShortcut } from '@/os/sdk';
+import { canvasBlob, cx, saveAs, useDocument, useKeys, useLive, useShortcut } from '@/os/sdk';
 import { Button, Divider, Field, Segmented, Sheet, Slider, Spacer, Toolbar } from '@/ui';
 import { fill, line, paint, type Frame } from './logic';
 
@@ -81,7 +81,7 @@ export default function PixelArt() {
   const past = useRef<Art[]>([]);
   const future = useRef<Art[]>([]);
   const board = useRef<HTMLCanvasElement>(null);
-  const [preview, setPreview] = useState<{ from: number; to: number } | null>(null);
+  const [preview, drawing, setPreview] = useLive<{ from: number; to: number }>();
   const [cursor, setCursor] = useState<number | null>(null);
   const stroke = useRef<{ last: number; before: Art } | null>(null);
   const n = art.size;
@@ -324,7 +324,7 @@ export default function PixelArt() {
             onPointerMove={(e) => {
               const i = cell(e);
               if (i === null) return;
-              if (preview) return setPreview({ ...preview, to: i });
+              if (drawing.current) return setPreview({ ...drawing.current, to: i });
               const s = stroke.current;
               if (!s || i === s.last) return;
               const path = line(s.last, i, n);
@@ -336,6 +336,7 @@ export default function PixelArt() {
             }}
             onPointerUp={() => {
               stroke.current = null;
+              const preview = drawing.current;
               if (preview)
                 (remember(art), setFrame(paint(frame, n, line(preview.from, preview.to, n), color, mirror)));
               setPreview(null);

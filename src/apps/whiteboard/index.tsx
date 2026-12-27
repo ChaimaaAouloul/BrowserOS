@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { svgText, svgToPng } from '@/lib/svg';
-import { clamp, cx, saveAs, toast, uid, useDocument, useKeys, useShortcut } from '@/os/sdk';
+import { clamp, cx, saveAs, toast, uid, useDocument, useKeys, useLive, useShortcut } from '@/os/sdk';
 import { Button, Divider, Toolbar } from '@/ui';
 import { bounds, hits, moveBy, pathOf, resizeTo, type El } from './logic';
 
@@ -51,7 +51,7 @@ export default function Whiteboard() {
   const [view, setView] = useState({ x: 0, y: 0, k: 1 });
   const [sel, setSel] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
-  const [draft, setDraft] = useState<El | null>(null);
+  const [draft, drawing, setDraft] = useLive<El>();
   const past = useRef<El[][]>([]);
   const future = useRef<El[][]>([]);
   const svg = useRef<SVGSVGElement>(null);
@@ -196,15 +196,13 @@ export default function Whiteboard() {
     pointers.current.set(e.pointerId, [e.clientX, e.clientY]);
     if (!a || a.kind === 'pan') return;
     const [x, y] = local(e);
-    if (a.kind === 'draw')
-      setDraft((d) =>
-        !d
-          ? d
-          : d.kind === 'pen'
-            ? { ...d, pts: [...d.pts!, Math.round((x - d.x) * 10) / 10, Math.round((y - d.y) * 10) / 10] }
-            : { ...d, w: x - d.x, h: y - d.y },
-      );
-    else if (a.kind === 'erase') {
+    if (a.kind === 'draw') {
+      const d = drawing.current;
+      if (!d) return;
+      if (d.kind !== 'pen') return setDraft({ ...d, w: x - d.x, h: y - d.y });
+      const p = [Math.round((x - d.x) * 10) / 10, Math.round((y - d.y) * 10) / 10];
+      setDraft({ ...d, pts: [...d.pts!, ...p] });
+    } else if (a.kind === 'erase') {
       const h = find(x, y);
       if (h) setEls((l) => l.filter((q) => q.id !== h.id));
     } else {
@@ -221,6 +219,7 @@ export default function Whiteboard() {
     if (pointers.current.size) return;
     act.current = null;
     if (!a) return;
+    const draft = drawing.current;
     if (a.kind === 'draw' && draft) {
       const big = draft.kind === 'pen' || Math.hypot(draft.w!, draft.h!) > 5;
       if (big) {

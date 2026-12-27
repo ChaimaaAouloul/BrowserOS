@@ -6,6 +6,7 @@
 - Charts that stay on the sheet and follow its numbers, in five kinds; those of Excel files open and ours go to Excel
 - Summary tables in Sheets: totals, averages or counts by the words of one or two columns, by day or by month, as formulas that follow the table and go to Excel
 - COUNTIF, SUMIF and their relatives compare dates and understand * and ? in words
+- Formulas give the answers Excel gives: signs and powers, DATEDIF, SEARCH, SUBSTITUTE, VLOOKUP, MIN and MAX of dates
 - Charts in Slides and Poster: columns, bars, lines, pie and ring, from numbers you type or paste; they open from PowerPoint files and are saved there as real charts with their numbers
 - Find and replace in Documents, Notes, Sheets and the Text Editor (Ctrl+F)
 - Text in another language than the desktop runs in its own direction in Documents and Notes

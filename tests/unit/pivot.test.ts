@@ -57,6 +57,26 @@ describe('summary tables', () => {
       15,
     ]);
   });
+  it('give the answers Excel gives', () => {
+    const c: Cells = { A1: '2025-03-15', A2: '2026-12-10', A3: '4', B1: 'x' };
+    const f = (x: string) => evaluator({ ...c, C1: x })('C1');
+    for (const [formula, value] of [
+      ['=DATEDIF(A1,A2,"ym")', 8],
+      ['=DATEDIF(A1,A2,"md")', 25],
+      ['=DATEDIF(A1,A2,"yd")', 270],
+      ['=MAX(A1:A2)', '2026-12-10'],
+      ['=MAX(A1:A3)', 4],
+      ['=0.1+0.2=0.3', true],
+      ['=1<"a"', true],
+      ['=1="1"', false],
+      ['=SEARCH("h?l","ohello")', 2],
+      ['=SUBSTITUTE("a-b-c","-","+",2)', 'a-b+c'],
+      ['=COUNTIF(B1:B9,"")', 8],
+      ['=COUNTBLANK(B1:B9)', 8],
+      ['=ROWS(B1:B90)', 90],
+    ] as const)
+      expect(f(formula).value, formula).toBe(value);
+  });
   it('compare dates and use wildcards like Excel', () => {
     const c: Cells = {
       A1: '2026-01-05',

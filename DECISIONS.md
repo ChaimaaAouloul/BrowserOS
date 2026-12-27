@@ -28,3 +28,4 @@
 - A formula we do not know keeps the result Excel had found, instead of showing an error.
 - **Charts**: one drawing (`src/lib/chart.ts`) for Slides, Poster and Sheets. On a sheet a chart holds the names of its cells, never a copy of the numbers. Scatter, radar and bubble charts of Office files are left out and the app says so.
 - **Summary tables** are plain formulas on a new sheet: they follow the table, work in Excel, and need no special kind of object. New names need a new summary.
+- **Formulas answer like Excel, not like a maths book.** `-2^2` is 4, `2^3^2` is 64 and VLOOKUP looks for the nearest value unless told otherwise. Files travel between both programs and must show the same numbers. The Calculator keeps the usual rules.

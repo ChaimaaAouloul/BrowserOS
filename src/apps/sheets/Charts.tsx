@@ -137,9 +137,13 @@ function One({
     const d = drag.current;
     if (d) setBox(place(e.clientX - d.x, e.clientY - d.y, d.size));
   };
-  const stop = () => {
+  const stop = (e: React.PointerEvent) => {
+    const d = drag.current;
+    if (!d) return;
     drag.current = null;
-    if (box && (box.x !== c.x || box.y !== c.y || box.w !== c.w || box.h !== c.h)) onChange(box);
+    // From the event: the last move may not be drawn yet.
+    const box = place(e.clientX - d.x, e.clientY - d.y, d.size);
+    if (box.x !== c.x || box.y !== c.y || box.w !== c.w || box.h !== c.h) onChange(box);
     setBox(null);
   };
   return (

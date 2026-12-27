@@ -2,7 +2,16 @@ import { tr } from '@/i18n';
 /**
  * Everything an app may use. Apps import from here and from "@/ui", nothing else in src/os.
  */
-import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { flush } from './appdata';
 import * as fsApi from './fs';
 import { useFs, type FsNode } from './fs';
@@ -301,6 +310,20 @@ export function useKeys(run: (e: KeyboardEvent) => void, onUp?: (e: KeyboardEven
       removeEventListener('keyup', u);
     };
   }, [active]);
+}
+
+/**
+ * What is being drawn or dragged: the value to show, the same value for event handlers, and its setter.
+ * Several moves can arrive before React draws again, so handlers must not read the shown value.
+ */
+export function useLive<T>(): [T | null, React.RefObject<T | null>, (v: T | null) => void] {
+  const [value, setValue] = useState<T | null>(null);
+  const now = useRef<T | null>(null);
+  const set = useCallback((v: T | null) => {
+    now.current = v;
+    setValue(v);
+  }, []);
+  return [value, now, set];
 }
 
 /** Animation loop. `dt` is in seconds, capped so a stalled tab does not jump. */

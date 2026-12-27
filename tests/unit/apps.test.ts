@@ -37,7 +37,9 @@ describe('sheets', () => {
     expect(run(c, 'A3')).toBe(8);
     expect(run(c, 'C1')).toBe(13);
     expect(run(c, 'C2')).toBe('2 Tea');
-    expect(run({ ...c, D1: '=-2^2' }, 'D1')).toBe(-4);
+    expect(run({ ...c, D1: '=-2^2' }, 'D1')).toBe(4);
+    expect(run({ ...c, D1: '=5-2^2' }, 'D1')).toBe(1);
+    expect(run({ ...c, D1: '=2^3^2' }, 'D1')).toBe(64);
     expect(run({ ...c, D1: '=0.1+0.2' }, 'D1')).toBe(0.3);
     expect(run({ ...c, D1: '=IF(A1>1,"big",1/0)' }, 'D1')).toBe('big');
     expect(run({ ...c, D1: '=IF(A1>5,(1/0),"no")' }, 'D1')).toBe('no');

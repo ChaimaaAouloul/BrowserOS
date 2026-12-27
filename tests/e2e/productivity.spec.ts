@@ -435,9 +435,11 @@ test('charts on a sheet: follow the numbers, move, undo, survive saving', async 
   await page.mouse.down();
   await page.mouse.move(before.x + 100, before.y + 160, { steps: 4 });
   await page.mouse.up();
-  const after = (await chart.boundingBox())!;
-  expect(Math.round(after.x - before.x)).toBe(60);
-  expect(Math.round(after.y - before.y)).toBe(40);
+  const moved = async () => {
+    const now = (await chart.boundingBox())!;
+    return [now.x - before.x, now.y - before.y].map(Math.round);
+  };
+  await expect.poll(moved).toEqual([60, 40]);
   await s.locator('#B1').click();
   await page.keyboard.type('Boats');
   await page.keyboard.press('Enter');

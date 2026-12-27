@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { encodeGif } from '@/lib/gif';
-import { cx, saveAs, toast, toastError, useDocument, useKeys, useShortcut } from '@/os/sdk';
+import { cx, saveAs, toast, toastError, useDocument, useKeys, useLive, useShortcut } from '@/os/sdk';
 import { Button, Divider, Slider, Spacer, Toolbar } from '@/ui';
 
 const W = 960;
@@ -85,7 +85,7 @@ export default function Animation() {
   const [fps, setFps] = useState(12);
   const [play, setPlay] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [live, setLive] = useState<Stroke | null>(null);
+  const [live, now, setLive] = useLive<Stroke>();
   const past = useRef<Frame[][]>([]);
   const future = useRef<Frame[][]>([]);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -281,9 +281,13 @@ export default function Animation() {
             e.currentTarget.setPointerCapture(e.pointerId);
             setLive({ color, size: erase ? size * 3 : size, pts: pos(e), ...(erase ? { erase } : {}) });
           }}
-          onPointerMove={(e) => live && setLive({ ...live, pts: [...live.pts, ...pos(e)] })}
+          onPointerMove={(e) => {
+            const s = now.current;
+            if (s) setLive({ ...s, pts: [...s.pts, ...pos(e)] });
+          }}
           onPointerUp={() => {
-            if (live) commit(frames.map((f, i) => (i === at ? [...f, live] : f)));
+            const s = now.current;
+            if (s) commit(frames.map((f, i) => (i === at ? [...f, s] : f)));
             setLive(null);
           }}
         />

@@ -50,6 +50,9 @@ export function tokenize(src: string): Token[] {
 }
 
 type Arg = Value | null | (Value | null)[][];
+/** Rows of a range below the last filled one are not read, only counted. */
+const below = new WeakMap<object, number>();
+const unread = (r: Arg) => (Array.isArray(r) ? (below.get(r) ?? 0) * r[0].length : 0);
 const flat = (a: Arg[]): (Value | null)[] => a.flatMap((x) => (Array.isArray(x) ? x.flat() : [x]));
 const nums = (a: Arg[]): number[] =>
   a.flatMap((x) =>
@@ -97,7 +100,7 @@ function criterion(c: Arg): (v: Value | null) => boolean {
   const n = m[2].trim() === '' ? NaN : Number(m[2]);
   const like = /[*?]/.test(m[2]) ? pattern(m[2]) : null;
   return (v) => {
-    if (v === null) return m[1] === '<>' && m[2] !== '';
+    if (v === null) return /[<>]=?$/.test(m[1] ?? '') ? m[1] === '<>' && m[2] !== '' : m[2] === '';
     if (Number.isNaN(n)) {
       // Larger and smaller make sense between two dates, and between two words.
       if (/^[<>]=?$/.test(m[1] ?? ''))
@@ -109,10 +112,16 @@ function criterion(c: Arg): (v: Value | null) => boolean {
     return compare(v, m[1] ?? '=', n);
   };
 }
+/** Without the tiny rest of a calculation in binary: 0.1+0.2 is 0.3. */
+const clean = (v: number) => parseFloat(v.toPrecision(14));
 function compare(a: Value | null, op: string, b: Value | null): boolean {
   let [x, y] = [a ?? (typeof b === 'string' ? '' : 0), b ?? (typeof a === 'string' ? '' : 0)];
   if (typeof x === 'string' && typeof y === 'string') [x, y] = [x.toLowerCase(), y.toLowerCase()];
-  else if (typeof x !== typeof y) return op === '<>';
+  else if (typeof x === 'number' && typeof y === 'number') [x, y] = [x, y].map(clean);
+  // As in Excel: numbers come before words, and words before true and false.
+  else if (typeof x !== typeof y)
+    [x, y] = [x, y].map((v) => ['number', 'string', 'boolean'].indexOf(typeof v));
+  if (typeof a !== typeof b && a !== null && b !== null && /^(=|<>)$/.test(op)) return op === '<>';
   return op === '='
     ? x === y
     : op === '<>'
@@ -138,6 +147,14 @@ const iso = (d: number) => {
   const t = new Date(d * DAY);
   if (Number.isNaN(t.getTime())) throw new CellError('#NUM!');
   return t.toISOString().slice(0, 10);
+};
+/** The smallest and the largest number, or the first and the last date. */
+const ends = (a: Arg[]): [Value, Value] => {
+  const dates = flat(a).filter(isDate).sort();
+  if (dates.length && !flat(a).some((v) => typeof v === 'number')) return [dates[0], dates[dates.length - 1]];
+  let [low, high] = [Infinity, -Infinity];
+  for (const n of nums(a)) [low, high] = [Math.min(low, n), Math.max(high, n)];
+  return low > high ? [0, 0] : [low, high];
 };
 const ymd = (v: Arg) => iso(days(v)).split('-').map(Number);
 /** Adds months and stays inside the month: January 31 plus one is the last of February. */
@@ -179,8 +196,8 @@ const roundTo = (x: number, d: number, how: (n: number) => number) => {
 const FUNCS: Record<string, (a: Arg[]) => Value | null> = {
   SUM: (a) => nums(a).reduce((x, y) => x + y, 0),
   AVERAGE: (a) => avg(nums(a)),
-  MIN: (a) => (nums(a).length ? Math.min(...nums(a)) : 0),
-  MAX: (a) => (nums(a).length ? Math.max(...nums(a)) : 0),
+  MIN: (a) => ends(a)[0],
+  MAX: (a) => ends(a)[1],
   COUNT: (a) => flat(a).filter((v) => typeof v === 'number').length,
   COUNTA: (a) => flat(a).filter((v) => v !== null && v !== '').length,
   PRODUCT: (a) => nums(a).reduce((x, y) => x * y, 1),
@@ -223,7 +240,7 @@ const FUNCS: Record<string, (a: Arg[]) => Value | null> = {
   RIGHT: ([x, n = 1]) => (toNum(n) ? toStr(x).slice(-toNum(n)) : ''),
   TODAY: () => dayKey(),
   NOW: () => `${dayKey()} ${new Date().toTimeString().slice(0, 5)}`,
-  COUNTIF: ([r, c]) => flat([r]).filter(criterion(c)).length,
+  COUNTIF: ([r, c]) => flat([r]).filter(criterion(c)).length + (criterion(c)(null) ? unread(r) : 0),
   SUMIF: ([r, c, s = r]) => {
     const test = criterion(c);
     const sums = flat([s]);
@@ -248,7 +265,8 @@ const FUNCS: Record<string, (a: Arg[]) => Value | null> = {
     const ok = passing(a);
     return avg(flat([s]).filter((v, i): v is number => typeof v === 'number' && ok(i)));
   },
-  COUNTBLANK: (a) => flat(a).filter((v) => v === null || v === '').length,
+  COUNTBLANK: (a) =>
+    flat(a).filter((v) => v === null || v === '').length + a.reduce<number>((t, r) => t + unread(r), 0),
   SUMPRODUCT: (a) => {
     const lists = a.map((x) => flat([x]));
     return lists[0].reduce<number>(
@@ -278,20 +296,33 @@ const FUNCS: Record<string, (a: Arg[]) => Value | null> = {
     const g = (1 + r) ** k;
     return (-r * (p * g + f)) / ((g - 1) * (truthy(start) ? 1 + r : 1));
   },
-  MID: ([x, from, n]) => toStr(x).substr(toNum(from) - 1, toNum(n)),
+  MID: ([x, from, n]) => {
+    if (toNum(from) < 1 || toNum(n) < 0) throw new CellError('#VALUE!');
+    return toStr(x).slice(toNum(from) - 1, toNum(from) - 1 + toNum(n));
+  },
   FIND: ([t, x, from = 1]) => {
     const at = toStr(x).indexOf(toStr(t), toNum(from) - 1);
     if (at < 0) throw new CellError('#VALUE!');
     return at + 1;
   },
   SEARCH: ([t, x, from = 1]) => {
+    const start = toNum(from) - 1;
     const at = toStr(x)
-      .toLowerCase()
-      .indexOf(toStr(t).toLowerCase(), toNum(from) - 1);
+      .slice(start)
+      .search(new RegExp(pattern(toStr(t)).source.slice(1, -1), 'is'));
     if (at < 0) throw new CellError('#VALUE!');
-    return at + 1;
+    return start + at + 1;
   },
-  SUBSTITUTE: ([x, a, b]) => (toStr(a) ? toStr(x).split(toStr(a)).join(toStr(b)) : toStr(x)),
+  SUBSTITUTE: ([x, a, b, nth]) => {
+    if (!toStr(a)) return toStr(x);
+    const parts = toStr(x).split(toStr(a));
+    if (nth === undefined) return parts.join(toStr(b));
+    const n = toNum(nth);
+    if (n < 1) throw new CellError('#VALUE!');
+    return n < parts.length
+      ? parts.slice(0, n).join(toStr(a)) + toStr(b) + parts.slice(n).join(toStr(a))
+      : toStr(x);
+  },
   PROPER: ([x]) =>
     toStr(x)
       .toLowerCase()
@@ -321,11 +352,14 @@ const FUNCS: Record<string, (a: Arg[]) => Value | null> = {
     const [a, b] = [ymd(start), ymd(end)];
     const months = (b[0] - a[0]) * 12 + b[1] - a[1] - (b[2] < a[2] ? 1 : 0);
     const u = toStr(unit).toUpperCase();
+    if (u === 'YM') return months % 12;
+    if (u === 'MD') return days(end) - days(addMonths(start, months));
+    if (u === 'YD') return days(end) - days(addMonths(start, Math.floor(months / 12) * 12));
     return u === 'Y' ? Math.floor(months / 12) : u === 'M' ? months : days(end) - days(start);
   },
   EDATE: ([d, n]) => addMonths(d, toNum(n)),
   EOMONTH: ([d, n]) => addMonths(d, toNum(n), true),
-  ROWS: ([r]) => grid(r).length,
+  ROWS: ([r]) => grid(r).length + unread(r) / grid(r)[0].length,
   COLUMNS: ([r]) => grid(r)[0].length,
   INDEX: ([r, row, col]) => {
     const g = grid(r);
@@ -350,7 +384,7 @@ const FUNCS: Record<string, (a: Arg[]) => Value | null> = {
     if (at < 0) throw new CellError('#N/A');
     return pick(g[toNum(row) - 1]?.[at]);
   },
-  VLOOKUP: ([key, table, col, near = false]) => {
+  VLOOKUP: ([key, table, col, near = true]) => {
     if (!Array.isArray(table)) throw new CellError('#VALUE!');
     const first = table.map((r) => r[0]);
     let at = position(key, first, 0);
@@ -420,7 +454,7 @@ export function evaluator(cells: Cells, others: Record<string, Cells> = {}): (id
     try {
       const v = run(tokenize(raw.slice(1)), own);
       if (typeof v === 'number' && !Number.isFinite(v)) throw new CellError('#NUM!');
-      res = { value: typeof v === 'number' ? parseFloat(v.toPrecision(14)) : v };
+      res = { value: typeof v === 'number' ? clean(v) : v };
     } catch (e) {
       res = { value: null, error: e instanceof CellError ? e.message : '#ERROR!' };
     }
@@ -474,21 +508,28 @@ export function evaluator(cells: Cells, others: Record<string, Cells> = {}): (id
       }
     };
     const mul = (): Arg => {
-      let a = neg();
+      let a = pow();
       for (;;) {
-        if (eat('*')) a = toNum(a) * toNum(neg());
+        if (eat('*')) a = toNum(a) * toNum(pow());
         else if (eat('/')) {
-          const d = toNum(neg());
+          const d = toNum(pow());
           if (d === 0) throw new CellError('#DIV/0!');
           a = toNum(a) / d;
         } else return a;
       }
     };
-    const neg = (): Arg => (eat('-') ? -toNum(neg()) : eat('+') ? neg() : pow());
+    // As in Excel, the sign goes first and powers run from left to right: -2^2 is 4 and 2^3^2 is 64.
     const pow = (): Arg => {
+      let a = sign();
+      while (eat('^')) a = toNum(a) ** toNum(sign());
+      return a;
+    };
+    const sign = (): Arg => {
+      if (eat('-')) return -toNum(sign());
+      if (eat('+')) return sign();
       let a = atom();
       while (eat('%')) a = toNum(a) / 100;
-      return eat('^') ? toNum(a) ** toNum(neg()) : a;
+      return a;
     };
     /** Skip one argument without evaluating it (for IF and IFERROR). */
     const skip = () => {
@@ -520,6 +561,7 @@ export function evaluator(cells: Cells, others: Record<string, Cells> = {}): (id
             row.push(read(cellId(c, r), from));
           out.push(row);
         }
+        below.set(out, bottom - last);
         return out;
       }
       if (k.t === 'op' && k.v === '(') {
