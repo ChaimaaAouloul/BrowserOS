@@ -60,8 +60,8 @@ export default function About() {
       </p>
       <p className="mt-3 text-[0.8125rem] text-muted">
         Icons, wallpapers and sounds are original and drawn or synthesised in code. Interface symbols by
-        Lucide (ISC). Fonts: Onest, Nunito, Chakra Petch, Space Grotesk, Pixelify Sans and VT323 (OFL).
-        Country data by mledoze/countries (ODbL) and Natural Earth (public domain).
+        Lucide (ISC). Fonts: Onest, Nunito, Chakra Petch, Space Grotesk, Pixelify Sans, VT323 and Vazirmatn
+        (OFL). Country data by mledoze/countries (ODbL) and Natural Earth (public domain).
       </p>
       <p className="mt-2 text-[0.8125rem] text-muted">
         BrowserOS is a desktop that runs in a web page, not a computer operating system.

@@ -4,7 +4,7 @@ What is planned, roughly in order. Nothing here is promised for a date.
 
 ## Next
 
-- Translations: French and Spanish are done; Arabic (right to left) is next
+- Translations: Arabic, French and Spanish are done; a native speaker should review Arabic and Spanish
 - A pass on real iPhones and iPads
 
 ## Later

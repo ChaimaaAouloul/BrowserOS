@@ -1,8 +1,8 @@
 import { createElement, Fragment, type ReactNode } from 'react';
 
 /** Interface languages. English is the source; the others are dictionaries in this folder. */
-export const LANGUAGES = { en: 'English', es: 'Español', fr: 'Français' } as const;
-export type Language = keyof typeof LANGUAGES | 'ar'; // Arabic is being written, so it is not offered yet.
+export const LANGUAGES = { en: 'English', ar: 'العربية', es: 'Español', fr: 'Français' } as const;
+export type Language = keyof typeof LANGUAGES;
 
 function chosen(): Language {
   try {

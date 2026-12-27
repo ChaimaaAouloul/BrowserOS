@@ -657,3 +657,11 @@ progress::-moz-progress-bar {
 :lang(ar) * {
   letter-spacing: 0 !important;
 }
+
+/* What people type decides its own direction, whatever the language of the interface. */
+input:not([type='range']),
+textarea,
+[contenteditable='true'] :is(p, h1, h2, h3, li, blockquote, pre),
+.book-text :is(p, h1, h2, h3, li, blockquote, pre) {
+  unicode-bidi: plaintext;
+}

@@ -18,7 +18,7 @@
   "Your entire digital world. One browser tab.": "Todo tu mundo digital. En una pestaña del navegador.",
   "Free and open source under the MIT licence. {0}": "Libre y de código abierto, con licencia MIT. {0}",
   "Source code": "Código fuente",
-  "Icons, wallpapers and sounds are original and drawn or synthesised in code. Interface symbols by Lucide (ISC). Fonts: Onest, Nunito, Chakra Petch, Space Grotesk, Pixelify Sans and VT323 (OFL). Country data by mledoze/countries (ODbL) and Natural Earth (public domain).": "Los iconos, fondos y sonidos son originales, dibujados o sintetizados en código. Símbolos de la interfaz de Lucide (ISC). Tipografías: Onest, Nunito, Chakra Petch, Space Grotesk, Pixelify Sans y VT323 (OFL). Datos de países de mledoze/countries (ODbL) y Natural Earth (dominio público).",
+  "Icons, wallpapers and sounds are original and drawn or synthesised in code. Interface symbols by Lucide (ISC). Fonts: Onest, Nunito, Chakra Petch, Space Grotesk, Pixelify Sans, VT323 and Vazirmatn (OFL). Country data by mledoze/countries (ODbL) and Natural Earth (public domain).": "Los iconos, fondos y sonidos son originales, dibujados o sintetizados en código. Símbolos de la interfaz de Lucide (ISC). Tipografías: Onest, Nunito, Chakra Petch, Space Grotesk, Pixelify Sans, VT323 y Vazirmatn (OFL). Datos de países de mledoze/countries (ODbL) y Natural Earth (dominio público).",
   "BrowserOS is a desktop that runs in a web page, not a computer operating system.": "BrowserOS es un escritorio que funciona en una página web, no un sistema operativo de ordenador.",
   "{0} of {1} unlocked": "{0} de {1} desbloqueados",
   "Progress": "Progreso",
@@ -3716,5 +3716,9 @@
   "kilojoule": "kilojulio",
   "calorie": "caloría",
   "kilocalorie": "kilocaloría",
-  "New York": "Nueva York"
+  "New York": "Nueva York",
+  "Day\u0004aquarium": "Día",
+  "Day\u0004cozy-room": "Día",
+  "Space\u0004passwords": "Espacio",
+  "Volume\u0004units": "Volumen"
 }

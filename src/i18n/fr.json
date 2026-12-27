@@ -234,7 +234,7 @@
   "Your entire digital world. One browser tab.": "Tout votre monde numérique dans un seul onglet.",
   "Free and open source under the MIT licence. {0}": "Libre et gratuit, sous licence MIT. {0}",
   "Source code": "Code source",
-  "Icons, wallpapers and sounds are original and drawn or synthesised in code. Interface symbols by Lucide (ISC). Fonts: Onest, Nunito, Chakra Petch, Space Grotesk, Pixelify Sans and VT323 (OFL). Country data by mledoze/countries (ODbL) and Natural Earth (public domain).": "Les icônes, fonds d’écran et sons sont originaux, dessinés ou synthétisés par le code. Symboles de l’interface : Lucide (ISC). Polices : Onest, Nunito, Chakra Petch, Space Grotesk, Pixelify Sans et VT323 (OFL). Données des pays : mledoze/countries (ODbL) et Natural Earth (domaine public).",
+  "Icons, wallpapers and sounds are original and drawn or synthesised in code. Interface symbols by Lucide (ISC). Fonts: Onest, Nunito, Chakra Petch, Space Grotesk, Pixelify Sans, VT323 and Vazirmatn (OFL). Country data by mledoze/countries (ODbL) and Natural Earth (public domain).": "Les icônes, fonds d’écran et sons sont originaux, dessinés ou synthétisés par le code. Symboles de l’interface : Lucide (ISC). Polices : Onest, Nunito, Chakra Petch, Space Grotesk, Pixelify Sans, VT323 et Vazirmatn (OFL). Données des pays : mledoze/countries (ODbL) et Natural Earth (domaine public).",
   "BrowserOS is a desktop that runs in a web page, not a computer operating system.": "BrowserOS est un bureau qui fonctionne dans une page web, pas un système d’exploitation.",
   "{0} of {1} unlocked": "{0} sur {1} débloqués",
   "Progress": "Progression",
@@ -468,7 +468,7 @@
   "Game over": "Partie terminée",
   "{0} points, {1} lines.": "{0} points, {1} lignes.",
   "Left": "Gauche",
-  "Turn": "Trait",
+  "Turn": "Tourner",
   "Down": "Bas",
   "Drop": "Lâcher",
   "Falling blocks, {0} lines, score {1}": "Chute de blocs, {0} lignes, score {1}",
@@ -3535,5 +3535,9 @@
   "Numbers": "Chiffres",
   "Turn\u0004chess": "Trait",
   "Length\u0004units": "Longueur",
-  "Length\u0004breathing": "Durée"
+  "Length\u0004breathing": "Durée",
+  "Day\u0004aquarium": "Jour",
+  "Day\u0004cozy-room": "Jour",
+  "Space\u0004passwords": "Espace",
+  "Volume\u0004units": "Volume"
 }

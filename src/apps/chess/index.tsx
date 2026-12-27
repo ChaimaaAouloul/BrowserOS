@@ -215,7 +215,7 @@ export default function ChessApp() {
   const top: Color = flipped ? 'w' : 'b';
   return (
     <Game
-      stats={[['Turn', tr(over ? 'Over' : g.turn() === 'w' ? 'White' : 'Black')]]}
+      stats={[[tr('Turn\u0004chess'), tr(over ? 'Over' : g.turn() === 'w' ? 'White' : 'Black')]]}
       level={level}
       levels={LEVELS}
       onLevel={(l) => newGame({ level: l })}

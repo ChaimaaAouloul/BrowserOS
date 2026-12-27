@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { allKeys } from '../../i18n/keys.mjs';
 import { transform } from '../../i18n/transform.mjs';
+import ar from '@/i18n/ar.json';
 import es from '@/i18n/es.json';
 import fr from '@/i18n/fr.json';
 
@@ -30,7 +31,7 @@ describe('translation', () => {
     expect(code).toContain('Draw\\u0004pdf');
     expect(dict['Draw\u0004pdf']).not.toBe(dict.Draw);
   });
-  it.each(Object.entries({ es, fr }))(
+  it.each(Object.entries({ ar, es, fr }))(
     'has every sentence in %s',
     (_, d) => {
       const missing = [...allKeys()]
@@ -41,10 +42,14 @@ describe('translation', () => {
     },
     30_000,
   );
-  it.each(Object.entries({ es, fr }))('keeps the values inside sentences in %s', (_, d) => {
-    expect(Object.entries(d).filter(([k, v]) => holes(k) !== holes(v))).toEqual([]);
+  it.each(Object.entries({ ar, es, fr }))('keeps the values inside sentences in %s', (l, d) => {
+    // Arabic does not form plurals with an "s", so it may drop that value.
+    const same = (k: string) => (l === 'ar' ? k.replace(/(?<=\p{Ll})\{\d\}/gu, '') : k);
+    expect(
+      Object.entries(d).filter(([k, v]) => holes(k) !== holes(v) && holes(same(k)) !== holes(v)),
+    ).toEqual([]);
   });
-  it.each(Object.entries({ es, fr }))('keeps the parts of quiz questions and lists in %s', (_, d) => {
+  it.each(Object.entries({ ar, es, fr }))('keeps the parts of quiz questions and lists in %s', (_, d) => {
     const parts = (s: string) => [s.split('|').length, s.split('\n').length].join();
     const many = Object.entries(d).filter(([k]) => k.includes('|') || k.includes('\n'));
     expect(many.filter(([k, v]) => parts(k) !== parts(v)).map(([k]) => k)).toEqual([]);

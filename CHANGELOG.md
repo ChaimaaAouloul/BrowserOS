@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- BrowserOS speaks French and Spanish: it follows the language of the browser, or your choice in Settings
+- BrowserOS speaks Arabic, French and Spanish: it follows the language of the browser, or your choice in Settings
 - Backup can copy your files into a real folder of the computer and keep it up to date (Chrome, Edge and similar)
 - Backups can be protected with a password
 - Drop or import a whole folder: its structure is kept

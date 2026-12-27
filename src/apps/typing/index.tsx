@@ -25,7 +25,9 @@ const build = (lesson: string) => {
 const ROWS =
   lang === 'fr'
     ? ['1234567890', 'azertyuiop', 'qsdfghjklm', 'wxcvbn,;:']
-    : ['1234567890', 'qwertyuiop', lang === 'es' ? 'asdfghjklñ' : 'asdfghjkl;', 'zxcvbnm,.'];
+    : lang === 'ar'
+      ? ['1234567890', 'ضصثقفغعهخحجد', 'شسيبلاتنمكط', 'ئءؤرﻻىةوزظ']
+      : ['1234567890', 'qwertyuiop', lang === 'es' ? 'asdfghjklñ' : 'asdfghjkl;', 'zxcvbnm,.'];
 /** Other languages practise with the words of their own texts. */
 const PRACTICE =
   lang === 'en'
@@ -88,7 +90,7 @@ export default function Typing() {
           label="Length"
           value={secs}
           onChange={(s) => reset(s)}
-          options={TIMES.map((v) => ({ value: v, label: `${v} s` }))}
+          options={TIMES.map((v) => ({ value: v, label: tr('{0} s').replace('{0}', String(v)) }))}
         />
         <select
           aria-label="Exercise"
@@ -162,7 +164,9 @@ export default function Typing() {
                     ? 'text-fg'
                     : 'bg-danger/15 text-danger underline'
                   : 'text-muted',
-                i === typed.length && 'border-s-2 border-accent bg-tint text-fg!',
+                i === typed.length &&
+                  // A border would cut an Arabic word at the cursor.
+                  (lang === 'ar' ? 'bg-accent/30 text-fg!' : 'border-s-2 border-accent bg-tint text-fg!'),
               )}
             >
               {c}
@@ -188,6 +192,7 @@ export default function Typing() {
       </div>
       <div
         aria-hidden
+        dir="ltr"
         className="hidden flex-none gap-1 border-t border-line bg-sunken p-3 @xl:grid pointer-coarse:hidden"
       >
         {ROWS.map((r, y) => (

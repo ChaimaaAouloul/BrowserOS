@@ -68,3 +68,27 @@ test.describe('in Spanish', () => {
     expect(errors).toEqual([]);
   });
 });
+
+test.describe('in Arabic', () => {
+  test.use({ locale: 'ar' });
+  test('the desktop runs from right to left', async ({ page }) => {
+    const errors = watch(page);
+    await start(page);
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+    const width = page.viewportSize()!.width;
+    const icon = (await page.locator('[data-icon]').first().boundingBox())!;
+    expect(icon.x).toBeGreaterThan(width / 2);
+    await page.goto('/?app=tasks');
+    const t = win(page, 'tasks');
+    await t.getByLabel('مهمة جديدة').fill('شراء الخبز غدا !!');
+    await page.keyboard.press('Enter');
+    await expect(t.getByText('شراء الخبز', { exact: true })).toBeVisible();
+    await page.goto('/?app=calculator');
+    const c = win(page, 'calculator');
+    const [seven, eight] = await Promise.all(
+      ['7', '8'].map((n) => c.getByRole('button', { name: n, exact: true }).boundingBox()),
+    );
+    expect(seven!.x).toBeLessThan(eight!.x);
+    expect(errors).toEqual([]);
+  });
+});

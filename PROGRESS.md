@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-27 11:19 CET — Arabic
+
+- The interface speaks Arabic, about 4,000 texts written by hand, from right to left. Not reviewed by a native speaker yet
+- What people type sets its own direction: an English word in the Arabic desktop, or an Arabic note in the English one, reads the right way
+- Typing has Arabic texts, lessons and keyboard; Tasks understands "اليوم" and "غدا"
+- Found on the way: in French, the "Turn" button of Falling Blocks said "Trait"
+
 ## 2026-12-27 11:02 CET — Right to left
 
 - Layout ready for languages written from right to left: windows, panels, menus, icons and widgets mirror themselves; keyboards, boards, notes, sheets and books keep their real left
