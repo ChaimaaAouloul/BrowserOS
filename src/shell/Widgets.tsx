@@ -281,7 +281,7 @@ function WorldClockWidget() {
     <div className="w-56 p-3 text-sm">
       {zones.slice(0, 5).map((z) => (
         <p key={z} className="flex justify-between px-1 py-1">
-          <span>{z.split('/').pop()!.replace(/_/g, ' ')}</span>
+          <span>{tr(z.split('/').pop()!.replace(/_/g, ' '))}</span>
           <span className="font-semibold tabular-nums">
             {now.toLocaleTimeString(undefined, { timeZone: z, hour: '2-digit', minute: '2-digit' })}
           </span>

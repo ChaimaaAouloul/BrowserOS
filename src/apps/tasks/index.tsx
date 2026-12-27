@@ -57,9 +57,11 @@ export default function Tasks() {
     const bang = /(?:^|\s)(!{1,3})(?=\s|$)/.exec(title);
     if (bang) title = title.replace(bang[0], ' ').trim();
     let due: string | null = view === '@today' ? today : null;
-    const day = /\s(today|tomorrow|aujourd['’]hui|demain)$/i.exec(` ${title}`)?.[1].toLowerCase();
+    const day = /\s(today|tomorrow|aujourd['’]hui|demain|hoy|(?<!la )mañana)$/i
+      .exec(` ${title}`)?.[1]
+      .toLowerCase();
     if (day && title.toLowerCase() !== day) {
-      due = /^(today|auj)/.test(day) ? today : dayKey(addDays(new Date(), 1));
+      due = /^(today|auj|hoy)/.test(day) ? today : dayKey(addDays(new Date(), 1));
       title = title.slice(0, -day.length).trim();
     }
     setTasks((l) => [

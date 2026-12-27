@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { allKeys } from '../../i18n/keys.mjs';
 import { transform } from '../../i18n/transform.mjs';
+import es from '@/i18n/es.json';
 import fr from '@/i18n/fr.json';
 
 const dict = fr as Record<string, string>;
@@ -29,15 +30,24 @@ describe('translation', () => {
     expect(code).toContain('Draw\\u0004pdf');
     expect(dict['Draw\u0004pdf']).not.toBe(dict.Draw);
   });
-  it('has every sentence in French', () => {
-    const missing = [...allKeys()]
-      .filter(([k, file]) => file !== 'countries' && !(k in dict) && /^\p{Lu}[^<>#:;/]*? \p{Ll}{2,}/u.test(k))
-      .map(([k, file]) => `${file}: ${k}`)
-      .filter((k) => !/Lorem ipsum|sans-serif|Pixel art/.test(k));
-    expect(missing).toEqual([]);
-  }, 30_000);
-  it('keeps the values inside translated sentences', () => {
-    expect(Object.entries(dict).filter(([k, v]) => holes(k) !== holes(v))).toEqual([]);
+  it.each(Object.entries({ es, fr }))(
+    'has every sentence in %s',
+    (_, d) => {
+      const missing = [...allKeys()]
+        .filter(([k, file]) => file !== 'countries' && !(k in d) && /^\p{Lu}[^<>#:;/]*? \p{Ll}{2,}/u.test(k))
+        .map(([k, file]) => `${file}: ${k}`)
+        .filter((k) => !/Lorem ipsum|sans-serif|Pixel art|Drum and bass/.test(k));
+      expect(missing).toEqual([]);
+    },
+    30_000,
+  );
+  it.each(Object.entries({ es, fr }))('keeps the values inside sentences in %s', (_, d) => {
+    expect(Object.entries(d).filter(([k, v]) => holes(k) !== holes(v))).toEqual([]);
+  });
+  it.each(Object.entries({ es, fr }))('keeps the parts of quiz questions and lists in %s', (_, d) => {
+    const parts = (s: string) => [s.split('|').length, s.split('\n').length].join();
+    const many = Object.entries(d).filter(([k]) => k.includes('|') || k.includes('\n'));
+    expect(many.filter(([k, v]) => parts(k) !== parts(v)).map(([k]) => k)).toEqual([]);
   });
   it('gives every choice in a list a value, or the translated word would be saved', () => {
     const files = import.meta.glob('/src/**/*.tsx', { query: '?raw', import: 'default', eager: true });

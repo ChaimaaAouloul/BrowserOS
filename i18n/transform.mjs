@@ -204,6 +204,9 @@ export function transform(code, id) {
       return visit(v);
     }
     if (ts.isPropertyAssignment(n)) {
+      // { 'Home row': … }: names like these are shown too.
+      if ((list || all) && /^\p{Lu}/u.test(propName(n.name)) && hasWords(propName(n.name)))
+        keys.add(propName(n.name));
       if (PROPS.has(propName(n.name))) return show(n.initializer);
       const id = isStr(n.initializer) && !/^\p{Lu}| /u.test(n.initializer.text);
       return all && !id ? show(n.initializer) : visit(n.initializer);

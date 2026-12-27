@@ -28,15 +28,15 @@ const board = (name: string, cards: Card[] = []): Board => ({
   id: uid(),
   name,
   columns: [
-    { id: uid(), name: 'To do', cards },
-    { id: uid(), name: 'Doing', cards: [] },
-    { id: uid(), name: 'Done', cards: [] },
+    { id: uid(), name: tr('To do'), cards },
+    { id: uid(), name: tr('Doing'), cards: [] },
+    { id: uid(), name: tr('Done'), cards: [] },
   ],
 });
 
 export default function Kanban() {
   const [boards, setBoards] = useAppData<Board[]>('kanban.boards', [
-    board('My board', [card('Drag this card to “Doing”', '#4f9fc4'), card('Click a card to add notes')]),
+    board(tr('My board'), [card('Drag this card to “Doing”', '#4f9fc4'), card('Click a card to add notes')]),
   ]);
   const [current, setCurrent] = useAppData('kanban.current', '');
   const [edit, setEdit] = useState<{ col: string; card: Card } | null>(null);

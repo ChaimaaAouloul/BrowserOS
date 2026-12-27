@@ -1,7 +1,7 @@
 import { createElement, Fragment, type ReactNode } from 'react';
 
 /** Interface languages. English is the source; the others are dictionaries in this folder. */
-export const LANGUAGES = { en: 'English', fr: 'Français' } as const;
+export const LANGUAGES = { en: 'English', es: 'Español', fr: 'Français' } as const;
 export type Language = keyof typeof LANGUAGES;
 
 function chosen(): Language {
@@ -17,8 +17,11 @@ function chosen(): Language {
 export const lang = chosen();
 // Loaded before any other module runs, so texts in constants are translated too.
 const SECOND = '\u0004'; // Between a word and the app where it has another meaning, see i18n/context.mjs.
-const dict: Record<string, string> =
-  lang === 'fr' ? ((await import('./fr.json')).default as Record<string, string>) : {};
+const FILES: Record<Exclude<Language, 'en'>, () => Promise<{ default: unknown }>> = {
+  es: () => import('./es.json'),
+  fr: () => import('./fr.json'),
+};
+const dict = lang === 'en' ? {} : ((await FILES[lang]()).default as Record<string, string>);
 if (typeof document !== 'undefined') document.documentElement.lang = lang;
 
 /** For a text held in a variable. Use it for the app's own words only, never for what people wrote. */

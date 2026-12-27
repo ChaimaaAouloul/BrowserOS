@@ -50,3 +50,21 @@ test('a new card in Boards', async ({ page }) => {
   await expect(k.getByText('Acheter des fleurs')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test.describe('in Spanish', () => {
+  test.use({ locale: 'es-ES' });
+  test('the desktop and the quick task work', async ({ page }) => {
+    const errors = watch(page);
+    await start(page);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+    await page.goto('/?app=tasks');
+    const t = win(page, 'tasks');
+    await t.getByLabel('Nueva tarea').fill('Comprar pan mañana !!');
+    await page.keyboard.press('Enter');
+    await expect(t.getByText('Comprar pan', { exact: true })).toBeVisible();
+    await t.getByLabel('Nueva tarea').fill('Llamar a Ana por la mañana');
+    await page.keyboard.press('Enter');
+    await expect(t.getByText('Llamar a Ana por la mañana')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+});

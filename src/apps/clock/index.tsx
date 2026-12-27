@@ -114,7 +114,7 @@ function World() {
           <li key={z} className="flex items-center gap-4 py-2">
             <Dial date={parts(now, z)} size={46} />
             <div className="min-w-0 flex-1">
-              <p className="truncate font-medium">{z.split('/').pop()!.replace(/_/g, ' ')}</p>
+              <p className="truncate font-medium">{tr(z.split('/').pop()!.replace(/_/g, ' '))}</p>
               <p className="text-[0.8125rem] text-muted">
                 {now.toLocaleDateString(undefined, { timeZone: z, weekday: 'long' })} · {offset(z)}
               </p>

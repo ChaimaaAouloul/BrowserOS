@@ -1,3 +1,4 @@
+// i18n: list
 /** Small Verlet engine: round particles joined by sticks. */
 export interface P {
   x: number;

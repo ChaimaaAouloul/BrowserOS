@@ -36,7 +36,7 @@ Because the data is only on your device, clearing the site's data deletes it. Ma
 
 Sixteen themes, wallpapers drawn in code, widgets, a dock or a taskbar, sounds, text size. Share your whole desktop as a link: it carries the look and never your files.
 
-The interface speaks English and French. It follows your browser, or your choice in Settings. [Adding a language](CONTRIBUTING.md) is one file of texts.
+The interface speaks English, French and Spanish. It follows your browser, or your choice in Settings. [Adding a language](CONTRIBUTING.md) is one file of texts.
 
 |                                                                                       |                                                                                        |
 | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |

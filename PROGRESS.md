@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-27 10:56 CET — Spanish
+
+- The interface speaks Spanish too: about 3,700 texts written by hand, with the quiz bank, recipes, story and typing texts. Not reviewed by a native speaker yet
+- Words missing in French found on the way: physics scenes, typing lessons, scales, the first board and recipe tags. Names of object keys are now listed too, so the test sees them
+- Tasks understands "hoy" and "mañana", and leaves "por la mañana" alone
+- Random clicks in French: 91 apps on a computer and 91 on a phone screen, no crash
+
 ## 2026-12-27 10:32 CET — Copy to a folder of the computer
 
 - Backup can copy files into a real folder of the computer (Chrome, Edge): one way, inside a new folder it makes itself, never deleting; it follows changes while BrowserOS is open. Tested in Chromium with the browser's private folder standing in for a disk folder; the real folder dialog was not exercised

@@ -25,7 +25,7 @@ const build = (lesson: string) => {
 const ROWS =
   lang === 'fr'
     ? ['1234567890', 'azertyuiop', 'qsdfghjklm', 'wxcvbn,;:']
-    : ['1234567890', 'qwertyuiop', 'asdfghjkl;', 'zxcvbnm,.'];
+    : ['1234567890', 'qwertyuiop', lang === 'es' ? 'asdfghjklñ' : 'asdfghjkl;', 'zxcvbnm,.'];
 /** Other languages practise with the words of their own texts. */
 const PRACTICE =
   lang === 'en'

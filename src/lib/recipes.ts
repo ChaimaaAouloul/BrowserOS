@@ -45,7 +45,7 @@ const r = (
   name: tr(name),
   minutes,
   serves,
-  tags: tags.split(',').map(tr),
+  tags: tr(tags).split(','),
   ingredients: tr(ingredients)
     .split(';')
     .map((s) => s.trim()),
