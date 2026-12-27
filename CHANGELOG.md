@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: bold or italic chosen before the first letter was lost when the paragraph was aligned, and the buttons did not show it
 - Fixed: entries of menus did not answer the mouse or a finger, only the keyboard
 - Documents opens and writes Word files (.docx), and has tables and page breaks
 - Sheets opens and writes Excel files (.xlsx), with several sheets, sorting, added and deleted rows and columns, dates and 45 more functions

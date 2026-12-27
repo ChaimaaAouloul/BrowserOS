@@ -2,6 +2,9 @@
 import { tr } from '@/i18n';
 import DOMPurify from 'dompurify';
 import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
   Bold,
   Heading1,
   Heading2,
@@ -123,6 +126,16 @@ async function embed(blob: Blob): Promise<string> {
   });
 }
 
+const INLINE = ['bold', 'italic', 'underline', 'strikeThrough'];
+const STATES = [
+  ...INLINE,
+  'insertUnorderedList',
+  'insertOrderedList',
+  'justifyLeft',
+  'justifyCenter',
+  'justifyRight',
+];
+
 export function RichText({
   docKey,
   html,
@@ -151,18 +164,13 @@ export function RichText({
     // Only reload when switching documents: typing must not reset the caret.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [docKey]);
+  const look = () => setOn(Object.fromEntries(STATES.map((c) => [c, document.queryCommandState(c)])));
   useEffect(() => {
     const f = () => {
       const s = getSelection();
       if (!s?.rangeCount || !ref.current?.contains(s.anchorNode)) return;
       range.current = s.getRangeAt(0).cloneRange();
-      setOn(
-        Object.fromEntries(
-          ['bold', 'italic', 'underline', 'strikeThrough', 'insertUnorderedList', 'insertOrderedList'].map(
-            (c) => [c, document.queryCommandState(c)],
-          ),
-        ),
-      );
+      look();
     };
     document.addEventListener('selectionchange', f);
     return () => document.removeEventListener('selectionchange', f);
@@ -177,8 +185,15 @@ export function RichText({
       s.addRange(range.current);
     }
     document.execCommand('styleWithCSS', false, 'true');
+    // Bold chosen before the first letter is lost when the paragraph changes, so it is chosen again.
+    const chosen = getSelection()?.isCollapsed
+      ? INLINE.map((x) => [x, document.queryCommandState(x)] as const)
+      : [];
     document.execCommand(c, false, v);
+    if (/^(justify|formatBlock)/.test(c))
+      for (const [x, was] of chosen) if (document.queryCommandState(x) !== was) document.execCommand(x);
     emit();
+    look();
   };
   const caretIn = (el: Node) => {
     const s = getSelection()!;
@@ -243,8 +258,17 @@ export function RichText({
         {b('italic', 'Italic', Italic)}
         {b('underline', 'Underline', Underline)}
         {b('strikeThrough', 'Strikethrough', Strikethrough)}
-        {act('Highlight', Highlighter, () => cmd('hiliteColor', '#fbe38a'))}
+        {act('Highlight', Highlighter, () =>
+          cmd(
+            'hiliteColor',
+            /251, 227, 138/.test(document.queryCommandValue('hiliteColor')) ? 'transparent' : '#fbe38a',
+          ),
+        )}
         <Divider />
+        {paper && b('justifyLeft', 'Align left', AlignLeft)}
+        {paper && b('justifyCenter', 'Centre', AlignCenter)}
+        {paper && b('justifyRight', 'Align right', AlignRight)}
+        {paper && <Divider />}
         {b('insertUnorderedList', 'Bulleted list', List)}
         {b('insertOrderedList', 'Numbered list', ListOrdered)}
         {act('Quote', Quote, () => block('blockquote'))}

@@ -1,16 +1,6 @@
 // i18n: list
 import { lang, tr } from '@/i18n';
-import {
-  AlignCenter,
-  AlignLeft,
-  AlignRight,
-  FilePlus,
-  FolderOpen,
-  Printer,
-  Save,
-  SquareSplitVertical,
-  Table,
-} from 'lucide-react';
+import { FilePlus, FolderOpen, Printer, Save, SquareSplitVertical, Table } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { readDocx, writeDocx } from '@/lib/docx';
 import { openMenu, saveAs, toast, toastError, uid, useDocument } from '@/os/sdk';
@@ -81,10 +71,6 @@ export default function Documents() {
     };
     document.body.append(f);
   };
-  const align = (v: string) => {
-    document.execCommand('styleWithCSS', false, 'true');
-    document.execCommand(v);
-  };
   if (doc.loading) return <Loading what="Opening document" />;
   return (
     <div className="flex h-full flex-col">
@@ -150,28 +136,6 @@ export default function Documents() {
             >
               Export
             </Button>
-            <Divider />
-            <Button
-              tone="ghost"
-              aria-label="Align left"
-              icon={<AlignLeft size={16} />}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => align('justifyLeft')}
-            />
-            <Button
-              tone="ghost"
-              aria-label="Centre"
-              icon={<AlignCenter size={16} />}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => align('justifyCenter')}
-            />
-            <Button
-              tone="ghost"
-              aria-label="Align right"
-              icon={<AlignRight size={16} />}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => align('justifyRight')}
-            />
             <Divider />
             <Button
               tone="ghost"

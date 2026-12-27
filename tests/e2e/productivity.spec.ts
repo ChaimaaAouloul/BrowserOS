@@ -210,3 +210,18 @@ test('sheets: several sheets, sorting, new rows, and a trip through Excel', asyn
   await expect(w.locator('#A1')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test('documents: looks chosen before typing are kept and shown', async ({ page }) => {
+  await start(page, { widgets: [] });
+  await open(page, 'Documents');
+  const w = win(page, 'documents');
+  for (const name of ['Bold', 'Italic', 'Centre']) await w.getByRole('button', { name, exact: true }).click();
+  for (const name of ['Bold', 'Italic', 'Centre'])
+    await expect(w.getByRole('button', { name, exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.type('Hello');
+  const look = await w.getByText('Hello').evaluate((e) => {
+    const s = getComputedStyle(e);
+    return [s.fontWeight, s.fontStyle, s.textAlign];
+  });
+  expect(look).toEqual(['700', 'italic', 'center']);
+});

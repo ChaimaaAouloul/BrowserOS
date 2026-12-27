@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-27 12:41 CET — Every button pressed
+
+- A check now presses every button of the 91 apps with a real mouse and lists those after which nothing happens. What is left is normal (a new game on a new board, black pieces on white's turn)
+- It found two faults in Documents, both fixed: bold or italic chosen before the first letter was lost when aligning, and the toolbar did not show what is on
+- Highlight can be switched off again
+
 ## 2026-12-27 12:36 CET — Documentation
 
 - README and website say which files open here, in four languages; the README no longer says the interface is only in English
