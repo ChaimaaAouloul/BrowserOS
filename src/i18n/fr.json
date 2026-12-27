@@ -3791,5 +3791,12 @@
   "This browser may leave them out when it prints. The Word file has them.": "Ce navigateur peut les omettre à l’impression. Le fichier Word les contient.",
   "{0} could not be loaded": "Impossible de charger {0}",
   "BrowserOS may have been updated since you opened it. Load it again to get the new version.": "BrowserOS a peut-être été mis à jour depuis son ouverture. Rechargez-le pour obtenir la nouvelle version.",
-  "Load again": "Recharger"
+  "Load again": "Recharger",
+  "Continue the series": "Continuer la série",
+  "Let all rows scroll": "Faire défiler toutes les lignes",
+  "Let all columns scroll": "Faire défiler toutes les colonnes",
+  "Keep row 1 in view": "Garder la ligne 1 visible",
+  "Keep rows 1 to {0} in view": "Garder les lignes 1 à {0} visibles",
+  "Keep column A in view": "Garder la colonne A visible",
+  "Keep columns A to {0} in view": "Garder les colonnes A à {0} visibles"
 }

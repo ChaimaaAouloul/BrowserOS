@@ -143,6 +143,16 @@ describe('top and bottom of every page', () => {
   });
 });
 describe('excel workbooks', () => {
+  it('keep what stays in view', () => {
+    for (const frozen of [
+      [0, 1],
+      [2, 0],
+      [1, 3],
+    ] as [number, number][]) {
+      const s = { name: 'S', cells: { A1: 'x' }, styles: {}, widths: {}, frozen };
+      expect(readXlsx(writeXlsx([s])).sheets[0].frozen).toEqual(frozen);
+    }
+  });
   it('keep texts, numbers, dates, formulas, looks and widths', () => {
     const a = sheet(
       'Plan',

@@ -496,3 +496,51 @@ test('header and page numbers: set, kept in the file, in the printed page', asyn
   expect(html).toContain('@top-left{content:"Yearly report"');
   expect(html).toContain('counter(pages)');
 });
+
+test('sheets: pull a corner to carry on a series, keep the titles in view', async ({ page }) => {
+  const errors = watch(page);
+  await start(page);
+  await open(page, 'Spreadsheet');
+  const s = win(page, 'sheets');
+  await s.locator('#A1').click();
+  for (const w of ['Day', 'Monday']) {
+    await page.keyboard.type(w);
+    await page.keyboard.press('Enter');
+  }
+  await s.locator('#B2').click();
+  await page.keyboard.type('5');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('10');
+  await page.keyboard.press('Enter');
+  const pull = async (to: string) => {
+    const a = (await s.locator('[data-corner]').boundingBox())!;
+    const b = (await s.locator(to).boundingBox())!;
+    await page.mouse.move(a.x + 4, a.y + 4);
+    await page.mouse.down();
+    await page.mouse.move(b.x + 20, b.y + 10, { steps: 5 });
+    await page.mouse.up();
+  };
+  await s.locator('#A2').click();
+  await pull('#A9');
+  await expect(s.locator('#A9')).toHaveText('Monday');
+  await s.locator('#B2').click();
+  await s.locator('#B3').click({ modifiers: ['Shift'] });
+  // A double click goes as far as the column beside it.
+  await s.locator('[data-corner]').dblclick();
+  await expect(s.locator('#B9')).toHaveText('40');
+  await expect(s.locator('#B10')).toHaveText('');
+  await page.keyboard.press('Control+z');
+  await expect(s.locator('#B9')).toHaveText('');
+  await s.locator('#A1').click();
+  await s.getByRole('button', { name: 'Rows, columns and sorting' }).click();
+  await page.getByRole('menuitem', { name: 'Keep row 1 in view' }).click();
+  const top = (await s.locator('#A1').boundingBox())!.y;
+  await s.locator('#A3').click();
+  for (let i = 0; i < 6; i++) await page.keyboard.press('PageDown');
+  await expect(s.locator('#A93')).toBeVisible();
+  await expect.poll(async () => (await s.locator('#A1').boundingBox())!.y).toBe(top);
+  // Going up, the cell is never under the titles.
+  for (let i = 0; i < 20; i++) await page.keyboard.press('ArrowUp');
+  expect((await s.locator('#A73').boundingBox())!.y).toBeGreaterThan(top + 20);
+  expect(errors).toEqual([]);
+});

@@ -4254,5 +4254,12 @@
   "This browser may leave them out when it prints. The Word file has them.": "قد لا يطبعها هذا المتصفح، لكنها موجودة في ملف Word.",
   "{0} could not be loaded": "تعذّر تحميل {0}",
   "BrowserOS may have been updated since you opened it. Load it again to get the new version.": "ربما تم تحديث BrowserOS منذ أن فتحته. أعد تحميله للحصول على النسخة الجديدة.",
-  "Load again": "إعادة التحميل"
+  "Load again": "إعادة التحميل",
+  "Continue the series": "إكمال السلسلة",
+  "Let all rows scroll": "السماح بتمرير كل الصفوف",
+  "Let all columns scroll": "السماح بتمرير كل الأعمدة",
+  "Keep row 1 in view": "إبقاء الصف 1 ظاهرًا",
+  "Keep rows 1 to {0} in view": "إبقاء الصفوف 1 إلى {0} ظاهرة",
+  "Keep column A in view": "إبقاء العمود A ظاهرًا",
+  "Keep columns A to {0} in view": "إبقاء الأعمدة A إلى {0} ظاهرة"
 }

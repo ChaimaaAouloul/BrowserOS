@@ -1,5 +1,5 @@
 // i18n: list
-import { tr } from '@/i18n';
+import { lang, tr } from '@/i18n';
 import {
   AlignCenter,
   AlignLeft,
@@ -37,13 +37,14 @@ import {
   type Format,
   type Result,
 } from '@/lib/sheet';
+import { carryOn } from '@/lib/fill';
 import { placesOf, replaceAll } from '@/lib/find';
 import { chartFrom, cleanSheetCharts, ROW, type SheetChart } from '@/lib/sheet-chart';
 import { ChartEditor, Charts, followCharts } from './Charts';
 import { Pivot } from './Pivot';
 import type { Table } from '@/lib/pivot';
 import { FindBar } from '@/ui/FindBar';
-import { MAX_COLS, MAX_ROWS, readXlsx, sheetName, writeXlsx, type SheetData } from '@/lib/xlsx';
+import { cleanFrozen, MAX_COLS, MAX_ROWS, readXlsx, sheetName, writeXlsx, type SheetData } from '@/lib/xlsx';
 import { mimeOf } from '@/os/mime';
 import {
   askConfirm,
@@ -55,6 +56,7 @@ import {
   toast,
   toastError,
   useDocument,
+  useLive,
   useShortcut,
   type MenuItem,
 } from '@/os/sdk';
@@ -91,17 +93,29 @@ interface RowProps {
   from: number;
   to: number;
   at: number;
+  /** The column with the corner to pull, in the last selected row. */
+  corner: number;
+  /** Columns that stay in view, and where a row that stays has its top. */
+  fixed: number;
+  top?: number;
+  /** The last row that stays, with a line under it. */
+  edge?: boolean;
 }
-const Row = memo(function Row({ r, sheet, cols, height, get, from, to, at }: RowProps) {
+const Row = memo(function Row(p: RowProps) {
+  const { r, sheet, cols, height, get, from, to, at, corner, fixed, top, edge } = p;
+  let x = HEAD_W;
   return (
     <tr style={{ height }}>
       <th
         scope="row"
         data-row={r}
         className={cx(
-          'sticky left-0 z-10 border-e border-b border-line bg-sunken text-xs font-normal',
+          'sticky left-0 border-e border-b border-line bg-sunken text-xs font-normal',
+          top === undefined ? 'z-10' : 'z-[12]',
+          edge && 'border-b-muted',
           from >= 0 ? 'font-semibold text-fg' : 'text-muted',
         )}
+        style={{ top }}
       >
         {r + 1}
       </th>
@@ -110,6 +124,9 @@ const Row = memo(function Row({ r, sheet, cols, height, get, from, to, at }: Row
         const st = sheet.styles[id];
         const res = get(id);
         const num = typeof res.value === 'number';
+        const start = c < fixed ? x : undefined;
+        x += sheet.widths[c] ?? 96;
+        const stays = top !== undefined || start !== undefined;
         return (
           <td
             key={c}
@@ -118,20 +135,34 @@ const Row = memo(function Row({ r, sheet, cols, height, get, from, to, at }: Row
             data-r={r}
             className={cx(
               'overflow-hidden border-e border-b border-line px-1.5 text-ellipsis whitespace-nowrap',
+              stays
+                ? cx('sticky', start === undefined ? 'z-[7]' : top === undefined ? 'z-[6]' : 'z-[8]')
+                : c === corner && 'relative',
+              edge && 'border-b-muted',
+              c === fixed - 1 && 'border-e-muted',
               res.error && 'text-danger',
               st?.bold && 'font-bold',
               c === at && 'outline-2 -outline-offset-2 outline-accent',
             )}
             style={{
+              top,
+              left: start,
               textAlign: st?.align ?? (num ? 'right' : undefined),
               color: st?.fill ? ink(st.fill) : undefined,
               background:
                 c >= from && c <= to && from >= 0 && c !== at
                   ? `color-mix(in srgb, var(--accent) 20%, ${st?.fill || 'var(--surface)'})`
-                  : st?.fill || undefined,
+                  : st?.fill || (stays ? 'var(--surface)' : undefined),
             }}
           >
             {display(res, st?.format)}
+            {c === corner && (
+              <span
+                data-corner
+                aria-hidden
+                className="absolute right-0 bottom-0 size-2 cursor-crosshair touch-none bg-accent pointer-coarse:size-4"
+              />
+            )}
           </td>
         );
       })}
@@ -167,6 +198,17 @@ export default function Sheets() {
     () => evaluator(cells, Object.fromEntries(book.sheets.map((s) => [s.name, s.cells]))),
     [cells, book.sheets],
   );
+  /** Columns and rows that stay in view. On a small window they would leave no room for the rest. */
+  const [fixedCols, fixedRows] = (() => {
+    const [c, r] = sheet.frozen ?? [0, 0];
+    const box = grid.current;
+    let wide = 0;
+    for (let i = 0; i < c; i++) wide += sheet.widths[i] ?? 96;
+    return [
+      box && wide > (box.clientWidth - HEAD_W) * 0.7 ? 0 : c,
+      box && r * rowH > (box.clientHeight - HEAD_H) * 0.7 ? 0 : r,
+    ];
+  })();
   const [x0, x1] = [Math.min(at[0], end[0]), Math.max(at[0], end[0])];
   const [y0, y1] = [Math.min(at[1], end[1]), Math.max(at[1], end[1])];
   const id = cellId(...at);
@@ -220,6 +262,7 @@ export default function Sheets() {
               styles: s.styles ?? {},
               widths: s.widths ?? {},
               charts: cleanSheetCharts(s.charts),
+              frozen: cleanFrozen(s.frozen),
             };
           }),
         };
@@ -289,9 +332,12 @@ export default function Sheets() {
     if (!box) return;
     const [l, t] = [left(p[0]), HEAD_H + p[1] * rowH];
     const [x, y] = [box.scrollLeft, box.scrollTop];
-    if (l - HEAD_W < x) box.scrollLeft = l - HEAD_W;
+    const [edgeX, edgeY] = [left(fixedCols), HEAD_H + fixedRows * rowH];
+    if (p[0] < fixedCols) void 0;
+    else if (l - edgeX < x) box.scrollLeft = l - edgeX;
     else if (l + width(p[0]) > x + box.clientWidth) box.scrollLeft = l + width(p[0]) - box.clientWidth;
-    if (t - HEAD_H < y) box.scrollTop = t - HEAD_H;
+    if (p[1] < fixedRows) return;
+    if (t - edgeY < y) box.scrollTop = t - edgeY;
     else if (t + rowH > y + box.clientHeight) box.scrollTop = t + rowH - box.clientHeight;
   };
   const width = (c: number) => sheet.widths[c] ?? 96;
@@ -302,7 +348,9 @@ export default function Sheets() {
     // In steps of ten rows, so that scrolling does not draw everything again each time.
     const first = Math.max(0, Math.floor((box.scrollTop - HEAD_H) / rowH / 10) * 10 - 10);
     const last = first + Math.ceil(box.clientHeight / rowH / 10) * 10 + 30;
-    if (first !== view[0] || last !== view[1]) setView([first, last]);
+    // The field for typing goes along with a cell that stays.
+    const along = inCell && (at[0] < fixedCols || at[1] < fixedRows);
+    if (along || first !== view[0] || last !== view[1]) setView([first, last]);
   };
   const [find, setFind] = useState<string | null>(null);
   const [visited, setVisited] = useState(false);
@@ -399,6 +447,60 @@ export default function Sheets() {
     each((k, c, r) => r > y0 && (out[k] = shiftFormula(cells[cellId(c, y0)] ?? '', 0, r - y0)));
     write(out);
   };
+  type Area = [number, number, number, number];
+  /** Carries the cells of `from` on into the rest of `to`, which is longer in one direction. */
+  const carry = (from: Area, to: Area) => {
+    const [a, b, c, d] = from;
+    const down = to[1] !== b || to[3] !== d;
+    const back = down ? to[1] < b : to[0] < a;
+    const n = down ? (back ? b - to[1] : to[3] - d) : back ? a - to[0] : to[2] - c;
+    if (n < 1) return;
+    const [next, looks] = [{ ...cells }, { ...styles }];
+    for (let i = down ? a : b; i <= (down ? c : d); i++) {
+      const place = (k: number) => (down ? cellId(i, k) : cellId(k, i));
+      const [first, last] = down ? [b, d] : [a, c];
+      const ids = Array.from({ length: last - first + 1 }, (_, k) => place(first + k));
+      const made = carryOn(
+        ids.map((k) => cells[k] ?? ''),
+        n,
+        down,
+        back,
+        [lang, 'en'],
+      );
+      made.forEach((v, k) => {
+        const id = place(back ? first - 1 - k : last + 1 + k);
+        if (v) next[id] = v;
+        else delete next[id];
+        const st = styles[ids[back ? ids.length - 1 - (k % ids.length) : k % ids.length]];
+        if (st) looks[id] = st;
+        else delete looks[id];
+      });
+    }
+    commit(change({ cells: next, styles: looks }));
+    setAt([to[0], to[1]]);
+    setEnd([to[2], to[3]]);
+  };
+  /** The part of the selection that has something in it, when the rest below or beside it is empty. */
+  const begun = (): Area | null => {
+    const rowsWith = Array.from({ length: y1 - y0 + 1 }, (_, i) => y0 + i).filter((r) =>
+      Array.from({ length: x1 - x0 + 1 }, (_, i) => cells[cellId(x0 + i, r)]).some(Boolean),
+    );
+    if (!rowsWith.length) return null;
+    const bottom = rowsWith[rowsWith.length - 1];
+    if (bottom < y1) return [x0, y0, x1, bottom];
+    if (y1 > y0) return null;
+    let right = x1;
+    while (right > x0 && !cells[cellId(right, y0)]) right--;
+    return right < x1 ? [x0, y0, right, y1] : null;
+  };
+  /** Down to where the column beside it ends. */
+  const carryDown = () => {
+    const beside = [x0 - 1, x1 + 1].find((c) => c >= 0 && cells[cellId(c, y1 + 1)]);
+    if (beside === undefined) return;
+    let d = y1;
+    while (cells[cellId(beside, d + 1)]) d++;
+    carry([x0, y0, x1, y1], [x0, y0, x1, d]);
+  };
   const key = (e: React.KeyboardEvent) => {
     if (draft !== null || e.target !== grid.current) return;
     const mod = e.ctrlKey || e.metaKey;
@@ -494,8 +596,10 @@ export default function Sheets() {
             return { ...c, [k ? 'y' : 'x']: next };
           },
         );
+        const stay = here && s.frozen ? ([...s.frozen] as [number, number]) : s.frozen;
+        if (here && stay && from < stay[k]) stay[k] = n > 0 ? stay[k] + n : Math.max(from, stay[k] + n);
         return here
-          ? { ...s, cells: moved, styles: shift(s.styles), widths, charts }
+          ? { ...s, cells: moved, styles: shift(s.styles), widths, charts, frozen: cleanFrozen(stay) }
           : { ...s, cells: moved, charts };
       }),
     });
@@ -503,12 +607,26 @@ export default function Sheets() {
     setAt(start);
     setEnd(start);
   };
+  /** Keeps the first columns or rows in view, up to the last selected one, or lets them go. */
+  const freeze = (k: 0 | 1, n: number) => {
+    const next: [number, number] = [...(sheet.frozen ?? [0, 0])];
+    next[k] = n;
+    commit(change({ frozen: cleanFrozen(next) }));
+    grid.current?.scrollTo(0, 0);
+  };
   const rowItems = (): MenuItem[] => {
     const n = y1 - y0 + 1;
     return [
       { label: 'Add a row above', onClick: () => move('row', y0, 1) },
       { label: 'Add a row below', onClick: () => move('row', y1 + 1, 1) },
       { label: n > 1 ? `Delete ${n} rows` : 'Delete the row', onClick: () => move('row', y0, -n) },
+      sheet.frozen?.[1]
+        ? { label: 'Let all rows scroll', onClick: () => freeze(1, 0) }
+        : {
+            label: y1 ? `Keep rows 1 to ${y1 + 1} in view` : 'Keep row 1 in view',
+            disabled: y1 > 9,
+            onClick: () => freeze(1, y1 + 1),
+          },
     ];
   };
   const colItems = (): MenuItem[] => {
@@ -517,6 +635,13 @@ export default function Sheets() {
       { label: 'Add a column before', onClick: () => move('col', x0, 1) },
       { label: 'Add a column after', onClick: () => move('col', x1 + 1, 1) },
       { label: n > 1 ? `Delete ${n} columns` : 'Delete the column', onClick: () => move('col', x0, -n) },
+      sheet.frozen?.[0]
+        ? { label: 'Let all columns scroll', onClick: () => freeze(0, 0) }
+        : {
+            label: x1 ? `Keep columns A to ${colName(x1)} in view` : 'Keep column A in view',
+            disabled: x1 > 4,
+            onClick: () => freeze(0, x1 + 1),
+          },
     ];
   };
   /** The selection, or the whole table around one cell, without its row of titles. */
@@ -585,6 +710,11 @@ export default function Sheets() {
     commit(change({ cells: next, styles: look }));
   };
   const sortItems = (): MenuItem[] => [
+    {
+      label: 'Continue the series',
+      disabled: !begun(),
+      onClick: () => carry(begun()!, [x0, y0, x1, y1]),
+    },
     { label: 'Sort A to Z, small to large', onClick: () => sort(false) },
     { label: 'Sort Z to A, large to small', onClick: () => sort(true) },
     { label: 'Summary table', onClick: summarize },
@@ -671,9 +801,26 @@ export default function Sheets() {
     return td && grid.current?.contains(td) ? [+td.dataset.c!, +td.dataset.r!] : null;
   };
   const dragging = useRef(false);
+  /** While the corner is pulled: the cells that will be filled, with those they come from. */
+  const onCorner = useRef(false);
+  const [pull, pulling, setPull] = useLive<Area>();
+  const pullTo = (e: React.PointerEvent) => {
+    const p = cellAt(e);
+    if (!p) return;
+    // In one direction only: the one that goes further out.
+    const [dx, dy] = [Math.max(p[0] - x1, x0 - p[0], 0), Math.max(p[1] - y1, y0 - p[1], 0)];
+    if (!dx && !dy) setPull([x0, y0, x1, y1]);
+    else if (dy * rowH >= dx * 96) setPull([x0, Math.min(p[1], y0), x1, Math.max(p[1], y1)]);
+    else setPull([Math.min(p[0], x0), y0, Math.max(p[0], x1), y1]);
+  };
   const down = (e: React.PointerEvent) => {
     if ((e.target as HTMLElement).tagName === 'INPUT') return;
     setPicked(null);
+    onCorner.current = (e.target as HTMLElement).matches('[data-corner]') && !e.button;
+    if (onCorner.current) {
+      grid.current!.setPointerCapture(e.pointerId);
+      return setPull([x0, y0, x1, y1]);
+    }
     const side = (e.target as HTMLElement).closest<HTMLElement>('th[data-row]');
     const p: Pos | null = side ? [0, +side.dataset.row!] : cellAt(e);
     if (!p) return;
@@ -702,6 +849,13 @@ export default function Sheets() {
     if (typeof v === 'number') picked.push(v);
   });
   const many = x0 !== x1 || y0 !== y1;
+  /** Rows to draw. A number below zero stands for the empty space before the next row. */
+  const from = Math.max(fixedRows, view[0]);
+  const drawn = [
+    ...Array.from({ length: Math.min(rows, fixedRows) }, (_, i) => i),
+    ...(from > fixedRows ? [-Math.min(from, rows)] : []),
+    ...Array.from({ length: Math.max(0, Math.min(rows, view[1]) - from) }, (_, i) => from + i),
+  ];
   const sum = picked.reduce((a, b) => a + b, 0);
   const st = styles[id] ?? {};
   const hint = /([A-Z]{2,})$/i.exec(draft?.[0] === '=' ? draft : '')?.[1].toUpperCase();
@@ -930,11 +1084,20 @@ export default function Sheets() {
         onPaste={paste}
         onPointerDown={down}
         onPointerMove={(e) => {
+          if (pulling.current) return pullTo(e);
           const p = dragging.current && e.buttons ? cellAt(e) : null;
           if (p && (p[0] !== end[0] || p[1] !== end[1])) setEnd(p);
         }}
-        onPointerUp={() => (dragging.current = false)}
-        onDoubleClick={() => begin(cells[id] ?? '')}
+        onPointerUp={() => {
+          dragging.current = false;
+          if (pulling.current) carry([x0, y0, x1, y1], pulling.current);
+          setPull(null);
+        }}
+        onPointerCancel={() => setPull(null)}
+        onDoubleClick={() => {
+          if (onCorner.current) carryDown();
+          else begin(cells[id] ?? '');
+        }}
       >
         <table
           aria-rowcount={rows}
@@ -955,9 +1118,12 @@ export default function Sheets() {
                   key={c}
                   scope="col"
                   className={cx(
-                    'sticky top-0 z-10 border-e border-b border-line bg-sunken text-xs',
+                    'sticky top-0 border-e border-b border-line bg-sunken text-xs',
+                    c < fixedCols ? 'z-[12]' : 'z-10',
+                    c === fixedCols - 1 && 'border-e-muted',
                     c >= x0 && c <= x1 ? 'font-semibold' : 'font-normal text-muted',
                   )}
+                  style={{ left: c < fixedCols ? left(c) : undefined }}
                   onPointerDown={(e) => {
                     e.stopPropagation();
                     if (draft !== null) finish(0, 0);
@@ -991,13 +1157,16 @@ export default function Sheets() {
             </tr>
           </thead>
           <tbody>
-            {view[0] > 0 && <tr aria-hidden style={{ height: Math.min(view[0], rows) * rowH }} />}
-            {Array.from({ length: Math.max(0, Math.min(rows, view[1]) - view[0]) }, (_, i) => {
-              const r = view[0] + i;
+            {drawn.map((r) => {
+              if (r < 0) return <tr key="space" aria-hidden style={{ height: (-r - fixedRows) * rowH }} />;
               const inside = r >= y0 && r <= y1;
               return (
                 <Row
                   key={r}
+                  corner={r === y1 && draft === null ? x1 : -1}
+                  fixed={fixedCols}
+                  top={r < fixedRows ? HEAD_H + r * rowH : undefined}
+                  edge={r === fixedRows - 1}
                   r={r}
                   sheet={sheet}
                   cols={cols}
@@ -1012,6 +1181,18 @@ export default function Sheets() {
             {view[1] < rows && <tr aria-hidden style={{ height: (rows - view[1]) * rowH }} />}
           </tbody>
         </table>
+        {pull && (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute z-[9] border-2 border-dashed border-accent"
+            style={{
+              left: left(pull[0]),
+              top: HEAD_H + pull[1] * rowH,
+              width: left(pull[2] + 1) - left(pull[0]),
+              height: (pull[3] - pull[1] + 1) * rowH,
+            }}
+          />
+        )}
         <Charts
           list={charts}
           on={on}
@@ -1029,7 +1210,12 @@ export default function Sheets() {
         />
         {inCell && (
           <CellEditor
-            box={{ left: left(at[0]), top: HEAD_H + at[1] * rowH, width: width(at[0]), height: rowH }}
+            box={{
+              left: left(at[0]) + (at[0] < fixedCols ? (grid.current?.scrollLeft ?? 0) : 0),
+              top: HEAD_H + at[1] * rowH + (at[1] < fixedRows ? (grid.current?.scrollTop ?? 0) : 0),
+              width: width(at[0]),
+              height: rowH,
+            }}
             id={id}
             input={cellInput}
             bind={editing}

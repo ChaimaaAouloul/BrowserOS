@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-27 15:00 CET — Series and titles in Sheets
+
+- Sheets: pull the corner of the selection to carry on a series (numbers, dates, months, days in your language, "Week 1", formulas); double click goes down to the end of the table; "Continue the series" does it from the menu and on a phone
+- Sheets: the first rows and columns can stay in view; read from and written to Excel files (checked with openpyxl)
+
 ## 2026-12-27 14:52 CET — Apps after an update
 
 - An app whose code is gone after an update says so and offers to load again, instead of claiming to be offline (checked in three browsers)

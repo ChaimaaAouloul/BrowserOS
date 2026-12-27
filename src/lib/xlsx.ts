@@ -21,6 +21,14 @@ export interface SheetData {
   styles: Record<string, CellStyle>;
   widths: Record<number, number>;
   charts?: SheetChart[];
+  /** Columns and rows that stay in view while the rest scrolls. */
+  frozen?: [number, number];
+}
+/** From a file that may hold anything. */
+export function cleanFrozen(v: unknown): [number, number] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const [c, r] = [v[0], v[1]].map((n) => Math.trunc(Number(n)) || 0);
+  return c >= 0 && r >= 0 && c <= 20 && r <= 50 && (c || r) ? [c, r] : undefined;
 }
 /** Columns that were never made wider or narrower. */
 const WIDE = 96;
@@ -331,6 +339,9 @@ export function readXlsx(data: Uint8Array): {
       }
     }
     results.push(result);
+    const pane = kid(kid(kid(root, 'sheetViews'), 'sheetView'), 'pane');
+    if (pane && /^frozen/.test(attr(pane, 'state') ?? ''))
+      out.frozen = cleanFrozen([attr(pane, 'xSplit') ?? 0, attr(pane, 'ySplit') ?? 0]);
     const charts = chartsOf(path, root, out);
     if (charts.length) out.charts = charts;
     return [out];
@@ -423,6 +434,12 @@ export function sheetName(name: string, taken: string[]): string {
   return out;
 }
 
+const frozenXml = (f: SheetData['frozen']) => {
+  if (!f) return '';
+  const [c, r] = f;
+  const pane = c && r ? 'bottomRight' : r ? 'bottomLeft' : 'topRight';
+  return `<sheetViews><sheetView workbookViewId="0"><pane${c ? ` xSplit="${c}"` : ''}${r ? ` ySplit="${r}"` : ''} topLeftCell="${cellId(c, r)}" activePane="${pane}" state="frozen"/><selection pane="${pane}"/></sheetView></sheetViews>`;
+};
 export function writeXlsx(sheets: SheetData[], currency = 'EUR'): Uint8Array {
   const all = Object.fromEntries(sheets.map((s) => [s.name, s.cells]));
   const fills = [
@@ -533,7 +550,7 @@ export function writeXlsx(sheets: SheetData[], currency = 'EUR'): Uint8Array {
       .map(([c, x]) => `<col min="${c}" max="${c}" width="${x.toFixed(2)}" customWidth="1"/>`)
       .join('');
     files[`xl/worksheets/sheet${n + 1}.xml`] = strToU8(
-      `${HEAD}<worksheet xmlns="${NS}"><dimension ref="A1:${cellId(Math.max(0, w - 1), Math.max(0, h - 1))}"/><sheetFormatPr defaultColWidth="13" defaultRowHeight="15"/>${cols && `<cols>${cols}</cols>`}<sheetData>${[
+      `${HEAD}<worksheet xmlns="${NS}"><dimension ref="A1:${cellId(Math.max(0, w - 1), Math.max(0, h - 1))}"/>${frozenXml(s.frozen)}<sheetFormatPr defaultColWidth="13" defaultRowHeight="15"/>${cols && `<cols>${cols}</cols>`}<sheetData>${[
         ...rows,
       ]
         .sort((a, b) => a[0] - b[0])

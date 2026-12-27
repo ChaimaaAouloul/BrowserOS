@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Pull the corner of a cell in Sheets to carry on numbers, dates, days, months and formulas
+- Titles that stay in view while a sheet scrolls, also in Excel files
 - A header, a footer and page numbers in Documents, in print and in Word files
 - Comments in Documents, to and from Word
 - Charts that stay on the sheet and follow its numbers, in five kinds; those of Excel files open and ours go to Excel
