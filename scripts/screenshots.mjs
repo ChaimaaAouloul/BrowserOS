@@ -161,8 +161,8 @@ const SHOTS = {
   },
   office: {
     wins: [
-      ['slides', 460, 280, 900, 540],
-      ['sheets', 116, 56, 850, 520],
+      ['slides', 580, 300, 820, 510],
+      ['sheets', 116, 50, 800, 480],
     ],
     act: async (p) => {
       const slides = in_(p, 'slides');

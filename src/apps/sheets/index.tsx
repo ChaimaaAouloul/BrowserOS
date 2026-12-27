@@ -673,6 +673,7 @@ export default function Sheets() {
   const dragging = useRef(false);
   const down = (e: React.PointerEvent) => {
     if ((e.target as HTMLElement).tagName === 'INPUT') return;
+    setPicked(null);
     const side = (e.target as HTMLElement).closest<HTMLElement>('th[data-row]');
     const p: Pos | null = side ? [0, +side.dataset.row!] : cellAt(e);
     if (!p) return;
@@ -1099,7 +1100,7 @@ export default function Sheets() {
             const box = grid.current!;
             const id = `c${Date.now().toString(36)}`;
             // Beside the cells it shows when there is room, and always in view.
-            const beside = left(x1 + 1) - HEAD_W + 16;
+            const beside = left((chartArea()?.[2] ?? x1) + 1) - HEAD_W + 16;
             const inView = beside + 200 < box.scrollLeft + box.clientWidth - HEAD_W;
             const w = Math.min(480, Math.max(240, box.clientWidth - HEAD_W - 24));
             const x = inView ? beside : box.scrollLeft + 12;

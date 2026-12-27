@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-27 14:09 CET — Site and chart placement
+
+- The site and the README show the office apps, with a picture in each language
+- A new chart lands beside its table instead of on top of it, and loses its frame when a cell is clicked; years over columns are read as titles
+- Full end-to-end run on the version before this: 154 of 154
+
 ## 2026-12-27 13:57 CET — Checks after the office work
 
 - Every button of the changed apps pressed on desktop and phone: Highlight now shows when it is on

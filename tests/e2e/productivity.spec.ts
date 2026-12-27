@@ -426,7 +426,11 @@ test('charts on a sheet: follow the numbers, move, undo, survive saving', async 
   await sheet.getByRole('button', { name: 'Add', exact: true }).click();
   const chart = s.getByRole('button', { name: /^Chart: Sold/ });
   await expect(chart).toBeVisible();
+  await s.locator('#A1').click();
+  await expect(s.getByRole('button', { name: 'Delete the chart' })).toHaveCount(0);
   const before = (await chart.boundingBox())!;
+  const cell = (await s.locator('#B2').boundingBox())!;
+  expect(before.x).toBeGreaterThan(cell.x + cell.width);
   await page.mouse.move(before.x + 40, before.y + 120);
   await page.mouse.down();
   await page.mouse.move(before.x + 100, before.y + 160, { steps: 4 });
