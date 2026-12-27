@@ -127,6 +127,11 @@ function World() {
           className="field min-w-0 flex-1"
           value={q}
           onChange={(e) => (setQ(e.target.value), setLost(false))}
+          onKeyDown={(e) => {
+            // Safari only closes its suggestions with this key.
+            if (e.key === 'Enter' && !e.nativeEvent.isComposing)
+              (e.preventDefault(), add(e.currentTarget.value));
+          }}
         />
         <datalist id="tz">
           {places.map((p) => (

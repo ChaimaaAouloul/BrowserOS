@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-27 18:29 CET — Safari
+
+- Fixed for Safari: Enter adds the city in the Clock (Safari kept the key for its own suggestions); found by the tests in the other browsers
+
 ## 2026-12-27 18:26 CET — Use at rest
 
 - Measured what each of the 92 apps uses when nobody touches it: World Explorer kept a processor core 99 % busy. It draws less often and with fewer points while it turns (about 60 %), then stops after 15 seconds (4 to 9 %)

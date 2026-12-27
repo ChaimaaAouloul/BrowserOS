@@ -9,6 +9,7 @@ import {
   fs,
   splitName,
   toastError,
+  trashWithUndo,
   useAppData,
   useCanvasSize,
   useFilesOf,
@@ -155,7 +156,7 @@ export default function VoiceRecorder() {
                   tone="ghost"
                   aria-label={`Delete ${f.name}`}
                   icon={<Trash2 size={14} />}
-                  onClick={() => void fs.trash([f.id])}
+                  onClick={() => void trashWithUndo([f.id])}
                 />
               </li>
             ))}
