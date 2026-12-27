@@ -333,6 +333,6 @@ export function Field({ label, children }: { label: string; children: ReactNode 
 
 export const Loading = ({ what = 'Loading' }: { what?: string }) => (
   <div role="status" className="grid h-full place-items-center text-sm text-muted">
-    <span className="animate-pulse">{what}…</span>
+    <span className="animate-pulse">{tr(what)}…</span>
   </div>
 );

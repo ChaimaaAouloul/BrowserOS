@@ -4,6 +4,14 @@
   font-weight: 100 900;
   font-display: swap;
 }
+/* Only fetched when a page shows Arabic letters. */
+@font-face {
+  font-family: Arabic;
+  src: url(fonts/arabic.woff2) format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC;
+}
 :root {
   --ink: #17323a;
   --soft: #45626a;
@@ -24,6 +32,7 @@ body {
   color: var(--ink);
   font:
     400 1.0625rem/1.6 Onest,
+    Arabic,
     system-ui,
     sans-serif;
 }
@@ -41,7 +50,7 @@ a {
 }
 .skip {
   position: absolute;
-  left: 1rem;
+  inset-inline-start: 1rem;
   top: -4rem;
   background: #fff;
   padding: 0.6rem 1rem;
@@ -99,7 +108,7 @@ body::before {
 .nav nav {
   display: flex;
   gap: 1.6rem;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 .nav nav a,
 footer a {
@@ -279,7 +288,7 @@ footer a:hover {
   padding-block: 6rem;
 }
 .files ul {
-  padding-left: 1.2rem;
+  padding-inline-start: 1.2rem;
   margin-block: 1.25rem;
 }
 .note {
@@ -322,6 +331,14 @@ pre {
     Menlo,
     monospace;
 }
+pre {
+  direction: ltr;
+  text-align: left;
+}
+:lang(ar) :is(h1, h2) {
+  letter-spacing: 0;
+  line-height: 1.3;
+}
 pre b {
   color: #f2b96a;
   font-weight: 400;
@@ -340,10 +357,10 @@ footer .wrap {
   border-top: 1px solid #2b4f59;
 }
 footer a {
-  margin-right: 1.25rem;
+  margin-inline-end: 1.25rem;
 }
 footer a:last-child {
-  margin-right: 0;
+  margin-inline-end: 0;
 }
 @media (max-width: 860px) {
   .nav {

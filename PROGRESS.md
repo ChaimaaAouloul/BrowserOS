@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-27 11:37 CET — Websites
+
+- Website in Arabic (/ar/) and Spanish (/es/), with their own screenshots; the footer links every language
+- Filter names of Photo Editor, "Loading" and "Timer finished" were still in English in every language: fixed
+- Random clicks in Arabic: 91 apps on a computer, 0 findings
+
 ## 2026-12-27 11:25 CET — Arabic, details
 
 - Texts on posters, vision boards and paintings start on the right when they are written in Arabic or Hebrew, in any language of the interface

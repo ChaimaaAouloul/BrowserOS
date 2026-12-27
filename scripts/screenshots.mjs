@@ -1,13 +1,14 @@
 // Takes the pictures used by the website and the README from a running build.
 // Run: npm run build && npm run preview, then: node scripts/screenshots.mjs [name ...]
-// In French: LOCALE=fr-FR node scripts/screenshots.mjs daylight files phone-home phone-app
+// In another language: LOCALE=fr-FR node scripts/screenshots.mjs daylight files phone-home phone-app
 import { chromium } from '@playwright/test';
 import { mkdirSync, readFileSync } from 'node:fs';
 
 const URL = process.env.URL ?? 'http://localhost:4173/';
 const OUT = process.env.OUT ?? 'shots-raw';
 const locale = process.env.LOCALE ?? 'en-US';
-const dict = locale === 'fr-FR' ? JSON.parse(readFileSync('src/i18n/fr.json', 'utf8')) : {};
+const lang = locale.slice(0, 2);
+const dict = lang === 'en' ? {} : JSON.parse(readFileSync(`src/i18n/${lang}.json`, 'utf8'));
 const t = (s) => dict[s] ?? s;
 const japan = new Intl.DisplayNames(locale, { type: 'region' }).of('JP');
 const only = process.argv.slice(2);
@@ -23,7 +24,8 @@ const win = ([appId, x, y, w, h], z) => ({
   id: `w${z}`,
   appId,
   title: t(NAMES[appId]),
-  x,
+  // From right to left, the desktop icons are on the other side.
+  x: lang === 'ar' && w > 390 ? 1440 - x - w : x,
   y,
   w,
   h,
@@ -148,7 +150,7 @@ const SHOTS = {
     act: async (p) => {
       await in_(p, 'photo-editor')
         .getByRole('button', { name: t('Choose a picture') })
-        .click();
+        .dispatchEvent('click');
       await p.getByRole('dialog').getByText(t('Tide.png')).click();
       await p
         .getByRole('dialog')

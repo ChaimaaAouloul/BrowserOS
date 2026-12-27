@@ -18,7 +18,7 @@ export const CONTEXT = {
   passwords: ['Length', 'Space'],
   pet: ['Clean'],
   pdf: ['Draw'],
-  'photo-editor': ['Light'],
+  'photo-editor': ['Clear', 'Light'],
   poster: ['Turn'],
   'solar-system': ['Radius'],
   solitaire: ['{0} of {1}'],

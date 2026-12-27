@@ -26,7 +26,9 @@ const PROPS = new Set(
   ),
 );
 const CALLS = new Set(
-  'toast say setBusy setWrong setError setMsg setMessage setStatus setTitle setNote askText'.split(' '),
+  'toast say setBusy setWrong setError setMsg setMessage setStatus setTitle setNote askText alertUser'.split(
+    ' ',
+  ),
 );
 /** Their content has to be one string. */
 const FLAT = new Set(['option', 'title', 'textarea', 'Head']);

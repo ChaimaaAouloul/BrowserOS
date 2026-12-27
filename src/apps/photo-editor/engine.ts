@@ -1,3 +1,4 @@
+// i18n: list
 /** All values run from -100 to 100 or 0 to 100; 0 leaves the picture untouched. */
 export const ZERO = {
   light: 0,

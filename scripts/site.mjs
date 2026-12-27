@@ -30,7 +30,11 @@ cpSync(
   'node_modules/@fontsource-variable/onest/files/onest-latin-wght-normal.woff2',
   `${OUT}/fonts/onest.woff2`,
 );
-// One line per text, so that the French version can find each of them.
+cpSync(
+  'node_modules/@fontsource-variable/vazirmatn/files/vazirmatn-arabic-wght-normal.woff2',
+  `${OUT}/fonts/arabic.woff2`,
+);
+// One line per text, so that the other languages can find each of them.
 const page = readFileSync('site/index.html', 'utf8');
 const fill = (html, t) =>
   html
@@ -43,22 +47,28 @@ writeFileSync(
 );
 
 const read = (f) => JSON.parse(readFileSync(f, 'utf8'));
-const [texts, dict] = [read('site/fr.json'), read('src/i18n/fr.json')];
 const [body, code] = [page.slice(0, page.indexOf('<pre')), page.slice(page.indexOf('<pre'))];
-let fr = body.replace(/\s+/g, ' ') + code;
-for (const [en, to] of Object.entries(texts).sort(([a], [b]) => b.length - a.length)) {
-  const found = new RegExp(en.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+'), 'g');
-  if (!found.test(fr)) throw new Error(`site/fr.json: "${en}" is no longer on the page`);
-  fr = fr.replace(found, () => to);
+for (const lang of ['ar', 'es', 'fr']) {
+  const [texts, dict] = [read(`site/${lang}.json`), read(`src/i18n/${lang}.json`)];
+  let html = body.replace(/\s+/g, ' ') + code;
+  for (const [en, to] of Object.entries(texts).sort(([a], [b]) => b.length - a.length)) {
+    const found = new RegExp(en.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+'), 'g');
+    if (!found.test(html)) throw new Error(`site/${lang}.json: "${en}" is no longer on the page`);
+    html = html.replace(found, () => to);
+  }
+  html = fill(html, (s) => dict[s] ?? s)
+    .replace('<html lang="en">', `<html lang="${lang}"${lang === 'ar' ? ' dir="rtl"' : ''}>`)
+    .replace(/(canonical" href|og:url" content)="([^"]+)"/g, `$1="$2${lang}/"`)
+    .replace(
+      new RegExp(`<a href="${lang}/"[^>]*>[^<]*</a>`),
+      '<a href="../" lang="en" hreflang="en">English</a>',
+    )
+    .replace(/<a href="(ar|es|fr)\/"/g, '<a href="../$1/"')
+    .replace(/(href|src)="(app\/|shots\/|fonts\/|style\.css|site\.js|favicon\.svg|apple-touch)/g, '$1="../$2')
+    .replace(/\.\.\/shots\/(daylight|files|phone-home|phone-app)\.webp/g, `../shots/${lang}/$1.webp`);
+  mkdirSync(`${OUT}/${lang}`);
+  writeFileSync(`${OUT}/${lang}/index.html`, html);
+  rmSync(`${OUT}/${lang}.json`);
 }
-fr = fill(fr, (s) => dict[s] ?? s)
-  .replace('<html lang="en">', '<html lang="fr">')
-  .replace(/(canonical" href|og:url" content)="([^"]+)"/g, '$1="$2fr/"')
-  .replace(/<a href="fr\/"[^>]*>[^<]*<\/a>/, '<a href="../" lang="en" hreflang="en">English</a>')
-  .replace(/(href|src)="(app\/|shots\/|fonts\/|style\.css|site\.js|favicon\.svg|apple-touch)/g, '$1="../$2')
-  .replace(/\.\.\/shots\/(daylight|files|phone-home|phone-app)\.webp/g, '../shots/fr/$1.webp');
-mkdirSync(`${OUT}/fr`);
-writeFileSync(`${OUT}/fr/index.html`, fr);
-rmSync(`${OUT}/fr.json`);
 console.log(`${OUT}: ${APPS.length} apps, ${THEMES.length} themes`);
 process.exit(0);
