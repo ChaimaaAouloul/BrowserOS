@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { open, start, watch, win } from './helpers';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 test('notes are saved, searchable and survive a reload', async ({ page }) => {
   await start(page);
@@ -23,7 +23,7 @@ test('files: import, rename, trash, restore', async ({ page }) => {
   const w = win(page, 'files');
   await w.getByRole('button', { name: 'Documents' }).click();
   await w
-    .locator('input[type=file]')
+    .locator('input[type=file]:not([webkitdirectory])')
     .setInputFiles({ name: 'hello.txt', mimeType: 'text/plain', buffer: Buffer.from('hi there') });
   const f = w.locator('[data-file="hello.txt"]');
   await f.click();
@@ -59,11 +59,11 @@ test('backup restores files, notes and settings on a clean browser', async ({ pa
   await start(p2);
   await open(p2, 'backup');
   await win(p2, 'backup')
-    .locator('input[type=file]')
+    .locator('input[type=file]:not([webkitdirectory])')
     .setInputFiles({ name: 'b.zip', mimeType: 'application/zip', buffer: Buffer.from('junk') });
   await expect(p2.getByText(/cannot be used/)).toBeVisible();
   await win(p2, 'backup')
-    .locator('input[type=file]')
+    .locator('input[type=file]:not([webkitdirectory])')
     .setInputFiles({ name: 'b.zip', mimeType: 'application/zip', buffer: readFileSync(path) });
   await Promise.all([
     p2.waitForEvent('load'),
@@ -111,12 +111,34 @@ test('a backup with a password opens only with that password', async ({ page }) 
   await go.click();
   const buffer = readFileSync(await (await dl).path());
   expect(buffer.subarray(0, 8).toString()).toBe('BOSLOCK1');
-  await w.locator('input[type=file]').setInputFiles({ name: 'b.locked', mimeType: '', buffer });
+  await w
+    .locator('input[type=file]:not([webkitdirectory])')
+    .setInputFiles({ name: 'b.locked', mimeType: '', buffer });
   await w.getByLabel('Password of b.locked').fill('green tea 7');
   await w.getByRole('button', { name: 'Unlock' }).click();
   await expect(w.getByRole('alert')).toContainText('not right');
   await w.getByLabel('Password of b.locked').fill('mint tea 7');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog').getByRole('button', { name: 'Restore backup' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('a folder of the computer keeps its structure', async ({ page }, info) => {
+  const errors = watch(page);
+  const root = info.outputPath('Trip');
+  mkdirSync(`${root}/Day 1`, { recursive: true });
+  writeFileSync(`${root}/plan.txt`, 'Fez, then Rabat');
+  writeFileSync(`${root}/Day 1/route.txt`, 'By train');
+  writeFileSync(`${root}/.DS_Store`, 'x');
+  await start(page);
+  await open(page, 'files');
+  const w = win(page, 'files');
+  await w.locator('input[webkitdirectory]').setInputFiles(root);
+  await expect(page.getByText('2 files imported')).toBeVisible();
+  await w.getByText('Trip', { exact: true }).dblclick();
+  await expect(w.getByText('plan.txt')).toBeVisible();
+  await w.getByText('Day 1', { exact: true }).dblclick();
+  await w.getByText('route.txt').dblclick();
+  await expect(win(page, 'editor').getByRole('textbox', { name: 'Text' })).toHaveValue('By train');
   expect(errors).toEqual([]);
 });

@@ -6,7 +6,7 @@ What is planned, roughly in order. Nothing here is promised for a date.
 
 - Translations, starting with French, Spanish and Arabic (right to left)
 - A pass on real iPhones and iPads
-- Open and save folders of the computer directly, in browsers that allow it
+- Save straight into a folder of the computer, in browsers that allow it
 
 ## Later
 

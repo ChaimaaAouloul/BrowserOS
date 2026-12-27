@@ -118,7 +118,7 @@ test('video plays, slideshow runs and becomes a film', async ({ page }) => {
   await open(page, 'Video Player');
   const v = win(page, 'video');
   await v
-    .locator('input[type=file]')
+    .locator('input[type=file]:not([webkitdirectory])')
     .setInputFiles({ name: 'Colours.webm', mimeType: 'video/webm', buffer: Buffer.from(bytes) });
   await expect(v.getByLabel('Position')).toBeVisible();
   await expect
@@ -161,7 +161,7 @@ test('books: an EPUB opens, pages turn and the place is remembered', async ({ pa
   await open(page, 'E-book Reader');
   const w = win(page, 'ebook');
   await w
-    .locator('input[type=file]')
+    .locator('input[type=file]:not([webkitdirectory])')
     .setInputFiles({ name: 'Tide.epub', mimeType: 'application/epub+zip', buffer: Buffer.from(epub) });
   await w.getByRole('button', { name: /Tide/ }).click();
   await expect(w.getByText(/^Page 1 of \d+/)).toBeVisible();

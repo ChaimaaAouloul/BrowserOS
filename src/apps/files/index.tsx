@@ -4,6 +4,7 @@ import {
   Copy,
   Download,
   FolderPlus,
+  FolderUp,
   Grid2x2,
   List,
   Scissors,
@@ -51,6 +52,7 @@ export default function Files() {
   const [over, setOver] = useState<string | null>(null);
   const [est, setEst] = useState<StorageEstimate | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const dir = useRef<HTMLInputElement>(null);
   const main = useRef<HTMLDivElement>(null);
   const me = useRef(uid());
   const path = fs.pathOf(folder, nodes);
@@ -132,6 +134,7 @@ export default function Files() {
     } else if (win.mobile) open(n);
     else setSel([n.id]);
   };
+  const told = (m: unknown[]) => void toast(`${m.length} file${m.length === 1 ? '' : 's'} imported`);
   const dropProps = (id: string) => ({
     onDragOver: (e: React.DragEvent) => {
       if (!e.dataTransfer.types.some((t) => t === 'Files' || t === 'application/x-browseros')) return;
@@ -154,7 +157,13 @@ export default function Files() {
             )
             .then(() => setSel([])),
         );
-      else if (e.dataTransfer.files.length) void run(fs.importFiles([...e.dataTransfer.files], id));
+      else if (e.dataTransfer.files.length)
+        void run(
+          fs
+            .readDrop(e.dataTransfer)
+            .then((x) => fs.importTree(x, id))
+            .then(told),
+        );
     },
   });
   const itemMenu = (e: React.MouseEvent, n: FsNode) => {
@@ -299,7 +308,34 @@ export default function Files() {
               void run(
                 fs
                   .importFiles([...(e.target.files ?? [])], folder === 'root' ? undefined : folder)
-                  .then((m) => toast(`${m.length} file${m.length === 1 ? '' : 's'} imported`)),
+                  .then(told),
+              ),
+              (e.target.value = '')
+            )}
+          />
+          {/* Phones have no folder chooser. */}
+          {!win.mobile && (
+            <Button icon={<FolderUp size={15} />} onClick={() => dir.current?.click()}>
+              Import folder
+            </Button>
+          )}
+          <input
+            ref={dir}
+            type="file"
+            multiple
+            hidden
+            webkitdirectory=""
+            onChange={(e) => (
+              void run(
+                fs
+                  .importTree(
+                    [...(e.target.files ?? [])].map((file) => ({
+                      folders: file.webkitRelativePath.split('/').slice(0, -1),
+                      file,
+                    })),
+                    folder,
+                  )
+                  .then(told),
               ),
               (e.target.value = '')
             )}
@@ -312,7 +348,7 @@ export default function Files() {
               )
             }
           >
-            Folder
+            New folder
           </Button>
           <Divider />
           <Button
@@ -458,7 +494,7 @@ export default function Files() {
             <Empty title={q ? 'Nothing matches your search' : 'This folder is empty'}>
               {q
                 ? 'Search looks at names in this folder and everything inside it.'
-                : 'Import files, or drop them here from your computer.'}
+                : 'Import files, or drop files and folders here from your computer.'}
             </Empty>
           )}
         </div>

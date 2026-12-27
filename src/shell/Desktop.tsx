@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { unlock } from '@/os/achievements';
-import { importFiles } from '@/os/fs';
+import { importTree, readDrop } from '@/os/fs';
 import { appById, openFile } from '@/os/registry';
 import { useSettings, type Settings } from '@/os/settings';
 import { closeMenu, openPanel, toast, toastError, togglePanel, useUi } from '@/os/ui-state';
@@ -263,7 +263,7 @@ export function Desktop() {
         e.preventDefault();
         setDrop(false);
         try {
-          const made = await importFiles([...e.dataTransfer.files], 'desktop');
+          const made = await importTree(await readDrop(e.dataTransfer), 'desktop');
           if (made.length === 1)
             toast(`${made[0].name} is on your desktop`, {
               action: { label: 'Open', run: () => openFile(made[0].id) },

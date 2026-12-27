@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-27 09:00 CET — Folder import
+
+- Files: a whole folder of the computer can be dropped or imported, with its subfolders. Dropping one failed before. Tested with a real drop on the desktop and in Files
+
 ## 2026-12-27 08:55 CET — Locked backups
 
 - Backups can now be locked with a password (AES-256-GCM). Tested: right password, wrong password, altered file, and the whole path in the app

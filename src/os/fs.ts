@@ -334,3 +334,61 @@ export async function importFiles(files: Iterable<File>, parentId?: string): Pro
   for (const f of files) out.push(await createFile(parentId ?? homeFor(f.type || mimeOf(f.name)), f.name, f));
   return out;
 }
+
+/** A file with the folders above it, as given by a folder dropped or chosen from the computer. */
+export interface Incoming {
+  folders: string[];
+  file: File;
+}
+/** Files the system puts everywhere and nobody wants to see. */
+const CLUTTER = /^(\.DS_Store|Thumbs\.db|desktop\.ini)$/i;
+
+/** Must be called during the drop event itself: the browser empties the list right after. */
+export function readDrop(dt: DataTransfer): Promise<Incoming[]> {
+  const entries = [...dt.items].map((i) => (i.kind === 'file' ? i.webkitGetAsEntry?.() : null));
+  const plain = [...dt.files].map((file) => ({ folders: [], file }));
+  if (!entries.some((e) => e?.isDirectory)) return Promise.resolve(plain);
+  const walk = async (e: FileSystemEntry, folders: string[]): Promise<Incoming[]> => {
+    if (e.isFile) {
+      const file = await new Promise<File>((ok, no) => (e as FileSystemFileEntry).file(ok, no));
+      return [{ folders, file }];
+    }
+    const reader = (e as FileSystemDirectoryEntry).createReader();
+    const all: FileSystemEntry[] = [];
+    for (;;) {
+      // Chromium hands out at most 100 entries at a time.
+      const some = await new Promise<FileSystemEntry[]>((ok, no) => reader.readEntries(ok, no));
+      if (!some.length) break;
+      all.push(...some);
+    }
+    const out: Incoming[] = [];
+    for (const x of all) out.push(...(await walk(x, [...folders, e.name])));
+    return out;
+  };
+  return Promise.all(entries.filter((e) => e !== null && e !== undefined).map((e) => walk(e, []))).then((x) =>
+    x.flat(),
+  );
+}
+/** Keeps the folders. A folder that already exists here is left alone and the new one gets a number. */
+export async function importTree(items: Incoming[], parentId?: string): Promise<FsNode[]> {
+  const made = new Map<string, Promise<FsNode>>();
+  const folder = (path: string[]): Promise<FsNode> => {
+    const key = path.join('/');
+    let n = made.get(key);
+    if (!n) {
+      n = (async () => {
+        const up = path.length > 1 ? (await folder(path.slice(0, -1))).id : (parentId ?? 'documents');
+        return createFolder(up, path.at(-1));
+      })();
+      made.set(key, n);
+    }
+    return n;
+  };
+  const out: FsNode[] = [];
+  for (const { folders, file } of items) {
+    if (CLUTTER.test(file.name)) continue;
+    if (folders.length) out.push(await createFile((await folder(folders)).id, file.name, file));
+    else out.push(...(await importFiles([file], parentId)));
+  }
+  return out;
+}
