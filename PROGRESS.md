@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-27 20:31 CET — Final run started
+
+- The whole test suite is running on the build of 20:18, in Chromium, a phone, Firefox and Safari's engine
+- The report now lists the real gaps between two pushes, read from the history
+
 ## 2026-12-27 20:18 CET — Functions of Sheets
 
 - Sheets: 60 more functions (TEXT, SWITCH, ISERROR, MAXIFS, NETWORKDAYS, WORKDAY, CEILING, FLOOR, PERCENTILE, FV, PV, RATE, NPV, IRR, trigonometry and others), with the newer Excel names such as STDEV.S. 84 formulas compared with LibreOffice: the same results, except WEEKNUM, where we follow Excel's definition

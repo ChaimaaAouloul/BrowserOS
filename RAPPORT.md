@@ -10,7 +10,7 @@ Mis à jour le 27 décembre 2026.
 - Site : https://chaimaaaouloul.github.io/BrowserOS/ (le bureau est à l'adresse `/app/`).
 - Dépôt public, description, sujets, README avec animations, documentation.
 - Tests : unitaires, puis Chromium, Firefox et le moteur de Safari à chaque modification. Un robot clique au hasard dans toutes les applications, sans plantage.
-- Dernière protection ajoutée : un changement fait juste avant de fermer l'onglet n'est plus perdu, même si le disque est lent.
+- Relecture des applications une par une l'après-midi du 27 : pertes de travail corrigées (enregistreurs, Collage, Éditeur de photos, archives), calculs faux corrigés (Calculatrice, Convertisseur, Recettes), grandes quantités de fichiers et de notes rendues rapides, 60 fonctions de plus dans Sheets comparées à LibreOffice.
 
 ## Reste à faire
 
@@ -22,5 +22,5 @@ Mis à jour le 27 décembre 2026.
 ## Décisions et blocages
 
 - Les choix sont notés dans `DECISIONS.md`. Un autre projet libre s'appelle aussi BrowserOS : à trancher avant un grand lancement.
-- Travail en deux séances : 26 décembre de 10 h 46 à 14 h 35 (arrêt sur une erreur), puis 27 décembre de 8 h 45 à 17 h 15, soit environ 12 h 20. Un intervalle de 37 minutes sans envoi le 27 vers 9 h 24.
+- Travail en deux séances : 26 décembre de 10 h 46 à 14 h 35 (arrêt sur une erreur), puis 27 décembre à partir de 8 h 45, sans arrêt de la séance. L'envoi toutes les 15 minutes n'a pas toujours été tenu : le 27, treize intervalles ont dépassé 15 minutes, le plus long de 37 minutes (de 9 h 24 à 10 h 02) et les autres de 15 à 25 minutes.
 - Aucun paiement, aucune option payante.

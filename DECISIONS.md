@@ -39,3 +39,5 @@ A tab that closes does not wait for IndexedDB. Tests in Firefox on a busy machin
 - **Search ignores accents, find and replace does not.** Replacing "ou" must not touch "où".
 - **200 + 10% is 220 in the calculator**, as on phones and pocket calculators: a percentage added or taken away is a part of what stands before it. 50 × 10% stays 5.
 - **Closing the Voice or Screen Recorder keeps the recording** instead of throwing it away.
+- **WEEKNUM follows Excel**: the week of January 1 is the first one. LibreOffice puts the last days of December in week 1 of the next year; ISOWEEKNUM is there for that.
+- **“1,234” is one thousand two hundred thirty-four** in Budget, and depends on the language in Unit Converter, where 1,234 km is a likely decimal in French.
