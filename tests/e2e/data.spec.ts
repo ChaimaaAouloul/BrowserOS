@@ -219,3 +219,40 @@ test('the last change survives a tab that closes while the disk is busy', async 
   await next.reload();
   await expect(win(next, 'shopping').getByRole('checkbox', { name: 'Saffron' })).toBeVisible();
 });
+
+test('a folder with many files draws them as one goes, by wheel and by arrows', async ({ page }) => {
+  const errors = watch(page);
+  await start(page, { widgets: [] });
+  await open(page, 'Files');
+  const w = win(page, 'files');
+  await w.getByRole('button', { name: 'Documents' }).first().click();
+  await w
+    .locator('input[type=file]')
+    .first()
+    .setInputFiles(
+      Array.from({ length: 700 }, (_, i) => ({
+        name: `many ${i + 1}.txt`,
+        mimeType: 'text/plain',
+        buffer: Buffer.from('x'),
+      })),
+    );
+  await expect(page.getByText('700 files imported')).toBeVisible({ timeout: 30_000 });
+  const many = w.getByRole('option', { name: /^many/ });
+  await expect(many.first()).toBeVisible();
+  expect(await many.count()).toBeLessThan(700);
+  const last = w.getByRole('option', { name: 'many 700.txt' });
+  await expect(async () => {
+    await w.getByRole('listbox').evaluate((e) => e.scrollTo(0, e.scrollHeight));
+    await expect(last).toBeInViewport({ timeout: 300 });
+  }).toPass();
+  // Another order starts from the top again; the arrows lead beyond what is drawn.
+  await w.getByRole('listbox').click({ button: 'right', position: { x: 4, y: 4 } });
+  await page.getByRole('menuitemcheckbox', { name: 'Sort by size' }).click();
+  await many.first().click();
+  for (let i = 0; i < 60; i++) await page.keyboard.press('ArrowDown');
+  await expect(w.getByRole('option', { selected: true })).toBeInViewport();
+  await expect(w.getByRole('option', { selected: true })).toHaveCount(1);
+  await page.keyboard.press('ControlOrMeta+a');
+  await expect(w.getByRole('option', { selected: true }).first()).toBeVisible();
+  expect(errors).toEqual([]);
+});

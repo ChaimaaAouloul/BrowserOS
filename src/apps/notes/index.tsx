@@ -15,18 +15,12 @@ import {
   useItem,
 } from '@/os/sdk';
 import { Button, Empty, Split } from '@/ui';
-import { htmlToText, RichText, sanitizeHtml } from '@/ui/RichText';
+import { textOf, type Note } from '@/lib/notes';
+import { useMore } from '@/ui/more';
+import { RichText, sanitizeHtml } from '@/ui/RichText';
 
-interface Note {
-  id: string;
-  html: string;
-  folder: string;
-  tags: string[];
-  pinned: boolean;
-  updated: number;
-}
 const titleOf = (n: Note) =>
-  htmlToText(n.html)
+  textOf(n)
     .split('\n')
     .find((l) => l.trim())
     ?.slice(0, 80) || tr('New note');
@@ -48,11 +42,12 @@ export default function Notes() {
         words.every((w) =>
           w[0] === '#'
             ? n.tags.some((t) => fold(t).startsWith(fold(w.slice(1))))
-            : matches(`${htmlToText(n.html)} ${n.tags.join(' ')}`, w),
+            : matches(`${textOf(n)} ${n.tags.join(' ')}`, w),
         ),
       )
       .sort((a, b) => +b.pinned - +a.pinned || b.updated - a.updated);
   }, [notes, folder, q]);
+  const more = useMore(list.length, `${folder} ${q}`, 60);
   /** Only a change of the words gives the note a new date. */
   const patch = (p: Partial<Note>) =>
     setNotes((l) =>
@@ -97,7 +92,7 @@ export default function Notes() {
   const remove = () => {
     if (!note) return;
     const go = () => setNotes((l) => l.filter((n) => n.id !== note.id));
-    if (htmlToText(note.html)) deleteWithUndo('notes.items', titleOf(note), go);
+    if (textOf(note)) deleteWithUndo('notes.items', titleOf(note), go);
     else go();
     setId(list.find((n) => n.id !== note.id)?.id ?? null);
     setOpen(false);
@@ -154,8 +149,8 @@ export default function Notes() {
             </button>
           </div>
           <ul className={cx('min-h-0 overflow-y-auto px-2 pb-2', list.length > 0 && 'flex-1')}>
-            {list.map((n) => {
-              const text = htmlToText(n.html)
+            {list.slice(0, more.shown).map((n) => {
+              const text = textOf(n)
                 .split('\n')
                 .filter((l) => l.trim());
               return (
@@ -183,6 +178,7 @@ export default function Notes() {
                 </li>
               );
             })}
+            {more.end}
           </ul>
           {!list.length && (
             <Empty title={q ? 'No matching notes' : 'No notes here yet'}>

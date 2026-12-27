@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Files, Notes and Tasks stay quick with thousands of items; arrow keys keep the chosen file in sight; importing many files is much quicker
 - The search of the desktop (Ctrl+K) also finds notes, tasks, events and recipes, and opens them
 - Every search ignores accents and capitals, and the ways of writing alif, hamza and taa marbuta
 - Journal: the same day of other years, moods of the month

@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-27 19:24 CET — Thousands of items
+
+- Measured with 2,000 notes, 3,000 tasks, 3,000 events and 5,000 files. Longest freeze before and after: a letter typed in a note 337 ms, now under 50 ms; the search in Notes 397 ms, now under 50 ms; a folder of 5,000 files 2,987 ms, now 361 ms
+- Files: the arrow keys now keep the chosen file in sight
+
 ## 2026-12-27 19:12 CET — Steadier tests
 
 - Two tests made steadier for Firefox and Safari (a race in the reading test, a slow start in Firefox); the apps themselves were right

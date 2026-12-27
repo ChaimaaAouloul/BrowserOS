@@ -18,6 +18,7 @@ import {
   useItem,
 } from '@/os/sdk';
 import { Button, Empty, Field, Sheet, Split } from '@/ui';
+import { useMore } from '@/ui/more';
 import { StepsField } from '@/ui/Steps';
 
 const PRIO = ['None', 'Low', 'Medium', 'High'] as const;
@@ -70,6 +71,8 @@ export default function Tasks() {
   );
   const active = shown.filter((t) => !t.done);
   const done = shown.filter((t) => t.done);
+  const more = useMore(active.length, view);
+  const moreDone = useMore(done.length, view);
   const patch = (id: string, p: Partial<Task>) =>
     setTasks((l) => l.map((t) => (t.id === id ? { ...t, ...p } : t)));
   const add = (e: React.FormEvent) => {
@@ -271,7 +274,8 @@ export default function Tasks() {
         </Button>
       </form>
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
-        <ul>{active.map(row)}</ul>
+        <ul>{active.slice(0, more.shown).map(row)}</ul>
+        {more.end}
         {!active.length && (
           <Empty title={done.length ? 'All done' : 'Nothing here yet'}>
             {done.length ? 'Enjoy the quiet.' : 'Type above to add your first task.'}
@@ -287,7 +291,8 @@ export default function Tasks() {
             >
               {showDone ? 'Hide' : 'Show'} {done.length} completed
             </button>
-            {showDone && <ul>{done.map(row)}</ul>}
+            {showDone && <ul>{done.slice(0, moreDone.shown).map(row)}</ul>}
+            {showDone && moreDone.end}
           </>
         )}
       </div>

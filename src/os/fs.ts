@@ -160,12 +160,15 @@ export function cleanName(raw: string): string {
 }
 
 /** "photo.png" → "photo 2.png" when the folder already has one. */
-export function uniqueName(parentId: string, name: string, ignoreId?: string): string {
-  const taken = new Set(
+export const uniqueName = (parentId: string, name: string, ignoreId?: string): string =>
+  freeName(namesIn(parentId, ignoreId), name);
+const namesIn = (parentId: string, ignoreId?: string) =>
+  new Set(
     listDir(parentId)
       .filter((n) => n.id !== ignoreId)
       .map((n) => n.name.toLowerCase()),
   );
+function freeName(taken: Set<string>, name: string): string {
   if (!taken.has(name.toLowerCase())) return name;
   const [base, ext] = splitName(name);
   let i = 2;
@@ -206,8 +209,13 @@ export async function createFile(
   mustDir(parentId);
   const clean = uniqueName(parentId, cleanName(name));
   const blob = typeof data === 'string' ? new Blob([data], { type: mimeOf(clean, 'text/plain') }) : data;
+  const n = fileNode(parentId, clean, blob, modified);
+  await commit([n], [], [[n.id, blob]]);
+  return n;
+}
+function fileNode(parentId: string, clean: string, blob: Blob, modified: number): FsNode {
   const now = Date.now();
-  const n: FsNode = {
+  return {
     id: uid(),
     parentId,
     name: clean,
@@ -217,8 +225,37 @@ export async function createFile(
     created: now,
     modified: Math.min(now, modified),
   };
-  await commit([n], [], [[n.id, blob]]);
-  return n;
+}
+/** Many files at once: written in groups, which is much quicker than one after the other. */
+async function createFiles(list: { to: string; file: File }[]): Promise<FsNode[]> {
+  const out: FsNode[] = [];
+  for (let i = 0; i < list.length;) {
+    const group: [FsNode, File][] = [];
+    const taken = new Map<string, Set<string>>();
+    // A group is short enough to be written in one go, and to lose little if the disk is full.
+    for (let size = 0; i < list.length && group.length < 100 && (!group.length || size < 5e7); i++) {
+      const { to, file } = list[i];
+      mustDir(to);
+      const names = taken.get(to) ?? namesIn(to);
+      taken.set(to, names);
+      const name = freeName(names, cleanName(file.name));
+      names.add(name.toLowerCase());
+      size += file.size;
+      group.push([fileNode(to, name, file, file.lastModified), file]);
+    }
+    try {
+      await commit(
+        group.map(([n]) => n),
+        [],
+        group.map(([n, f]) => [n.id, f]),
+      );
+      out.push(...group.map(([n]) => n));
+    } catch {
+      // One of them does not fit or cannot be read: keep those before it, and say what is wrong.
+      for (const [n, f] of group) out.push(await createFile(n.parentId!, n.name, f, f.lastModified));
+    }
+  }
+  return out;
 }
 
 export async function writeFile(id: string, data: Blob | string): Promise<FsNode> {
@@ -340,12 +377,8 @@ export function homeFor(mime: string): FolderId {
   return 'documents';
 }
 
-export async function importFiles(files: Iterable<File>, parentId?: string): Promise<FsNode[]> {
-  const out: FsNode[] = [];
-  for (const f of files)
-    out.push(await createFile(parentId ?? homeFor(f.type || mimeOf(f.name)), f.name, f, f.lastModified));
-  return out;
-}
+export const importFiles = (files: Iterable<File>, parentId?: string): Promise<FsNode[]> =>
+  createFiles([...files].map((file) => ({ to: parentId ?? homeFor(file.type || mimeOf(file.name)), file })));
 
 /** A file with the folders above it, as given by a folder dropped or chosen from the computer. */
 export interface Incoming {
@@ -396,12 +429,13 @@ export async function importTree(items: Incoming[], parentId?: string): Promise<
     }
     return n;
   };
-  const out: FsNode[] = [];
+  const list: { to: string; file: File }[] = [];
   for (const { folders, file } of items) {
     if (CLUTTER.test(file.name)) continue;
-    if (folders.length)
-      out.push(await createFile((await folder(folders)).id, file.name, file, file.lastModified));
-    else out.push(...(await importFiles([file], parentId)));
+    const to = folders.length
+      ? (await folder(folders)).id
+      : (parentId ?? homeFor(file.type || mimeOf(file.name)));
+    list.push({ to, file });
   }
-  return out;
+  return createFiles(list);
 }

@@ -1,5 +1,6 @@
 import { occurrence } from '@/lib/calendar';
 import type { CalEvent, Task } from '@/lib/data-types';
+import { textOf, type Note } from '@/lib/notes';
 import type { Recipe } from '@/lib/recipes';
 import { getAppData } from '@/os/appdata';
 import { addDays, dayKey, fold, fromDayKey, matches } from '@/os/util';
@@ -12,19 +13,6 @@ export interface Thing {
   /** Around the word found, a day, or nothing. */
   sub: string;
 }
-interface Note {
-  id: string;
-  html: string;
-  tags: string[];
-  updated: number;
-}
-const SIGNS: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', nbsp: ' ', '#39': "'" };
-/** Good enough to search in, and much quicker than building the page of every note at each letter. */
-export const plainText = (html: string) =>
-  html
-    .replace(/<(?:br|\/p|\/div|\/li|\/h\d|\/tr)\b[^>]*>/gi, '\n')
-    .replace(/<[^>]*>/g, '')
-    .replace(/&(amp|lt|gt|quot|nbsp|#39);/g, (_, x: string) => SIGNS[x]);
 /** The line that holds the first word looked for, cut to what fits. */
 function around(text: string, query: string): string {
   const word = fold(query).split(/\s+/)[0];
@@ -43,7 +31,7 @@ export function findThings(query: string, limit = 4): Thing[] {
   if (query.trim().length < 2) return [];
   const today = dayKey();
   const notes = getAppData<Note[]>('notes.items', [])
-    .map((n) => ({ n, text: plainText(n.html).trim() }))
+    .map((n) => ({ n, text: textOf(n) }))
     .filter(({ n, text }) => matches(`${text} ${n.tags.join(' ')}`, query))
     .sort((a, b) => b.n.updated - a.n.updated)
     .slice(0, limit)

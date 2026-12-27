@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { openDb } from '@/os/db';
 import * as fs from '@/os/fs';
 import { safeParts } from '@/lib/zip';
@@ -71,5 +71,37 @@ describe('virtual filesystem', () => {
   it('cannot be escaped by archive paths', () => {
     expect(safeParts('../../etc/passwd')).toEqual(['etc', 'passwd']);
     expect(safeParts('/a//./b')).toEqual(['a', 'b']);
+  });
+});
+describe('importing many files at once', () => {
+  const file = (name: string, text = name) => new File([text], name, { type: 'text/plain' });
+  it('gives each its own name, across groups too', async () => {
+    const dir = await fs.createFolder('documents', 'Many');
+    const made = await fs.importFiles(
+      [file('a.txt', 'one'), file('A.txt', 'two'), ...Array.from({ length: 210 }, () => file('b.txt'))],
+      dir.id,
+    );
+    expect(made.slice(0, 2).map((n) => n.name)).toEqual(['a.txt', 'A 2.txt']);
+    expect(new Set(made.map((n) => n.name.toLowerCase())).size).toBe(212);
+    expect(made.at(-1)!.name).toBe('b 210.txt');
+    expect(await fs.readText(made[1].id)).toBe('two');
+    expect(fs.listDir(dir.id)).toHaveLength(212);
+  });
+  it('keeps what comes before a file that cannot be written', async () => {
+    const dir = await fs.createFolder('documents', 'Broken');
+    const spy = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (
+      this: IDBObjectStore,
+      value: unknown,
+      key?: IDBValidKey,
+    ) {
+      if ((value as { name?: string }).name === 'bad.txt')
+        throw new DOMException('full', 'QuotaExceededError');
+      return this.add(value, key);
+    });
+    await expect(
+      fs.importFiles([file('1.txt'), file('2.txt'), file('bad.txt'), file('3.txt')], dir.id),
+    ).rejects.toThrow('no storage space');
+    spy.mockRestore();
+    expect(fs.listDir(dir.id).map((n) => n.name)).toEqual(['1.txt', '2.txt']);
   });
 });

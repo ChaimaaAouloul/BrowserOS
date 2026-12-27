@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppIcon, Button, Divider, Empty, Spacer, Toolbar } from '@/ui';
+import { useMore } from '@/ui/more';
 import {
   askText,
   cx,
@@ -81,6 +82,17 @@ export default function Files() {
       return v * d || a.name.localeCompare(b.name);
     });
   }, [nodes, folder, q, sort]);
+
+  const more = useMore(list.length, `${folder} ${q} ${sort.key} ${sort.desc} ${view}`, 150);
+  const chosen = useMemo(() => new Set(sel), [sel]);
+  /** The arrows may lead to a file that is not drawn yet, or out of sight. */
+  const reach = (i: number) => {
+    setSel([list[i].id]);
+    if (i >= more.shown) more.grow(i + 60);
+    setTimeout(() =>
+      main.current?.querySelectorAll('[role=option]')[i]?.scrollIntoView({ block: 'nearest' }),
+    );
+  };
 
   const go = (id: string) => {
     setSel([]);
@@ -227,7 +239,7 @@ export default function Files() {
   };
   const props = (n: FsNode) => ({
     draggable: !win.mobile && !(n.id in fs.FOLDERS),
-    'aria-selected': sel.includes(n.id),
+    'aria-selected': chosen.has(n.id),
     'data-file': n.name,
     onDragStart: (e: React.DragEvent) => {
       const ids = sel.includes(n.id) ? sel : [n.id];
@@ -456,8 +468,7 @@ export default function Files() {
             const cols =
               view === 'grid' ? Math.max(1, Math.floor((main.current!.clientWidth - 16) / 104)) : 1;
             const step = { ArrowRight: ahead, ArrowLeft: -ahead, ArrowDown: cols, ArrowUp: -cols }[e.key];
-            if (step && list.length)
-              setSel([list[Math.max(0, Math.min(list.length - 1, i < 0 ? 0 : i + step))].id]);
+            if (step && list.length) reach(Math.max(0, Math.min(list.length - 1, i < 0 ? 0 : i + step)));
             else if (e.key === 'Enter' && i >= 0) open(list[i]);
             else if (e.key === 'Delete') void del();
             else if (e.key === 'Backspace' && nodes[folder].parentId) go(nodes[folder].parentId!);
@@ -472,7 +483,7 @@ export default function Files() {
         >
           {view === 'grid' ? (
             <div className="grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-1">
-              {list.map((n) => (
+              {list.slice(0, more.shown).map((n) => (
                 <div
                   key={n.id}
                   role="option"
@@ -487,6 +498,7 @@ export default function Files() {
                   <span className="line-clamp-2 [overflow-wrap:anywhere]">{n.name}</span>
                 </div>
               ))}
+              {more.end}
             </div>
           ) : (
             <div className="min-w-full text-sm">
@@ -509,7 +521,7 @@ export default function Files() {
                   </button>
                 ))}
               </div>
-              {list.map((n) => (
+              {list.slice(0, more.shown).map((n) => (
                 <div
                   key={n.id}
                   role="option"
@@ -532,6 +544,7 @@ export default function Files() {
                   <span className="text-muted">{n.kind === 'dir' ? '' : formatBytes(n.size)}</span>
                 </div>
               ))}
+              {more.end}
             </div>
           )}
           {!list.length && (
