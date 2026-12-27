@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-27 20:18 CET — Functions of Sheets
+
+- Sheets: 60 more functions (TEXT, SWITCH, ISERROR, MAXIFS, NETWORKDAYS, WORKDAY, CEILING, FLOOR, PERCENTILE, FV, PV, RATE, NPV, IRR, trigonometry and others), with the newer Excel names such as STDEV.S. 84 formulas compared with LibreOffice: the same results, except WEEKNUM, where we follow Excel's definition
+- IFNA only catches #N/A now; it hid every other error
+
 ## 2026-12-27 20:11 CET — Recipes, Undo
 
 - Recipes for another number of people: "2-3 eggs" became "4 -3 eggs" and "1 1/2 cups" became "2 1/2"; ranges, mixed fractions and Arabic digits are read correctly now

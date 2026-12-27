@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Sheets: 60 more functions, among them TEXT, SWITCH, ISERROR, MAXIFS, NETWORKDAYS, WORKDAY, CEILING, PERCENTILE, FV, PV, RATE and IRR
 - Recipes for more or fewer people read “2-3 eggs” and “1 1/2 cups” correctly
 - Undo after deleting a card of Vision Board, an alarm or a theme of your own
 - Image Converter works at once in Safari, which cannot write WebP

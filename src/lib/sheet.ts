@@ -1,4 +1,5 @@
 import { dayKey } from '@/os/util';
+import { formatText } from './sheet-text';
 
 /** Spreadsheet engine: cell text in, computed values out. No eval. */
 export type Value = number | string | boolean;
@@ -192,6 +193,59 @@ const passing = (pairs: Arg[]) => {
 const roundTo = (x: number, d: number, how: (n: number) => number) => {
   const f = 10 ** d;
   return (Math.sign(x) * how(parseFloat((Math.abs(x) * f).toPrecision(14)))) / f;
+};
+const need = (ok: boolean, code = '#NUM!') => {
+  if (!ok) throw new CellError(code);
+};
+const variance = (a: Arg[], all: boolean) => {
+  const l = nums(a);
+  need(l.length > (all ? 0 : 1), '#DIV/0!');
+  const m = avg(l);
+  return l.reduce((s, x) => s + (x - m) ** 2, 0) / (l.length - (all ? 0 : 1));
+};
+const percentile = (r: Arg, p: number) => {
+  const l = nums([r]).sort((x, y) => x - y);
+  need(l.length > 0 && p >= 0 && p <= 1);
+  const at = (l.length - 1) * p;
+  const low = Math.floor(at);
+  return l[low] + (l[Math.min(low + 1, l.length - 1)] - l[low]) * (at - low);
+};
+const factorial = (n: number) => {
+  need(n >= 0 && n <= 170);
+  let f = 1;
+  for (let i = 2; i <= n; i++) f *= i;
+  return f;
+};
+const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
+/** Hour, minute and second of "2026-12-27 14:30" or "14:30". */
+const clock = (v: Arg) => {
+  const m = /(?:^|[ T])(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(toStr(v));
+  if (m) return [m[1], m[2], m[3] ?? 0].map(Number);
+  need(isDate(v), '#VALUE!');
+  return [0, 0, 0];
+};
+/** Monday to Friday, without the free days of a list. */
+const workday = (free?: Arg) => {
+  const off = new Set(free === undefined ? [] : flat([free]).filter(isDate).map(days));
+  return (d: number) => (d + 3) % 7 < 5 && !off.has(d);
+};
+/** What a loan or savings plan is worth after `n` payments. */
+const future = (r: number, n: number, pay: number, pv: number, start: boolean) =>
+  r ? -(pv * (1 + r) ** n + (pay * (start ? 1 + r : 1) * ((1 + r) ** n - 1)) / r) : -(pv + pay * n);
+/** Where f crosses zero, for interest rates. */
+const solve = (f: (r: number) => number) => {
+  const steps = [-0.99, -0.9, -0.5, -0.2, -0.05, 1e-9, 0.005, 0.01, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10];
+  for (let i = 1; i < steps.length; i++) {
+    let [a, b] = [steps[i - 1], steps[i]];
+    if (f(a) * f(b) > 0) continue;
+    for (let k = 0; k < 100; k++) {
+      const m = (a + b) / 2;
+      if (f(a) * f(m) <= 0) b = m;
+      else a = m;
+    }
+    return Math.abs(a) < 1e-8 ? 0 : (a + b) / 2;
+  }
+  throw new CellError('#NUM!');
 };
 const FUNCS: Record<string, (a: Arg[]) => Value | null> = {
   SUM: (a) => nums(a).reduce((x, y) => x + y, 0),
@@ -395,7 +449,146 @@ const FUNCS: Record<string, (a: Arg[]) => Value | null> = {
     return row[toNum(col) - 1] ?? 0;
   },
 };
-export const FUNCTION_NAMES = [...Object.keys(FUNCS), 'IF', 'IFERROR', 'IFS'].sort();
+const angle = (f: (x: number) => number) => (a: Arg[]) => f(toNum(a[0]));
+const nearest =
+  (how: (n: number) => number) =>
+  ([x, step = 1]: Arg[]) => {
+    const s = Math.abs(toNum(step));
+    return s ? how(clean(toNum(x) / s)) * s : 0;
+  };
+const best = (how: (...n: number[]) => number) => (a: Arg[]) => {
+  const ok = passing(a.slice(1));
+  const l = flat([a[0]]).filter((v, i): v is number => typeof v === 'number' && ok(i));
+  return l.length ? l.reduce((x, y) => how(x, y)) : 0;
+};
+Object.assign(FUNCS, {
+  TEXT: ([v, f]) => formatText(v as Value, toStr(f)),
+  TRUNC: ([x, d = 0]) => roundTo(toNum(x), toNum(d), Math.floor),
+  CEILING: nearest(Math.ceil),
+  FLOOR: nearest(Math.floor),
+  MROUND: nearest((n) => Math.sign(n) * Math.round(Math.abs(n))),
+  SIGN: angle(Math.sign),
+  EVEN: ([x]) => Math.sign(toNum(x)) * Math.ceil(Math.abs(toNum(x)) / 2) * 2,
+  ODD: ([x]) => (toNum(x) < 0 ? -1 : 1) * (Math.max(0, Math.ceil((Math.abs(toNum(x)) - 1) / 2)) * 2 + 1),
+  ISEVEN: ([x]) => Math.trunc(toNum(x)) % 2 === 0,
+  ISODD: ([x]) => Math.trunc(toNum(x)) % 2 !== 0,
+  ISLOGICAL: ([x]) => typeof x === 'boolean',
+  XOR: (a) => flat(a).filter((v) => v !== null && truthy(v)).length % 2 === 1,
+  FACT: ([x]) => factorial(Math.floor(toNum(x))),
+  COMBIN: ([n, k]) => {
+    const [a, b] = [Math.floor(toNum(n)), Math.floor(toNum(k))];
+    need(b >= 0 && a >= b);
+    let c = 1;
+    for (let i = 1; i <= Math.min(b, a - b); i++) c = (c * (a - i + 1)) / i;
+    return Math.round(c);
+  },
+  GCD: (a) => nums(a).reduce((x, y) => gcd(x, Math.floor(y)), 0),
+  LCM: (a) => nums(a).reduce((x, y) => (x && y ? Math.abs(x * y) / gcd(x, y) : 0), 1),
+  SUMSQ: (a) => nums(a).reduce((s, x) => s + x * x, 0),
+  SIN: angle(Math.sin),
+  COS: angle(Math.cos),
+  TAN: angle(Math.tan),
+  ASIN: angle(Math.asin),
+  ACOS: angle(Math.acos),
+  ATAN: angle(Math.atan),
+  ATAN2: ([x, y]) => {
+    need(!!toNum(x) || !!toNum(y), '#DIV/0!');
+    return Math.atan2(toNum(y), toNum(x));
+  },
+  RADIANS: ([x]) => (toNum(x) * Math.PI) / 180,
+  DEGREES: ([x]) => (toNum(x) * 180) / Math.PI,
+  LOG10: angle(Math.log10),
+  VAR: (a) => variance(a, false),
+  VARP: (a) => variance(a, true),
+  STDEVP: (a) => Math.sqrt(variance(a, true)),
+  MODE: (a) => {
+    const count = new Map<number, number>();
+    for (const n of nums(a)) count.set(n, (count.get(n) ?? 0) + 1);
+    const top = [...count].reduce((x, y) => (y[1] > x[1] ? y : x), [0, 1]);
+    need(top[1] > 1, '#N/A');
+    return top[0];
+  },
+  PERCENTILE: ([r, p]) => percentile(r, toNum(p)),
+  QUARTILE: ([r, q]) => percentile(r, Math.floor(toNum(q)) / 4),
+  MAXIFS: best(Math.max),
+  MINIFS: best(Math.min),
+  CHOOSE: ([n, ...a]) => {
+    const v = pick(a[Math.floor(toNum(n)) - 1], '#VALUE!');
+    return Array.isArray(v) ? v[0][0] : v;
+  },
+  EXACT: ([a, b]) => toStr(a) === toStr(b),
+  REPLACE: ([x, from, n, t]) => {
+    need(toNum(from) >= 1 && toNum(n) >= 0, '#VALUE!');
+    const at = toNum(from) - 1;
+    return toStr(x).slice(0, at) + toStr(t) + toStr(x).slice(at + toNum(n));
+  },
+  CHAR: ([n]) => {
+    need(toNum(n) >= 1 && toNum(n) <= 0x10ffff, '#VALUE!');
+    return String.fromCodePoint(Math.floor(toNum(n)));
+  },
+  CODE: ([x]) => pick(toStr(x).codePointAt(0), '#VALUE!'),
+  HOUR: ([d]) => clock(d)[0],
+  MINUTE: ([d]) => clock(d)[1],
+  SECOND: ([d]) => clock(d)[2],
+  DATEVALUE: ([d]) => iso(days(d)),
+  WEEKNUM: ([d, kind = 1]) => {
+    const [first, start] = [days(`${ymd(d)[0]}-01-01`), toNum(kind) === 2 ? 3 : 4];
+    return Math.floor((days(d) - first + ((first + start) % 7)) / 7) + 1;
+  },
+  ISOWEEKNUM: ([d]) => {
+    // The week belongs to the year of its Thursday.
+    const thursday = days(d) - ((days(d) + 3) % 7) + 3;
+    return Math.floor((thursday - days(`${iso(thursday).slice(0, 4)}-01-01`)) / 7) + 1;
+  },
+  NETWORKDAYS: ([a, b, free]) => {
+    const [from, to, on] = [days(a), days(b), workday(free)];
+    let n = 0;
+    for (let d = Math.min(from, to); d <= Math.max(from, to); d++) if (on(d)) n++;
+    return from > to ? -n : n;
+  },
+  WORKDAY: ([a, n, free]) => {
+    const on = workday(free);
+    let [d, left] = [days(a), Math.trunc(toNum(n))];
+    need(Math.abs(left) < 1e5);
+    const way = Math.sign(left);
+    while (left) if (on((d += way))) left -= way;
+    return iso(d);
+  },
+  FV: ([r, n, pay, pv = 0, start = 0]) => future(toNum(r), toNum(n), toNum(pay), toNum(pv), truthy(start)),
+  PV: ([rate, n, pay, fv = 0, start = 0]) => {
+    const [r, k] = [toNum(rate), toNum(n)];
+    return (future(r, k, toNum(pay), 0, truthy(start)) - toNum(fv)) / (1 + r) ** k;
+  },
+  NPER: ([rate, pay, pv, fv = 0, start = 0]) => {
+    const [r, a, p, f] = [rate, pay, pv, fv].map(toNum);
+    if (!r) return -(p + f) / a;
+    const c = (a * (truthy(start) ? 1 + r : 1)) / r;
+    return Math.log((c - f) / (p + c)) / Math.log(1 + r);
+  },
+  RATE: ([n, pay, pv, fv = 0, start = 0]) =>
+    solve((r) => future(r, toNum(n), toNum(pay), toNum(pv), truthy(start)) - toNum(fv)),
+  NPV: ([rate, ...a]) => nums(a).reduce((s, x, i) => s + x / (1 + toNum(rate)) ** (i + 1), 0),
+  IRR: ([r]) => {
+    const l = nums([r]);
+    need(l.some((x) => x > 0) && l.some((x) => x < 0));
+    return solve((k) => l.reduce((s, x, i) => s + x / (1 + k) ** i, 0));
+  },
+} satisfies Record<string, (a: Arg[]) => Value | null>);
+/** The newer names Excel gives to the same functions. */
+const SAME: Record<string, string> = {
+  'STDEV.S': 'STDEV',
+  'STDEV.P': 'STDEVP',
+  'VAR.S': 'VAR',
+  'VAR.P': 'VARP',
+  'PERCENTILE.INC': 'PERCENTILE',
+  'QUARTILE.INC': 'QUARTILE',
+  'MODE.SNGL': 'MODE',
+  'RANK.EQ': 'RANK',
+};
+export const FUNCTION_NAMES = [
+  ...Object.keys(FUNCS),
+  ...['IF', 'IFERROR', 'IFNA', 'IFS', 'SWITCH', 'ISERROR', 'ISERR', 'ISNA', 'ROW', 'COLUMN'],
+].sort();
 
 export const literal = (raw: string): Value => {
   if (raw[0] === "'") return raw.slice(1); // Text on purpose, as in other spreadsheets.
@@ -452,7 +645,7 @@ export function evaluator(cells: Cells, others: Record<string, Cells> = {}): (id
     busy.add(key);
     let res: Result;
     try {
-      const v = run(tokenize(raw.slice(1)), own);
+      const v = run(tokenize(raw.slice(1)), own, id);
       if (typeof v === 'number' && !Number.isFinite(v)) throw new CellError('#NUM!');
       res = { value: typeof v === 'number' ? clean(v) : v };
     } catch (e) {
@@ -462,7 +655,7 @@ export function evaluator(cells: Cells, others: Record<string, Cells> = {}): (id
     memo.set(id, res);
     return res;
   };
-  const run = (tk: Token[], own: Cells): Value => {
+  const run = (tk: Token[], own: Cells, id: string): Value => {
     const on = (k: Token) => {
       if (!k.sheet) return own;
       const c = byName.get(k.sheet.toLowerCase());
@@ -610,7 +803,8 @@ export function evaluator(cells: Cells, others: Record<string, Cells> = {}): (id
           v = cmp();
           need(',');
           skip();
-        } catch {
+        } catch (e) {
+          if (k.v === 'IFNA' && !(e instanceof CellError && e.message === '#N/A')) throw e;
           i = at;
           skip();
           need(',');
@@ -619,13 +813,50 @@ export function evaluator(cells: Cells, others: Record<string, Cells> = {}): (id
         need(')');
         return v;
       }
-      if (!Object.hasOwn(FUNCS, k.v)) throw new CellError('#NAME?');
+      if (k.v === 'ISERROR' || k.v === 'ISERR' || k.v === 'ISNA') {
+        const at = i;
+        let code = '';
+        try {
+          cmp();
+        } catch (e) {
+          code = e instanceof CellError ? e.message : '#ERROR!';
+          i = at;
+          skip();
+        }
+        need(')');
+        return k.v === 'ISERROR' ? !!code : k.v === 'ISNA' ? code === '#N/A' : !!code && code !== '#N/A';
+      }
+      if (k.v === 'SWITCH') {
+        const key = cmp();
+        let v: Arg | undefined;
+        while (eat(',')) {
+          if (v !== undefined) {
+            skip();
+            continue;
+          }
+          const w = cmp();
+          // The last one without a pair is for everything else.
+          if (!eat(',')) v = w;
+          else if (compare(key as Value, '=', w as Value)) v = cmp();
+          else skip();
+        }
+        need(')');
+        if (v === undefined) throw new CellError('#N/A');
+        return v;
+      }
+      if (k.v === 'ROW' || k.v === 'COLUMN') {
+        const of = tk[i]?.t === 'ref' || tk[i]?.t === 'range' ? tk[i++].v.split(':')[0] : id;
+        need(')');
+        return parseId(/\d/.test(of) ? of : `${of}1`)[k.v === 'ROW' ? 1 : 0] + 1;
+      }
+      const known = SAME[k.v] ?? k.v;
+      if (!Object.hasOwn(FUNCS, known)) throw new CellError('#NAME?');
       const args: Arg[] = [];
       if (!is(')'))
         do args.push(cmp());
         while (eat(','));
       need(')');
-      return FUNCS[k.v](args);
+      return FUNCS[known](args);
     };
     let v = cmp();
     if (i < tk.length) throw new CellError('#ERROR!');

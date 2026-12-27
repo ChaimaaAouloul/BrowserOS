@@ -436,7 +436,8 @@ const esc = (s: string) =>
     // XML has no way to write these.
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '');
 /** Functions that came after 2007 carry a prefix in the file. */
-const NEW = /\b(CONCAT|TEXTJOIN|IFS|IFNA|XLOOKUP|DAYS)\(/gi;
+const NEW =
+  /\b(CONCAT|TEXTJOIN|IFS|IFNA|XLOOKUP|DAYS|SWITCH|MAXIFS|MINIFS|XOR|ISOWEEKNUM|STDEV\.[SP]|VAR\.[SP]|PERCENTILE\.INC|QUARTILE\.INC|MODE\.SNGL|RANK\.EQ)\(/gi;
 const ISO = /^(\d{4})-(\d{2})-(\d{2})(?: (\d{2}):(\d{2}))?$/;
 const toSerial = (s: string) => {
   const m = ISO.exec(s);
