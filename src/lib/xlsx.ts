@@ -1,8 +1,10 @@
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate';
+import { cleanFilter, entriesOf, hiddenRows, textAt, type Filter } from './filter';
 import { chartXml, readChart } from './chart-xml';
 import {
   asText,
   cellId,
+  colName,
   evaluator,
   extent,
   literal,
@@ -12,7 +14,7 @@ import {
   tokenize,
 } from './sheet';
 import { chartData, fullRef, parseRef, ROW, type SheetChart } from './sheet-chart';
-import type { Cells, CellStyle, Format } from './sheet';
+import type { Cells, CellStyle, Format, Result } from './sheet';
 
 /** Excel workbooks: .xlsx to our sheets and back. */
 export interface SheetData {
@@ -23,6 +25,7 @@ export interface SheetData {
   charts?: SheetChart[];
   /** Columns and rows that stay in view while the rest scrolls. */
   frozen?: [number, number];
+  filter?: Filter;
 }
 /** From a file that may hold anything. */
 export function cleanFrozen(v: unknown): [number, number] | undefined {
@@ -279,12 +282,14 @@ export function readXlsx(data: Uint8Array): {
 
   const results: Record<string, string>[] = [];
   let cut = false;
+  const filters: { out: SheetData; unseen: Set<number>; columns: number[]; area: Filter['area'] }[] = [];
   const sheets = kids(kid(book, 'sheets'), 'sheet').flatMap((s): SheetData[] => {
     const path = rels.get(attr(s, 'id')) ?? '';
     const root = xml(path);
     if (root?.localName !== 'worksheet') return []; // A chart on a page of its own.
     const out: SheetData = { name: attr(s, 'name') ?? 'Sheet', cells: {}, styles: {}, widths: {} };
     const result: Record<string, string> = {};
+    const unseen = new Set<number>();
     const shared = new Map<string, { at: [number, number]; f: string }>();
     for (const c of kids(kid(root, 'cols'), 'col')) {
       const w = Math.round(+(attr(c, 'width') ?? 0) * 7 + 5);
@@ -295,6 +300,7 @@ export function readXlsx(data: Uint8Array): {
     let row = 0;
     for (const r of kids(kid(root, 'sheetData'), 'row')) {
       row = +(attr(r, 'r') ?? row + 1);
+      if (/^(1|true)$/.test(attr(r, 'hidden') ?? '')) unseen.add(row - 1);
       let col = 0;
       for (const c of kids(r, 'c')) {
         const ref = attr(c, 'r');
@@ -342,6 +348,13 @@ export function readXlsx(data: Uint8Array): {
     const pane = kid(kid(kid(root, 'sheetViews'), 'sheetView'), 'pane');
     if (pane && /^frozen/.test(attr(pane, 'state') ?? ''))
       out.frozen = cleanFrozen([attr(pane, 'xSplit') ?? 0, attr(pane, 'ySplit') ?? 0]);
+    const auto = kid(root, 'autoFilter');
+    const area = /^\$?([A-Z]+)\$?(\d+):\$?([A-Z]+)\$?(\d+)$/.exec(attr(auto, 'ref') ?? '');
+    if (area && unseen.size) {
+      const [a, b] = [parseId(area[1] + area[2]), parseId(area[3] + area[4])];
+      const columns = kids(auto, 'filterColumn').map((c) => a[0] + +(attr(c, 'colId') ?? 0));
+      filters.push({ out, unseen, columns, area: [a[0], a[1] + 1, b[0], Math.min(b[1], MAX_ROWS - 1)] });
+    }
     const charts = chartsOf(path, root, out);
     if (charts.length) out.charts = charts;
     return [out];
@@ -396,6 +409,19 @@ export function readXlsx(data: Uint8Array): {
     const done = new Set((first.length ? first : open).map((x) => x.key));
     open = open.filter((x) => !done.has(x.key));
   }
+  // Whatever the rule of a filter is, it hides the entries that are on hidden rows only.
+  const now = Object.fromEntries(sheets.map((s) => [s.name, s.cells]));
+  for (const { out, unseen, columns, area } of filters) {
+    const get = evaluator(out.cells, now);
+    const off: Filter['off'] = {};
+    for (const c of columns) {
+      const [gone, there] = [new Set<string>(), new Set<string>()];
+      for (let r = area[1]; r <= area[3]; r++)
+        (unseen.has(r) ? gone : there).add(textAt(get, out.styles, c, r));
+      off[c] = [...gone].filter((t) => !there.has(t));
+    }
+    out.filter = cleanFilter({ area, off });
+  }
   return { sheets, kept, cut, left };
 }
 
@@ -434,6 +460,20 @@ export function sheetName(name: string, taken: string[]): string {
   return out;
 }
 
+/** Excel lists the entries that are shown. Without a row of titles it knows no filter, only hidden rows. */
+const filterXml = (s: SheetData, get: (id: string) => Result) => {
+  const f = s.filter;
+  if (!f || !f.area[1]) return '';
+  const [a, b, c, d] = f.area;
+  const columns = Object.entries(f.off)
+    .sort((x, y) => +x[0] - +y[0])
+    .map(([col, off]) => {
+      const on = entriesOf(get, s.styles, f.area, +col).filter(([t]) => !off.includes(t));
+      const some = on.map(([t]) => t && `<filter val="${esc(t)}"/>`).join('');
+      return `<filterColumn colId="${+col - a}"><filters${on.some(([t]) => !t) ? ' blank="1"' : ''}>${some}</filters></filterColumn>`;
+    });
+  return `<autoFilter ref="${cellId(a, b - 1)}:${cellId(c, d)}">${columns.join('')}</autoFilter>`;
+};
 const frozenXml = (f: SheetData['frozen']) => {
   if (!f) return '';
   const [c, r] = f;
@@ -543,6 +583,8 @@ export function writeXlsx(sheets: SheetData[], currency = 'EUR'): Uint8Array {
       if (!rows.has(r)) rows.set(r, []);
       rows.get(r)!.push([c, xml]);
     }
+    const out = hiddenRows(s.filter, get, s.styles);
+    for (const r of out) if (!rows.has(r)) rows.set(r, []);
     const [w, h] = extent(s.cells);
     const cols = Object.entries(s.widths)
       .map(([c, px]) => [+c + 1, (px - 5) / 7])
@@ -556,12 +598,14 @@ export function writeXlsx(sheets: SheetData[], currency = 'EUR'): Uint8Array {
         .sort((a, b) => a[0] - b[0])
         .map(
           ([r, cs]) =>
-            `<row r="${r + 1}">${cs
+            `<row r="${r + 1}"${out.has(r) ? ' hidden="1"' : ''}>${cs
               .sort((a, b) => a[0] - b[0])
               .map((x) => x[1])
               .join('')}</row>`,
         )
-        .join('')}</sheetData>${s.charts?.length ? `<drawing xmlns:r="${REL}" r:id="r1"/>` : ''}</worksheet>`,
+        .join(
+          '',
+        )}</sheetData>${filterXml(s, get)}${s.charts?.length ? `<drawing xmlns:r="${REL}" r:id="r1"/>` : ''}</worksheet>`,
     );
     if (s.charts?.length) draw(s, n + 1);
   });
@@ -572,8 +616,16 @@ export function writeXlsx(sheets: SheetData[], currency = 'EUR'): Uint8Array {
   files['xl/styles.xml'] = strToU8(
     `${HEAD}<styleSheet xmlns="${NS}"><numFmts count="3"><numFmt numFmtId="164" formatCode="${esc(`#,##0.00\\ "${sign}"`)}"/><numFmt numFmtId="165" formatCode="yyyy\\-mm\\-dd"/><numFmt numFmtId="166" formatCode="yyyy\\-mm\\-dd\\ hh:mm"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="${fills.length}">${fills.join('')}</fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`,
   );
+  // Excel and LibreOffice find a filter by this hidden name.
+  const names = sheets
+    .map((s, i) => {
+      if (!s.filter?.area[1]) return '';
+      const [a, b, c, d] = s.filter.area;
+      return `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">${esc(quoteSheet(s.name))}!$${colName(a)}$${b}:$${colName(c)}$${d + 1}</definedName>`;
+    })
+    .join('');
   files['xl/workbook.xml'] = strToU8(
-    `${HEAD}<workbook xmlns="${NS}" xmlns:r="${REL}"><sheets>${sheets.map((s, i) => `<sheet name="${esc(s.name)}" sheetId="${i + 1}" r:id="r${i + 1}"/>`).join('')}</sheets><calcPr calcId="0" fullCalcOnLoad="1"/></workbook>`,
+    `${HEAD}<workbook xmlns="${NS}" xmlns:r="${REL}"><sheets>${sheets.map((s, i) => `<sheet name="${esc(s.name)}" sheetId="${i + 1}" r:id="r${i + 1}"/>`).join('')}</sheets>${names && `<definedNames>${names}</definedNames>`}<calcPr calcId="0" fullCalcOnLoad="1"/></workbook>`,
   );
   files['xl/_rels/workbook.xml.rels'] = strToU8(
     `${HEAD}<Relationships xmlns="${PKG}/relationships">${sheets.map((_, i) => `<Relationship Id="r${i + 1}" Type="${REL}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rs" Type="${REL}/styles" Target="styles.xml"/></Relationships>`,

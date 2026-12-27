@@ -308,7 +308,7 @@
   "Saved to Documents": "Guardado en Documentos",
   "Came in": "Ha entrado",
   "Went out": "Ha salido",
-  "Entries": "Movimientos",
+  "Entries": "Valores",
   "Nothing this month": "Nada este mes",
   "Add what you spend or earn. It stays on this device.": "Añade lo que gastas o ganas. Se queda en este dispositivo.",
   ", every month": ", cada mes",
@@ -3977,5 +3977,15 @@
   "Keep row 1 in view": "Mantener visible la fila 1",
   "Keep rows 1 to {0} in view": "Mantener visibles las filas 1 a {0}",
   "Keep column A in view": "Mantener visible la columna A",
-  "Keep columns A to {0} in view": "Mantener visibles las columnas A a {0}"
+  "Keep columns A to {0} in view": "Mantener visibles las columnas A a {0}",
+  "Show only some rows": "Mostrar solo algunas filas",
+  "Show all rows": "Mostrar todas las filas",
+  "{0} of {1} rows shown": "{0} de {1} filas visibles",
+  "Some of these rows are hidden. Show all rows first.": "Algunas de estas filas están ocultas. Muestra antes todas las filas.",
+  "Search the entries": "Buscar en los valores",
+  "Tick all": "Marcar todo",
+  "Untick all": "Desmarcar todo",
+  "Empty cells": "Celdas vacías",
+  "{0} more. Search to find them.": "{0} más. Búscalos para encontrarlos.",
+  "Tick at least one entry.": "Marca al menos un valor."
 }

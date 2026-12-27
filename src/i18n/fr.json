@@ -514,7 +514,7 @@
   "Saved to Documents": "Enregistré dans Documents",
   "Came in": "Entrées",
   "Went out": "Sorties",
-  "Entries": "Opérations",
+  "Entries": "Valeurs",
   "Nothing this month": "Rien ce mois-ci",
   "Add what you spend or earn. It stays on this device.": "Ajoutez vos dépenses et vos revenus. Tout reste sur cet appareil.",
   ", every month": ", chaque mois",
@@ -3798,5 +3798,15 @@
   "Keep row 1 in view": "Garder la ligne 1 visible",
   "Keep rows 1 to {0} in view": "Garder les lignes 1 à {0} visibles",
   "Keep column A in view": "Garder la colonne A visible",
-  "Keep columns A to {0} in view": "Garder les colonnes A à {0} visibles"
+  "Keep columns A to {0} in view": "Garder les colonnes A à {0} visibles",
+  "Show only some rows": "N’afficher que certaines lignes",
+  "Show all rows": "Afficher toutes les lignes",
+  "{0} of {1} rows shown": "{0} lignes sur {1} affichées",
+  "Some of these rows are hidden. Show all rows first.": "Certaines de ces lignes sont masquées. Affichez d’abord toutes les lignes.",
+  "Search the entries": "Chercher dans les valeurs",
+  "Tick all": "Tout cocher",
+  "Untick all": "Tout décocher",
+  "Empty cells": "Cellules vides",
+  "{0} more. Search to find them.": "{0} de plus. Cherchez pour les trouver.",
+  "Tick at least one entry.": "Cochez au moins une valeur."
 }

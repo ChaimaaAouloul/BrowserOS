@@ -143,6 +143,16 @@ describe('top and bottom of every page', () => {
   });
 });
 describe('excel workbooks', () => {
+  it('keep a filter', () => {
+    const s = {
+      name: 'S',
+      cells: { A1: 'Kind', B1: 'n', A2: 'tea', B2: '1', A3: 'milk', B3: '2', A4: 'tea', B4: '3', B5: '4' },
+      styles: {},
+      widths: {},
+      filter: { area: [0, 1, 1, 4] as [number, number, number, number], off: { 0: ['tea', ''] } },
+    };
+    expect(readXlsx(writeXlsx([s])).sheets[0].filter).toEqual(s.filter);
+  });
   it('keep what stays in view', () => {
     for (const frozen of [
       [0, 1],

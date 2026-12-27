@@ -38,9 +38,11 @@ import {
   type Result,
 } from '@/lib/sheet';
 import { carryOn } from '@/lib/fill';
+import { cleanFilter, hiddenRows, moveFilter, type Filter } from '@/lib/filter';
 import { placesOf, replaceAll } from '@/lib/find';
 import { chartFrom, cleanSheetCharts, ROW, type SheetChart } from '@/lib/sheet-chart';
 import { ChartEditor, Charts, followCharts } from './Charts';
+import { FilterSheet } from './FilterSheet';
 import { Pivot } from './Pivot';
 import type { Table } from '@/lib/pivot';
 import { FindBar } from '@/ui/FindBar';
@@ -189,15 +191,32 @@ export default function Sheets() {
   const [charting, setCharting] = useState<string | null>(null);
   const [pickedChart, setPicked] = useState<string | null>(null);
   const [pivot, setPivot] = useState<(Table & { titles: number | null }) | null>(null);
+  const [filtering, setFiltering] = useState<Filter['area'] | null>(null);
   const [fillOpen, setFillOpen] = useState(false);
   const grid = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLInputElement>(null);
   const cellInput = useRef<HTMLInputElement>(null);
-  const clip = useRef<{ text: string; at: Pos; cells: string[][] } | null>(null);
+  const clip = useRef<{ text: string; from: number; rows: number[]; cells: string[][] } | null>(null);
   const get = useMemo(
     () => evaluator(cells, Object.fromEntries(book.sheets.map((s) => [s.name, s.cells]))),
     [cells, book.sheets],
   );
+  /** Rows that a filter hides, those that are left, and where each of them stands. */
+  const { hidden, shown, indexOf } = useMemo(() => {
+    const hidden = hiddenRows(sheet.filter, get, sheet.styles);
+    if (!hidden.size) return { hidden, shown: null, indexOf: (r: number) => r };
+    const shown: number[] = [];
+    const before = new Int32Array(rows + 1);
+    for (let r = 0; r < rows; r++) {
+      before[r] = shown.length;
+      if (!hidden.has(r)) shown.push(r);
+    }
+    before[rows] = shown.length;
+    return { hidden, shown, indexOf: (r: number) => before[Math.min(r, rows)] };
+  }, [sheet, get, rows]);
+  const rowOf = (i: number) => (shown ? shown[clamp(i, 0, shown.length - 1)] : i);
+  const count = shown?.length ?? rows;
+  const topOf = (r: number) => HEAD_H + indexOf(r) * rowH;
   /** Columns and rows that stay in view. On a small window they would leave no room for the rest. */
   const [fixedCols, fixedRows] = (() => {
     const [c, r] = sheet.frozen ?? [0, 0];
@@ -263,6 +282,7 @@ export default function Sheets() {
               widths: s.widths ?? {},
               charts: cleanSheetCharts(s.charts),
               frozen: cleanFrozen(s.frozen),
+              filter: cleanFilter(s.filter),
             };
           }),
         };
@@ -316,7 +336,8 @@ export default function Sheets() {
     commit(change({ cells: next }));
   };
   const each = (f: (id: string, c: number, r: number) => void) => {
-    for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) f(cellId(c, r), c, r);
+    // Nothing happens to rows that nobody sees.
+    for (let r = y0; r <= y1; r++) if (!hidden.has(r)) for (let c = x0; c <= x1; c++) f(cellId(c, r), c, r);
   };
   const style = (p: CellStyle) => {
     const next = { ...styles };
@@ -330,13 +351,13 @@ export default function Sheets() {
     // Keep the cell clear of the sticky headers.
     const box = grid.current;
     if (!box) return;
-    const [l, t] = [left(p[0]), HEAD_H + p[1] * rowH];
+    const [l, t] = [left(p[0]), topOf(p[1])];
     const [x, y] = [box.scrollLeft, box.scrollTop];
     const [edgeX, edgeY] = [left(fixedCols), HEAD_H + fixedRows * rowH];
     if (p[0] < fixedCols) void 0;
     else if (l - edgeX < x) box.scrollLeft = l - edgeX;
     else if (l + width(p[0]) > x + box.clientWidth) box.scrollLeft = l + width(p[0]) - box.clientWidth;
-    if (p[1] < fixedRows) return;
+    if (indexOf(p[1]) < fixedRows) return;
     if (t - edgeY < y) box.scrollTop = t - edgeY;
     else if (t + rowH > y + box.clientHeight) box.scrollTop = t + rowH - box.clientHeight;
   };
@@ -349,7 +370,7 @@ export default function Sheets() {
     const first = Math.max(0, Math.floor((box.scrollTop - HEAD_H) / rowH / 10) * 10 - 10);
     const last = first + Math.ceil(box.clientHeight / rowH / 10) * 10 + 30;
     // The field for typing goes along with a cell that stays.
-    const along = inCell && (at[0] < fixedCols || at[1] < fixedRows);
+    const along = inCell && (at[0] < fixedCols || indexOf(at[1]) < fixedRows);
     if (along || first !== view[0] || last !== view[1]) setView([first, last]);
   };
   const [find, setFind] = useState<string | null>(null);
@@ -362,9 +383,10 @@ export default function Sheets() {
         (k) => placesOf(cells[k], find).length || placesOf(display(get(k), styles[k]?.format), find).length,
       )
       .map((k) => ({ k, p: parseId(k)! }))
+      .filter((f) => !hidden.has(f.p[1]))
       .sort((a, b) => a.p[1] - b.p[1] || a.p[0] - b.p[0]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [find, cells]);
+  }, [find, cells, hidden]);
   const hit = visited ? found.findIndex((f) => f.k === id) : -1;
   const step = (d: 1 | -1) => {
     if (!found.length) return;
@@ -396,25 +418,22 @@ export default function Sheets() {
     if (draft !== null && draft !== (cells[id] ?? '')) write({ [id]: draft });
     setDraft(null);
     setInCell(false);
-    if (dc || dr) go(at[0] + dc, at[1] + dr);
+    if (dc || dr) go(at[0] + dc, dr ? rowOf(indexOf(at[1]) + dr) : at[1]);
     grid.current?.focus();
   };
   useEffect(() => {
     if (inCell) cellInput.current?.focus();
   }, [inCell]);
 
-  const selected = () => {
-    const out: string[][] = [];
-    for (let r = y0; r <= y1; r++)
-      out.push(Array.from({ length: x1 - x0 + 1 }, (_, i) => cells[cellId(x0 + i, r)] ?? ''));
-    return out;
-  };
+  const visible = (a: number, b: number) =>
+    Array.from({ length: b - a + 1 }, (_, i) => a + i).filter((r) => !hidden.has(r));
   const copy = (e: React.ClipboardEvent, cut = false) => {
     if (draft !== null) return;
-    const text = selected()
-      .map((row, r) => row.map((_, c) => display(get(cellId(x0 + c, y0 + r)))).join('\t'))
-      .join('\n');
-    clip.current = { text, at: [x0, y0], cells: selected() };
+    const list = visible(y0, y1);
+    const wide = Array.from({ length: x1 - x0 + 1 }, (_, i) => x0 + i);
+    const text = list.map((r) => wide.map((c) => display(get(cellId(c, r)))).join('\t')).join('\n');
+    const copied = list.map((r) => wide.map((c) => cells[cellId(c, r)] ?? ''));
+    clip.current = { text, from: x0, rows: list, cells: copied };
     e.clipboardData.setData('text/plain', text);
     e.preventDefault();
     if (cut) clear();
@@ -430,7 +449,7 @@ export default function Sheets() {
     lines.forEach((row, r) =>
       row.forEach((v, c) => {
         if (x0 + c >= MAX_COLS || y0 + r >= MAX_ROWS) return;
-        out[cellId(x0 + c, y0 + r)] = own ? shiftFormula(v, x0 - own.at[0], y0 - own.at[1]) : v;
+        out[cellId(x0 + c, y0 + r)] = own ? shiftFormula(v, x0 - own.from, y0 + r - own.rows[r]) : v;
       }),
     );
     write(out);
@@ -458,17 +477,20 @@ export default function Sheets() {
     const [next, looks] = [{ ...cells }, { ...styles }];
     for (let i = down ? a : b; i <= (down ? c : d); i++) {
       const place = (k: number) => (down ? cellId(i, k) : cellId(k, i));
+      const all = (from: number, to: number) =>
+        down ? visible(from, to) : Array.from({ length: to - from + 1 }, (_, k) => from + k);
       const [first, last] = down ? [b, d] : [a, c];
-      const ids = Array.from({ length: last - first + 1 }, (_, k) => place(first + k));
+      const ids = all(first, last).map(place);
+      const aims = (back ? all(first - n, first - 1).reverse() : all(last + 1, last + n)).map(place);
       const made = carryOn(
         ids.map((k) => cells[k] ?? ''),
-        n,
+        aims.length,
         down,
         back,
         [lang, 'en'],
       );
       made.forEach((v, k) => {
-        const id = place(back ? first - 1 - k : last + 1 + k);
+        const id = aims[k];
         if (v) next[id] = v;
         else delete next[id];
         const st = styles[ids[back ? ids.length - 1 - (k % ids.length) : k % ids.length]];
@@ -515,8 +537,8 @@ export default function Sheets() {
     };
     if (moves[e.key]) {
       const [dc, dr] = moves[e.key];
-      if (mod) go(dc ? (dc > 0 ? cols - 1 : 0) : c, dr ? (dr > 0 ? rows - 1 : 0) : r, e.shiftKey);
-      else go(c + dc, r + dr, e.shiftKey);
+      if (mod) go(dc ? (dc > 0 ? cols - 1 : 0) : c, dr ? rowOf(dr > 0 ? count - 1 : 0) : r, e.shiftKey);
+      else go(c + dc, dr ? rowOf(indexOf(r) + dr) : r, e.shiftKey);
     } else if (e.key === 'Home') go(0, mod ? 0 : r, e.shiftKey);
     else if (e.key === 'Enter' || e.key === 'F2') begin(cells[id] ?? '');
     else if (e.key === 'Delete' || e.key === 'Backspace') clear();
@@ -556,6 +578,8 @@ export default function Sheets() {
   /** Adds (n above 0) or removes rows or columns. Formulas on every sheet follow. */
   const move = (axis: 'row' | 'col', from: number, n: number) => {
     const k = axis === 'col' ? 0 : 1;
+    if (n < 0 && k && Array.from({ length: -n }, (_, i) => from + i).some((r) => hidden.has(r)))
+      return toast('Some of these rows are hidden. Show all rows first.');
     if (n > 0 && extent(cells)[k] + n > [MAX_COLS, MAX_ROWS][k]) return toast('There is no room left here');
     const shift = <T,>(o: Record<string, T>) => {
       const out: Record<string, T> = {};
@@ -599,7 +623,15 @@ export default function Sheets() {
         const stay = here && s.frozen ? ([...s.frozen] as [number, number]) : s.frozen;
         if (here && stay && from < stay[k]) stay[k] = n > 0 ? stay[k] + n : Math.max(from, stay[k] + n);
         return here
-          ? { ...s, cells: moved, styles: shift(s.styles), widths, charts, frozen: cleanFrozen(stay) }
+          ? {
+              ...s,
+              cells: moved,
+              styles: shift(s.styles),
+              widths,
+              charts,
+              frozen: cleanFrozen(stay),
+              filter: moveFilter(s.filter, axis, from, n),
+            }
           : { ...s, cells: moved, charts };
       }),
     });
@@ -717,6 +749,8 @@ export default function Sheets() {
     },
     { label: 'Sort A to Z, small to large', onClick: () => sort(false) },
     { label: 'Sort Z to A, large to small', onClick: () => sort(true) },
+    { label: 'Show only some rows', onClick: filterRows },
+    ...(sheet.filter ? [{ label: 'Show all rows', onClick: showAll }] : []),
     { label: 'Summary table', onClick: summarize },
   ];
 
@@ -743,6 +777,18 @@ export default function Sheets() {
       ? [t.a, t.titles ?? t.first, t.c, t.d]
       : [x0, y0, Math.min(x1, w - 1), Math.min(y1, h - 1)];
     return area[2] >= area[0] && area[3] >= area[1] && chartFrom(area, get) ? area : null;
+  };
+  const showAll = () => commit(change({ filter: undefined }));
+  const filterRows = () => {
+    const t = table();
+    const f = sheet.filter;
+    // The table of the filter, unless another one is meant.
+    if (f && at[0] >= f.area[0] && at[0] <= f.area[2] && at[1] >= f.area[1] - 1 && at[1] <= f.area[3])
+      setFiltering(
+        t && t.d > f.area[3] && t.a === f.area[0] ? [f.area[0], f.area[1], f.area[2], t.d] : f.area,
+      );
+    else if (t) setFiltering([t.a, t.first, t.c, t.d]);
+    else toast('Select a table with at least two rows');
   };
   const summarize = () => {
     const t = table();
@@ -852,9 +898,9 @@ export default function Sheets() {
   /** Rows to draw. A number below zero stands for the empty space before the next row. */
   const from = Math.max(fixedRows, view[0]);
   const drawn = [
-    ...Array.from({ length: Math.min(rows, fixedRows) }, (_, i) => i),
-    ...(from > fixedRows ? [-Math.min(from, rows)] : []),
-    ...Array.from({ length: Math.max(0, Math.min(rows, view[1]) - from) }, (_, i) => from + i),
+    ...Array.from({ length: Math.min(count, fixedRows) }, (_, i) => i),
+    ...(from > fixedRows ? [-Math.min(from, count)] : []),
+    ...Array.from({ length: Math.max(0, Math.min(count, view[1]) - from) }, (_, i) => from + i),
   ];
   const sum = picked.reduce((a, b) => a + b, 0);
   const st = styles[id] ?? {};
@@ -1157,16 +1203,17 @@ export default function Sheets() {
             </tr>
           </thead>
           <tbody>
-            {drawn.map((r) => {
-              if (r < 0) return <tr key="space" aria-hidden style={{ height: (-r - fixedRows) * rowH }} />;
+            {drawn.map((i) => {
+              if (i < 0) return <tr key="space" aria-hidden style={{ height: (-i - fixedRows) * rowH }} />;
+              const r = rowOf(i);
               const inside = r >= y0 && r <= y1;
               return (
                 <Row
                   key={r}
                   corner={r === y1 && draft === null ? x1 : -1}
                   fixed={fixedCols}
-                  top={r < fixedRows ? HEAD_H + r * rowH : undefined}
-                  edge={r === fixedRows - 1}
+                  top={i < fixedRows ? HEAD_H + i * rowH : undefined}
+                  edge={i === fixedRows - 1}
                   r={r}
                   sheet={sheet}
                   cols={cols}
@@ -1178,7 +1225,7 @@ export default function Sheets() {
                 />
               );
             })}
-            {view[1] < rows && <tr aria-hidden style={{ height: (rows - view[1]) * rowH }} />}
+            {view[1] < count && <tr aria-hidden style={{ height: (count - view[1]) * rowH }} />}
           </tbody>
         </table>
         {pull && (
@@ -1187,9 +1234,9 @@ export default function Sheets() {
             className="pointer-events-none absolute z-[9] border-2 border-dashed border-accent"
             style={{
               left: left(pull[0]),
-              top: HEAD_H + pull[1] * rowH,
+              top: topOf(pull[1]),
               width: left(pull[2] + 1) - left(pull[0]),
-              height: (pull[3] - pull[1] + 1) * rowH,
+              height: topOf(pull[3] + 1) - topOf(pull[1]),
             }}
           />
         )}
@@ -1212,7 +1259,7 @@ export default function Sheets() {
           <CellEditor
             box={{
               left: left(at[0]) + (at[0] < fixedCols ? (grid.current?.scrollLeft ?? 0) : 0),
-              top: HEAD_H + at[1] * rowH + (at[1] < fixedRows ? (grid.current?.scrollTop ?? 0) : 0),
+              top: topOf(at[1]) + (indexOf(at[1]) < fixedRows ? (grid.current?.scrollTop ?? 0) : 0),
               width: width(at[0]),
               height: rowH,
             }}
@@ -1251,6 +1298,14 @@ export default function Sheets() {
         aria-live="polite"
         className="flex flex-none gap-4 border-t border-line bg-sunken px-3 py-1 text-xs text-muted tabular-nums"
       >
+        {sheet.filter && (
+          <span className="flex gap-2">
+            {`${sheet.filter.area[3] - sheet.filter.area[1] + 1 - hidden.size} of ${sheet.filter.area[3] - sheet.filter.area[1] + 1} rows shown`}
+            <button type="button" className="text-accent underline" onClick={showAll}>
+              Show all rows
+            </button>
+          </span>
+        )}
         {picked.length > 1 ? (
           <>
             <span>Sum {parseFloat(sum.toFixed(6))}</span>
@@ -1261,6 +1316,30 @@ export default function Sheets() {
           <span>Try =SUM(A1:A5), =IF(A1&gt;10, "yes", "no") or paste a table</span>
         )}
       </footer>
+      {filtering && (
+        <FilterSheet
+          area={filtering}
+          filter={
+            sheet.filter?.area[0] === filtering[0] && sheet.filter.area[1] === filtering[1]
+              ? sheet.filter
+              : undefined
+          }
+          column={clamp(at[0], filtering[0], filtering[2])}
+          titles={Array.from({ length: filtering[2] - filtering[0] + 1 }, (_, i) =>
+            filtering[1] ? display(get(cellId(filtering[0] + i, filtering[1] - 1))) : '',
+          )}
+          get={get}
+          styles={styles}
+          onClose={() => setFiltering(null)}
+          onDone={(filter) => {
+            commit(change({ filter }));
+            setFiltering(null);
+            setAt([at[0], Math.max(0, filtering[1] - 1)]);
+            setEnd([at[0], Math.max(0, filtering[1] - 1)]);
+            grid.current?.scrollTo(0, 0);
+          }}
+        />
+      )}
       {pivot && (
         <Pivot
           table={pivot}

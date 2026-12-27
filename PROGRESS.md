@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-27 15:08 CET — Filter in Sheets
+
+- Sheets: show only some rows of a table by ticking the entries of its columns; typing, deleting, copying, filling and sums leave hidden rows alone
+- Filters are read from and written to Excel files; LibreOffice opens ours and we read its version back unchanged
+
 ## 2026-12-27 15:00 CET — Series and titles in Sheets
 
 - Sheets: pull the corner of the selection to carry on a series (numbers, dates, months, days in your language, "Week 1", formulas); double click goes down to the end of the table; "Continue the series" does it from the menu and on a phone

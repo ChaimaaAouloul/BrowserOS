@@ -544,3 +544,41 @@ test('sheets: pull a corner to carry on a series, keep the titles in view', asyn
   expect((await s.locator('#A73').boundingBox())!.y).toBeGreaterThan(top + 20);
   expect(errors).toEqual([]);
 });
+
+test('sheets: show only some rows, the others are safe', async ({ page }) => {
+  const errors = watch(page);
+  await start(page);
+  await open(page, 'Spreadsheet');
+  const s = win(page, 'sheets');
+  await s.locator('#A1').click();
+  await page.evaluate(() => {
+    const data = new DataTransfer();
+    data.setData('text/plain', 'Kind\tSold\ntea\t1\nmilk\t2\ntea\t4\nmilk\t8\ncocoa\t16');
+    document.activeElement!.dispatchEvent(
+      new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
+    );
+  });
+  const menu = async (name: string) => {
+    await s.getByRole('button', { name: 'Rows, columns and sorting' }).click();
+    await page.getByRole('menuitem', { name }).click();
+  };
+  await s.locator('#A2').click();
+  await menu('Show only some rows');
+  await s.getByRole('checkbox', { name: /milk/ }).uncheck();
+  await s.getByRole('button', { name: 'Done' }).click();
+  await expect(s.locator('#A3')).toHaveCount(0);
+  await expect(s.getByText('3 of 5 rows shown')).toBeVisible();
+  // The arrows skip hidden rows, and so do sums and deleting.
+  await s.locator('#B2').click();
+  await page.keyboard.press('ArrowDown');
+  await expect(s.locator('[role=application]')).toHaveAttribute('aria-label', /Cell B4, 4/);
+  await s.locator('#B2').click();
+  await s.locator('#B6').click({ modifiers: ['Shift'] });
+  await expect(s.getByText('Sum 21')).toBeVisible();
+  await page.keyboard.press('Delete');
+  await s.getByRole('button', { name: 'Show all rows' }).click();
+  await expect(s.locator('#B3')).toHaveText('2');
+  await expect(s.locator('#B4')).toHaveText('');
+  await expect(s.locator('#B5')).toHaveText('8');
+  expect(errors).toEqual([]);
+});

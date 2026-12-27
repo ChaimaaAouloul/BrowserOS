@@ -319,7 +319,7 @@
   "Saved to Documents": "حُفظ في المستندات",
   "Came in": "الداخل",
   "Went out": "الخارج",
-  "Entries": "الحركات",
+  "Entries": "القيم",
   "Nothing this month": "لا شيء هذا الشهر",
   "Add what you spend or earn. It stays on this device.": "أضف ما تنفقه أو تكسبه. يبقى كل شيء على هذا الجهاز.",
   ", every month": "، كل شهر",
@@ -4261,5 +4261,15 @@
   "Keep row 1 in view": "إبقاء الصف 1 ظاهرًا",
   "Keep rows 1 to {0} in view": "إبقاء الصفوف 1 إلى {0} ظاهرة",
   "Keep column A in view": "إبقاء العمود A ظاهرًا",
-  "Keep columns A to {0} in view": "إبقاء الأعمدة A إلى {0} ظاهرة"
+  "Keep columns A to {0} in view": "إبقاء الأعمدة A إلى {0} ظاهرة",
+  "Show only some rows": "إظهار بعض الصفوف فقط",
+  "Show all rows": "إظهار كل الصفوف",
+  "{0} of {1} rows shown": "{0} من {1} صفًا ظاهرًا",
+  "Some of these rows are hidden. Show all rows first.": "بعض هذه الصفوف مخفية. أظهر كل الصفوف أولًا.",
+  "Search the entries": "البحث في القيم",
+  "Tick all": "تحديد الكل",
+  "Untick all": "إلغاء تحديد الكل",
+  "Empty cells": "خلايا فارغة",
+  "{0} more. Search to find them.": "{0} أخرى. استخدم البحث للعثور عليها.",
+  "Tick at least one entry.": "حدد قيمة واحدة على الأقل."
 }
