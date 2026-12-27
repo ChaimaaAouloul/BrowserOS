@@ -151,6 +151,29 @@ export async function pickOne(accept: string[], title?: string): Promise<FsNode 
   return id ? (fsApi.getNode(id) ?? null) : null;
 }
 
+/** True when the work may go: it was saved, or the person does not want to keep it. */
+async function askToSave(name: string, save: () => Promise<boolean>): Promise<boolean> {
+  const a = await askConfirm({
+    title: `Save changes to “${name}”?`,
+    body: 'If you do not save, your latest changes will be lost.',
+    ok: 'Save',
+    extra: 'Do not save',
+  });
+  return a === 'extra' ? true : a ? save() : false;
+}
+/** Asks before work that is not saved is lost, for apps that do not use `useDocument`. */
+export function useUnsaved(dirty: boolean, name: string, save: () => Promise<boolean>) {
+  const { id } = useWindow();
+  const leave = async () => !dirty || askToSave(name, save);
+  const ref = useRef(leave);
+  ref.current = leave;
+  useEffect(() => {
+    setCloseGuard(id, () => ref.current());
+    return () => setCloseGuard(id, null);
+  }, [id]);
+  return leave;
+}
+
 /**
  * Open / edit / save for apps with documents. `serialize` turns the state into file contents.
  * Handles the window title, unsaved-change prompts and Ctrl+S.
@@ -218,16 +241,9 @@ export function useDocument(o: {
       return false;
     }
   };
-  const leave = async (): Promise<boolean> => {
-    if (!dirtyRef.current) return true;
-    const a = await askConfirm({
-      title: `Save changes to “${(node ?? origin)?.name ?? tr(latest.current.untitled)}”?`,
-      body: 'If you do not save, your latest changes will be lost.',
-      ok: 'Save',
-      extra: 'Do not save',
-    });
-    return a === 'extra' ? true : a ? saveRef.current() : false;
-  };
+  const leave = async (): Promise<boolean> =>
+    !dirtyRef.current ||
+    askToSave((node ?? origin)?.name ?? tr(latest.current.untitled), () => saveRef.current());
   const saveRef = useRef(save);
   saveRef.current = save;
   const leaveRef = useRef(leave);

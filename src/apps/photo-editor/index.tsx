@@ -23,6 +23,7 @@ import {
   toastError,
   useCanvasSize,
   useShortcut,
+  useUnsaved,
   useWindow,
   type FsNode,
 } from '@/os/sdk';
@@ -64,6 +65,7 @@ export default function PhotoEditor() {
   const [node, setNode] = useState<FsNode | null>(null);
   const [img, setImg] = useState<HTMLCanvasElement | null>(null);
   const [edit, setEdit] = useState<Edit>(START);
+  const [saved, setSaved] = useState<Edit | null>(null);
   const [tab, setTab] = useState<Tab>('filters');
   const [ratio, setRatio] = useState('Free');
   const [compare, setCompare] = useState(false);
@@ -141,8 +143,9 @@ export default function PhotoEditor() {
     });
     return () => cancelAnimationFrame(h);
   }, [img, a, s, area, compare, cropping]);
-  const save = async () => {
-    if (!img || !node) return;
+  const save = async (): Promise<boolean> => {
+    if (!img || !node) return true;
+    let done = false;
     setBusy(true);
     try {
       await new Promise((r) => setTimeout(r, 30));
@@ -152,16 +155,19 @@ export default function PhotoEditor() {
       adjust(d.data, c.width, c.height, a);
       g.putImageData(d, 0, 0);
       const jpg = node.mime === 'image/jpeg';
-      await saveAs(
+      done = !!(await saveAs(
         await canvasBlob(c, jpg ? 'image/jpeg' : 'image/png', 0.93),
         `${splitName(node.name)[0]} edited${jpg ? '.jpg' : '.png'}`,
         'pictures',
-      );
+      ));
+      if (done) setSaved(edit);
     } catch (e) {
       toastError(e);
     }
     setBusy(false);
+    return done;
   };
+  const leave = useUnsaved(!!img && edit !== START && edit !== saved, node?.name ?? '', save);
   const setRatioTo = (name: string) => {
     setRatio(name);
     const r = RATIOS.find((x) => x[0] === name)![1];
@@ -171,12 +177,16 @@ export default function PhotoEditor() {
     const [cw, ch] = k > 1 ? [1, 1 / k] : [k, 1];
     change({ s: { ...s, crop: { x: (1 - cw) / 2, y: (1 - ch) / 2, w: cw, h: ch } } });
   };
-  const pick = () => void pickOne(['image/']).then((n) => n && win.setParams({ fileId: n.id }));
+  const pick = async () => {
+    if (!(await leave())) return;
+    const n = await pickOne(['image/']);
+    if (n) win.setParams({ fileId: n.id });
+  };
   if (!img)
     return (
       <Empty title="Bring out the best in a photo">
         Filters, light, colour, crop and straighten. Your original is never changed.
-        <Button tone="primary" icon={<ImagePlus size={16} />} onClick={pick}>
+        <Button tone="primary" icon={<ImagePlus size={16} />} onClick={() => void pick()}>
           Choose a picture
         </Button>
       </Empty>
@@ -184,7 +194,7 @@ export default function PhotoEditor() {
   return (
     <div className="flex h-full flex-col">
       <Toolbar>
-        <Button tone="ghost" aria-label="Open" icon={<FolderOpen size={16} />} onClick={pick} />
+        <Button tone="ghost" aria-label="Open" icon={<FolderOpen size={16} />} onClick={() => void pick()} />
         <Divider />
         <Button
           tone="ghost"
@@ -356,7 +366,7 @@ function FilterThumb({
     c.getContext('2d')!.putImageData(d, 0, 0);
   }, [img, s, key]);
   return (
-    <button type="button" aria-pressed={on} className="grid gap-1 text-xs" onClick={pick}>
+    <button type="button" aria-pressed={on} className="grid gap-1 text-xs" onClick={() => void pick()}>
       <canvas
         ref={ref}
         aria-hidden

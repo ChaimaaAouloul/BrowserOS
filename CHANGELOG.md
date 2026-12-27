@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Photo Editor asks before changes that are not saved are lost
 - Collage keeps your work when its window closes
 - Numbers can be typed as 1,234.5 or 1.234,5 or with Arabic digits in Unit Converter, Budget, Calculator and Math
 - Archives keep both of two files with the same name, and the dates of files; extracting is much quicker

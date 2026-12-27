@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-27 20:01 CET — Photo Editor
+
+- Photo Editor: closing the window or choosing another picture asks first when there are changes that are not saved; they were lost without a word before
+
 ## 2026-12-27 19:58 CET — Collage
 
 - Collage: pictures, frame, spacing and colours are there again when the app is opened later; closing the window lost them before

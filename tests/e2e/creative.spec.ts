@@ -138,3 +138,26 @@ test('collage: the pictures and their frame are there again after closing', asyn
   await expect(w.getByRole('img', { name: 'Collage of 1 pictures' })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('photo editor: closing with changes asks first', async ({ page }) => {
+  await start(page, { widgets: [] });
+  await open(page, 'Photo Editor');
+  const w = win(page, 'photo-editor');
+  await w.getByRole('button', { name: 'Choose a picture' }).click();
+  const d = page.getByRole('dialog');
+  await d.getByText('Tide.png').click();
+  await d.getByRole('button', { name: 'Open' }).click();
+  await w.getByRole('button', { name: 'Undo' }).waitFor();
+  await w.getByText('Crop', { exact: true }).click();
+  await w
+    .getByRole('button', { name: '1:1' })
+    .or(w.getByRole('radio', { name: '1:1' }))
+    .click();
+  await w.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(page.getByText('Save changes to “Tide.png”?')).toBeVisible();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(w).toBeVisible();
+  await w.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.getByRole('button', { name: 'Do not save' }).click();
+  await expect(w).toBeHidden();
+});
