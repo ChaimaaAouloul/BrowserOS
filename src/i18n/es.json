@@ -3967,5 +3967,8 @@
   "Page numbers": "Números de página",
   "Header and page numbers": "Encabezado y números de página",
   "You see them when you print and in the Word file.": "Se ven al imprimir y en el archivo de Word.",
-  "This browser may leave them out when it prints. The Word file has them.": "Es posible que este navegador no los imprima. El archivo de Word sí los tiene."
+  "This browser may leave them out when it prints. The Word file has them.": "Es posible que este navegador no los imprima. El archivo de Word sí los tiene.",
+  "{0} could not be loaded": "No se pudo cargar {0}",
+  "BrowserOS may have been updated since you opened it. Load it again to get the new version.": "Puede que BrowserOS se haya actualizado desde que lo abriste. Vuelve a cargarlo para tener la nueva versión.",
+  "Load again": "Volver a cargar"
 }

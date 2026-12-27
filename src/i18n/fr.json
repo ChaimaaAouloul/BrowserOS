@@ -3788,5 +3788,8 @@
   "Page numbers": "Numéros de page",
   "Header and page numbers": "En-tête et numéros de page",
   "You see them when you print and in the Word file.": "Ils apparaissent à l’impression et dans le fichier Word.",
-  "This browser may leave them out when it prints. The Word file has them.": "Ce navigateur peut les omettre à l’impression. Le fichier Word les contient."
+  "This browser may leave them out when it prints. The Word file has them.": "Ce navigateur peut les omettre à l’impression. Le fichier Word les contient.",
+  "{0} could not be loaded": "Impossible de charger {0}",
+  "BrowserOS may have been updated since you opened it. Load it again to get the new version.": "BrowserOS a peut-être été mis à jour depuis son ouverture. Rechargez-le pour obtenir la nouvelle version.",
+  "Load again": "Recharger"
 }

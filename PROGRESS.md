@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-27 14:52 CET — Apps after an update
+
+- An app whose code is gone after an update says so and offers to load again, instead of claiming to be offline (checked in three browsers)
+- Random clicking in 92 apps, three runs (desktop, phone, Arabic): no crash; the two messages came from a rebuild during the run
+
 ## 2026-12-27 14:47 CET — Header and page numbers
 
 - Documents: header, footer and page numbers, printed on every page and kept in Word files (checked with a real PDF and with LibreOffice, both ways)

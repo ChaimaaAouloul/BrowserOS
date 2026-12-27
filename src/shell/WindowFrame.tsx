@@ -42,28 +42,38 @@ class Boundary extends Component<
   render() {
     const { error } = this.state;
     if (!error) return this.props.children;
-    const offline = /dynamically imported|Importing a module|Failed to fetch/i.test(error.message);
+    // The code of this app did not arrive: no connection, or a newer version took its place.
+    const missing = /dynamically imported|Importing a module|Failed to fetch|module script/i.test(
+      error.message,
+    );
+    const old = missing && navigator.onLine;
+    const offline = missing && !old;
     return (
       <Empty
         title={
           offline
             ? `${this.props.name} is not available offline yet`
-            : `${this.props.name} ran into a problem`
+            : old
+              ? `${this.props.name} could not be loaded`
+              : `${this.props.name} ran into a problem`
         }
       >
         <p>
           {offline
             ? 'Connect to the internet once so it can be stored on this device.'
-            : 'Your saved files are safe. The rest of BrowserOS keeps running.'}
+            : old
+              ? 'BrowserOS may have been updated since you opened it. Load it again to get the new version.'
+              : 'Your saved files are safe. The rest of BrowserOS keeps running.'}
         </p>
         <Button
           tone="primary"
           onClick={() => {
+            if (old) return location.reload();
             cache.delete(this.props.appId);
             this.setState({ error: null });
           }}
         >
-          Try again
+          {old ? 'Load again' : 'Try again'}
         </Button>
         {!offline && <code className="text-xs break-all">{error.message}</code>}
       </Empty>

@@ -4251,5 +4251,8 @@
   "Page numbers": "أرقام الصفحات",
   "Header and page numbers": "الرأس وأرقام الصفحات",
   "You see them when you print and in the Word file.": "تظهر عند الطباعة وفي ملف Word.",
-  "This browser may leave them out when it prints. The Word file has them.": "قد لا يطبعها هذا المتصفح، لكنها موجودة في ملف Word."
+  "This browser may leave them out when it prints. The Word file has them.": "قد لا يطبعها هذا المتصفح، لكنها موجودة في ملف Word.",
+  "{0} could not be loaded": "تعذّر تحميل {0}",
+  "BrowserOS may have been updated since you opened it. Load it again to get the new version.": "ربما تم تحديث BrowserOS منذ أن فتحته. أعد تحميله للحصول على النسخة الجديدة.",
+  "Load again": "إعادة التحميل"
 }
