@@ -3954,5 +3954,6 @@
   "Open link": "Ouvrir le lien",
   "Change the address": "Modifier l’adresse",
   "Remove link": "Retirer le lien",
-  "Press the chosen folder again to rename or delete it": "Appuyez de nouveau sur le dossier choisi pour le renommer ou le supprimer"
+  "Press the chosen folder again to rename or delete it": "Appuyez de nouveau sur le dossier choisi pour le renommer ou le supprimer",
+  "For your safety, scripts and files from other sites do not run in this preview.": "Pour votre sécurité, les scripts et les fichiers d’autres sites ne fonctionnent pas dans cet aperçu."
 }

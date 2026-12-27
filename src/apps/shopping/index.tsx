@@ -144,6 +144,12 @@ export default function Shopping() {
           autoComplete="off"
           value={text}
           onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            // Safari only closes its suggestions with this key.
+            if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+            e.preventDefault();
+            e.currentTarget.form!.requestSubmit();
+          }}
         />
         <datalist id="usual-items">
           {often.map((u) => (

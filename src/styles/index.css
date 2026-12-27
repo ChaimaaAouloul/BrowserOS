@@ -491,6 +491,26 @@
   list-style: decimal;
   padding-inline-start: 1.5em;
 }
+/* Code: mixed with the colour of the text, so it stays readable on light and dark themes. */
+.code-colours {
+  background: var(--surface);
+  color: var(--fg);
+}
+.code-colours .t-com {
+  color: var(--muted);
+}
+.code-colours .t-str {
+  color: color-mix(in oklab, #1f8a4c 70%, var(--fg));
+}
+.code-colours .t-num {
+  color: color-mix(in oklab, #c2611a 70%, var(--fg));
+}
+.code-colours .t-key {
+  color: color-mix(in oklab, #b03a86 70%, var(--fg));
+}
+.code-colours .t-name {
+  color: color-mix(in oklab, #2b74c4 70%, var(--fg));
+}
 /* Things to tick: the box stands where the bullet would be. */
 .prose-os li[data-done] {
   position: relative;

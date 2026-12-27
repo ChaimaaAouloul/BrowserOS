@@ -657,3 +657,47 @@ test('notes: a list to tick, typed or from the button, survives and is exported'
   await expect(box.locator('li')).toHaveCount(2);
   expect(errors).toEqual([]);
 });
+
+test('text editor: code has colours, lines move with Tab, and a web page has a safe preview', async ({
+  page,
+}) => {
+  const errors = watch(page);
+  await start(page, { widgets: [] });
+  await open(page, 'Files');
+  const f = win(page, 'files');
+  const html = '<h1>Hello page</h1>\n<script>parent.document.title = "bad"</script>\n';
+  await f
+    .locator('input[type=file]')
+    .first()
+    .setInputFiles([
+      { name: 'loop.py', mimeType: '', buffer: Buffer.from('for x in y:  # go') },
+      { name: 'site.html', mimeType: 'text/html', buffer: Buffer.from(html) },
+    ]);
+  await f.getByLabel('Search this folder').fill('loop.py');
+  await f.getByRole('option', { name: 'loop.py' }).dblclick();
+  const w = win(page, 'editor');
+  const t = w.getByRole('textbox', { name: 'Text' });
+  await expect(w.locator('.t-key').first()).toHaveText('for');
+  await expect(w.locator('.t-com')).toHaveText('# go');
+  await t.fill('for x in y:');
+  await t.press('End');
+  await t.press('Enter');
+  await page.keyboard.type('print(x)');
+  await expect(t).toHaveValue('for x in y:\n  print(x)');
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.press('Tab');
+  await expect(t).toHaveValue('  for x in y:\n    print(x)');
+  await page.keyboard.press('Shift+Tab');
+  await expect(t).toHaveValue('for x in y:\n  print(x)');
+  await w.getByRole('button', { name: 'Save', exact: true }).click();
+  await w.getByRole('button', { name: 'Minimize' }).click();
+  await f.getByLabel('Search this folder').fill('site.html');
+  await f.getByRole('option', { name: 'site.html' }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Open with' }).click();
+  await page.getByRole('menuitem', { name: 'Text Editor' }).click();
+  await w.getByRole('radio', { name: 'Preview' }).or(w.getByTitle('Preview')).first().click();
+  await expect(w.frameLocator('iframe').getByRole('heading', { name: 'Hello page' })).toBeVisible();
+  await expect(page).not.toHaveTitle('bad');
+  // The browser says that the script of the page was stopped: that is the point.
+  expect(errors.filter((e) => !/sandbox|script/i.test(e))).toEqual([]);
+});

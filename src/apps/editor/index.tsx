@@ -1,9 +1,10 @@
 import { Eye, FilePlus, FolderOpen, Pencil, Save, Search, WrapText } from 'lucide-react';
-import { useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useMemo, useRef, useState } from 'react';
 import { cx, toast, useDocument, useShortcut, type FsNode } from '@/os/sdk';
 import { markdownToHtml } from '@/lib/markdown';
 import { placesOf, replaceAll } from '@/lib/find';
 import { FindBar } from '@/ui/FindBar';
+import { colour, indent, langOf, nextLine } from './colours';
 import { Button, Loading, Segmented, Spacer, Toolbar } from '@/ui';
 
 export default function Editor() {
@@ -15,6 +16,7 @@ export default function Editor() {
   const [hit, setHit] = useState(-1);
   const area = useRef<HTMLTextAreaElement>(null);
   const gutter = useRef<HTMLDivElement>(null);
+  const paint = useRef<HTMLPreElement>(null);
   const doc = useDocument({
     ext: '.txt',
     folder: 'documents',
@@ -23,6 +25,8 @@ export default function Editor() {
       if (b.size > 5_000_000) throw new Error('This file is too large for the text editor (limit: 5 MB).');
       setText(await b.text());
       setMode(n.name.endsWith('.md') ? 'view' : 'edit');
+      const lang = langOf(n.name);
+      setWrap(!lang || lang === 'md');
     },
     serialize: () => text,
   });
@@ -33,6 +37,11 @@ export default function Editor() {
   };
   useShortcut('f', toggleFind);
   const md = doc.node?.name.endsWith('.md');
+  const page = /\.html?$/i.test(doc.node?.name ?? '');
+  const lang = langOf(doc.node?.name);
+  // The colours may come a moment after the letters, never the other way round.
+  const later = useDeferredValue(text);
+  const colours = useMemo(() => (lang && later.length < 200_000 ? colour(later, lang) : null), [later, lang]);
   const lines = useMemo(() => text.split('\n').length, [text]);
   const places = useMemo(() => placesOf(text, find ?? ''), [text, find]);
   const show = (list: number[], n: number, t = text) => {
@@ -96,9 +105,9 @@ export default function Editor() {
           onClick={toggleFind}
         />
         <Spacer />
-        {md && (
+        {(md || page) && (
           <Segmented
-            label="Markdown view"
+            label="View"
             value={mode}
             onChange={setMode}
             options={[
@@ -126,7 +135,19 @@ export default function Editor() {
           onClose={() => (setFind(null), area.current?.focus())}
         />
       )}
-      {mode === 'view' && md ? (
+      {mode === 'view' && page ? (
+        <>
+          <iframe
+            title="Preview"
+            sandbox=""
+            srcDoc={text}
+            className="min-h-0 w-full flex-1 border-0 bg-white"
+          />
+          <p className="border-t border-line bg-sunken px-3 py-1.5 text-xs text-muted">
+            For your safety, scripts and files from other sites do not run in this preview.
+          </p>
+        </>
+      ) : mode === 'view' && md ? (
         <div
           className="prose-os min-h-0 flex-1 overflow-y-auto px-6 py-5"
           dangerouslySetInnerHTML={{ __html: markdownToHtml(text) }}
@@ -144,28 +165,64 @@ export default function Editor() {
               ))}
             </div>
           )}
-          <textarea
-            ref={area}
-            aria-label="Text"
-            spellCheck={false}
-            className={cx(
-              'min-w-0 flex-1 resize-none bg-surface p-3 outline-none',
-              !wrap && 'whitespace-pre',
+          <div className="relative min-w-0 flex-1">
+            {colours !== null && (
+              <pre
+                ref={paint}
+                aria-hidden
+                className={cx(
+                  'code-colours pointer-events-none absolute inset-0 overflow-hidden p-3 [overflow-wrap:break-word] [scrollbar-gutter:stable]',
+                  wrap ? 'whitespace-pre-wrap' : 'whitespace-pre',
+                )}
+                // Every character of the file is escaped in colours.ts.
+                dangerouslySetInnerHTML={{ __html: colours + '\n' }}
+              />
             )}
-            value={text}
-            placeholder="Start typing"
-            onScroll={(e) => gutter.current && (gutter.current.scrollTop = e.currentTarget.scrollTop)}
-            onSelect={(e) => {
-              const b = text.slice(0, e.currentTarget.selectionStart).split('\n');
-              setPos([b.length, b[b.length - 1].length + 1]);
-            }}
-            onChange={(e) => (setText(e.target.value), doc.touch())}
-            onKeyDown={(e) => {
-              if (e.key !== 'Tab' || e.shiftKey) return;
-              e.preventDefault();
-              document.execCommand('insertText', false, '  ');
-            }}
-          />
+            <textarea
+              ref={area}
+              aria-label="Text"
+              spellCheck={false}
+              className={cx(
+                'relative size-full resize-none p-3 outline-none [overflow-wrap:break-word] [scrollbar-gutter:stable]',
+                colours === null ? 'bg-surface' : 'bg-transparent text-transparent caret-fg',
+                !wrap && 'whitespace-pre',
+              )}
+              value={text}
+              placeholder="Start typing"
+              onScroll={(e) => {
+                const { scrollTop, scrollLeft } = e.currentTarget;
+                if (gutter.current) gutter.current.scrollTop = scrollTop;
+                paint.current?.scrollTo(scrollLeft, scrollTop);
+              }}
+              onSelect={(e) => {
+                const b = text.slice(0, e.currentTarget.selectionStart).split('\n');
+                setPos([b.length, b[b.length - 1].length + 1]);
+              }}
+              onChange={(e) => (setText(e.target.value), doc.touch())}
+              onKeyDown={(e) => {
+                const el = e.currentTarget;
+                const { selectionStart: a, selectionEnd: b } = el;
+                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  const add = nextLine(text.slice(0, a), lang);
+                  if (add === '\n') return;
+                  e.preventDefault();
+                  document.execCommand('insertText', false, add);
+                }
+                if (e.key !== 'Tab') return;
+                e.preventDefault();
+                const many = text.slice(a, b).includes('\n');
+                if (!many && !e.shiftKey) return void document.execCommand('insertText', false, '  ');
+                const from = text.lastIndexOf('\n', a - 1) + 1;
+                const end = text.indexOf('\n', many && text[b - 1] === '\n' ? b - 1 : b);
+                const to = end < 0 ? text.length : end;
+                const next = indent(text.slice(from, to), e.shiftKey);
+                if (next === text.slice(from, to)) return;
+                el.setSelectionRange(from, to);
+                document.execCommand('insertText', false, next);
+                if (many) el.setSelectionRange(from, from + next.length);
+              }}
+            />
+          </div>
         </div>
       )}
       <footer className="flex justify-between border-t border-line bg-sunken px-3 py-1 text-xs text-muted">

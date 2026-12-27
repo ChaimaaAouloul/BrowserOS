@@ -53,6 +53,12 @@ const BY_EXT: Record<string, string> = {
   btheme: 'application/x-browseros-theme',
 };
 
+// Code and settings are plain text for the Text Editor.
+for (const e of 'mjs jsx tsx c h cpp cs java kt go rs php swift py rb sh yml yaml toml ini sql srt vtt ics tex conf env'.split(
+  ' ',
+))
+  BY_EXT[e] ??= 'text/plain';
+
 export const extOf = (name: string) => splitName(name)[1].slice(1).toLowerCase();
 export const mimeOf = (name: string, fallback = 'application/octet-stream') =>
   BY_EXT[extOf(name)] ?? fallback;

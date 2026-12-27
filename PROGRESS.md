@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-27 18:38 CET — Text Editor
+
+- Text Editor: colours for code (30 kinds of files, light and dark themes), Tab and Shift+Tab on several lines, indent after Enter, and a preview of web pages where scripts cannot run
+- Code and settings files (.py, .sh, .yml and others) open in the Text Editor; they had no app before
+- Shopping: Enter adds an item in Safari even when suggestions are shown
+
 ## 2026-12-27 18:29 CET — Safari
 
 - Fixed for Safari: Enter adds the city in the Clock (Safari kept the key for its own suggestions); found by the tests in the other browsers
