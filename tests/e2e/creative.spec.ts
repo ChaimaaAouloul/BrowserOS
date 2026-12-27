@@ -112,3 +112,29 @@ test('music: titles from the files, favourites, a playlist and search', async ({
   await expect(w.getByRole('listitem')).toHaveCount(1);
   expect(errors).toEqual([]);
 });
+
+test('collage: the pictures and their frame are there again after closing', async ({ page }) => {
+  const errors = watch(page);
+  await start(page, { widgets: [] });
+  await open(page, 'Collage');
+  const w = win(page, 'collage');
+  await w.getByRole('button', { name: 'Choose pictures' }).click();
+  const d = page.getByRole('dialog');
+  await d.getByText('Tide.png').click();
+  await d.getByRole('button', { name: /^(Open|Choose)/ }).click();
+  await expect(w.getByRole('img', { name: 'Collage of 1 pictures' })).toBeVisible();
+  await w
+    .getByRole('radio', { name: 'Wide' })
+    .or(w.getByRole('button', { name: 'Wide' }))
+    .click();
+  const shape = async () => {
+    const b = (await w.getByRole('img', { name: /^Collage/ }).boundingBox())!;
+    return Math.round((b.width / b.height) * 100);
+  };
+  await expect.poll(shape).toBe(178);
+  await w.getByRole('button', { name: 'Close', exact: true }).click();
+  await open(page, 'Collage');
+  await expect.poll(shape).toBe(178);
+  await expect(w.getByRole('img', { name: 'Collage of 1 pictures' })).toBeVisible();
+  expect(errors).toEqual([]);
+});

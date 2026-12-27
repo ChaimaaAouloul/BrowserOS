@@ -12,13 +12,16 @@ import {
   shuffle,
   toastError,
   uid,
+  useAppData,
   useCanvasSize,
 } from '@/os/sdk';
-import { Button, Empty, Segmented, Slider, Spacer, Toolbar } from '@/ui';
+import { Button, Empty, Loading, Segmented, Slider, Spacer, Toolbar } from '@/ui';
 import { layouts, type Cell } from './layouts';
 
 interface Photo {
   id: string;
+  /** The picture in Files, to find it again next time. */
+  file: string;
   img: HTMLImageElement;
   /** Focus point and zoom inside its cell. */
   x: number;
@@ -67,13 +70,41 @@ function draw(
     g.restore();
   });
 }
+interface Work {
+  photos: Omit<Photo, 'img'>[];
+  ratio: Ratio;
+  layout: number;
+  gap: number;
+  round: number;
+  bg: string;
+}
 export default function Collage() {
+  const [work, setWork] = useAppData<Work | null>('collage.work', null);
   const [photos, setPhotos] = useState<Photo[]>([]);
-  const [ratio, setRatio] = useState<Ratio>('Square');
-  const [layout, setLayout] = useState(0);
-  const [gap, setGap] = useState(18);
-  const [round, setRound] = useState(4);
-  const [bg, setBg] = useState(COLORS[0]);
+  const [ratio, setRatio] = useState<Ratio>(work?.ratio ?? 'Square');
+  const [layout, setLayout] = useState(work?.layout ?? 0);
+  const [gap, setGap] = useState(work?.gap ?? 18);
+  const [round, setRound] = useState(work?.round ?? 4);
+  const [bg, setBg] = useState(work?.bg ?? COLORS[0]);
+  const [ready, setReady] = useState(!work?.photos.length);
+  // The collage of last time, without the pictures that were deleted since.
+  const last = useRef(work);
+  useEffect(() => {
+    let on = true;
+    void Promise.all(
+      (last.current?.photos ?? []).map(async (p) => {
+        if (!fs.getNode(p.file)) return [];
+        return loadImage(await fs.readBlob(p.file)).then(
+          (img) => [{ ...p, img }],
+          () => [],
+        );
+      }),
+    ).then((l) => on && (setPhotos(l.flat()), setReady(true)));
+    return () => void (on = false);
+  }, []);
+  useEffect(() => {
+    if (ready) setWork({ photos: photos.map(({ img: _, ...p }) => p), ratio, layout, gap, round, bg });
+  }, [ready, photos, ratio, layout, gap, round, bg, setWork]);
   const [sel, setSel] = useState<string | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const area = useCanvasSize(canvas);
@@ -89,7 +120,7 @@ export default function Collage() {
     const made: Photo[] = [];
     for (const id of ids.slice(0, 9 - photos.length)) {
       try {
-        made.push({ id: uid(), img: await loadImage(await fs.readBlob(id)), x: 0.5, y: 0.5, k: 1 });
+        made.push({ id: uid(), file: id, img: await loadImage(await fs.readBlob(id)), x: 0.5, y: 0.5, k: 1 });
       } catch (e) {
         toastError(e);
       }
@@ -118,6 +149,7 @@ export default function Collage() {
     draw(c.getContext('2d')!, c.width, c.height, cells, photos, opts, null);
     await canvasBlob(c, 'image/jpeg', 0.93).then((b) => saveAs(b, 'Collage.jpg', 'pictures'), toastError);
   };
+  if (!ready) return <Loading />;
   if (!photos.length)
     return (
       <Empty title="Put your best pictures together">

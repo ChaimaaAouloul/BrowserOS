@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-27 19:58 CET — Collage
+
+- Collage: pictures, frame, spacing and colours are there again when the app is opened later; closing the window lost them before
+
 ## 2026-12-27 19:55 CET — Numbers and archives
 
 - Unit Converter read 1,234.5 as 1; numbers are now read as people write them, with Arabic, Persian and Hindi digits too (also Budget, Calculator, Math)
