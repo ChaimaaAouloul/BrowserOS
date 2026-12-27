@@ -4017,5 +4017,17 @@
   "Previous year": "Año anterior",
   "Next year": "Año siguiente",
   "Month by month": "Mes a mes",
-  "{0}: {1} in, {2} out": "{0}: entradas {1}, salidas {2}"
+  "{0}: {1} in, {2} out": "{0}: entradas {1}, salidas {2}",
+  "Change or delete": "Cambiar o eliminar",
+  "Only this one": "Solo este",
+  "This one and those after it": "Este y los siguientes",
+  "All of them": "Todos",
+  "First day": "Primer día",
+  "Last day": "Último día",
+  "Every two weeks": "Cada dos semanas",
+  "Every month, same date": "Cada mes, misma fecha",
+  "Every month, same weekday": "Cada mes, mismo día de la semana",
+  "As in the file it came from": "Como en el archivo de origen",
+  "Only this one was changed. The others stay as they are.": "Solo cambió este. Los demás siguen igual.",
+  "Until (optional)": "Hasta (opcional)"
 }

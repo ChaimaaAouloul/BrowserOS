@@ -9,6 +9,18 @@ export interface CalEvent {
   color: string;
   note: string;
   repeat: 'none' | 'daily' | 'weekly' | 'monthly' | 'yearly';
+  /** Every second week, every third month. 1 when missing. */
+  every?: number;
+  /** For one that repeats each week: the days it falls on, 0 = Sunday. */
+  weekdays?: number[];
+  /** For one that repeats each month: the first to fourth of its weekday, or -1 for the last. */
+  nth?: number;
+  /** The last day it may start on. */
+  until?: string;
+  /** The days it does not start on after all. */
+  skip?: string[];
+  /** How many days it lasts, 1 when missing. */
+  days?: number;
   /** Minutes before the start; null = no reminder. */
   remind: number | null;
 }

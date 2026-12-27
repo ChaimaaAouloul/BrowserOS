@@ -1,13 +1,14 @@
 // i18n: list
 import { ahead, tr } from '@/i18n';
 import { Pause, Play, Plus, SkipForward, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { nextEvent, occursOn } from '@/lib/calendar';
 import { scoreName } from '@/os/achievements';
 import { launch } from '@/os/registry';
 import { useAppData, useFilesOf, useFileUrl, useNow } from '@/os/sdk';
 import { setSettings, useSettings, type WidgetPlacement } from '@/os/settings';
 import { openMenu } from '@/os/ui-state';
-import { addDays, clamp, cx, dayKey, uid } from '@/os/util';
+import { addDays, clamp, cx, dayKey, fromDayKey, uid } from '@/os/util';
 import { POMO_KEY, POMO_START, pomoLeft, pomoSkip, pomoToggle, type PomoState } from '@/lib/pomodoro';
 import type { CalEvent, Task } from '@/lib/data-types';
 import { tick } from '@/lib/tasks';
@@ -44,9 +45,10 @@ function CalendarWidget() {
   const first = new Date(now.getFullYear(), now.getMonth(), 1);
   const from = addDays(first, -((first.getDay() - start + 7) % 7));
   const today = dayKey(now);
-  const upcoming = events
-    .filter((e) => e.date >= today)
-    .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))[0];
+  const upcoming = useMemo(
+    () => nextEvent(events, today, now.toTimeString().slice(0, 5)),
+    [events, today, now],
+  );
   return (
     <button
       type="button"
@@ -75,7 +77,7 @@ function CalendarWidget() {
                 className={cx(
                   'grid size-6 place-items-center rounded-full tabular-nums',
                   k === today && 'bg-accent font-bold text-on-accent',
-                  k !== today && events.some((e) => e.date === k) && 'font-bold underline',
+                  k !== today && events.some((e) => occursOn(e, k)) && 'font-bold underline',
                 )}
               >
                 {d.getDate()}
@@ -86,7 +88,10 @@ function CalendarWidget() {
       </span>
       {upcoming && (
         <span className="mt-1 block truncate border-t border-current/15 px-1 pt-2 text-xs">
-          {upcoming.date === today ? 'Today' : upcoming.date.slice(5)} · {upcoming.title}
+          {upcoming.day === today
+            ? tr('Today')
+            : fromDayKey(upcoming.day).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
+          {upcoming.event.start && ` ${upcoming.event.start}`} · {upcoming.event.title}
         </span>
       )}
     </button>

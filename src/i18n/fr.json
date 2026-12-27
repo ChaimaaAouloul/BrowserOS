@@ -3838,5 +3838,17 @@
   "Previous year": "Année précédente",
   "Next year": "Année suivante",
   "Month by month": "Mois par mois",
-  "{0}: {1} in, {2} out": "{0} : {1} reçus, {2} dépensés"
+  "{0}: {1} in, {2} out": "{0} : {1} reçus, {2} dépensés",
+  "Change or delete": "Modifier ou supprimer",
+  "Only this one": "Seulement celui-ci",
+  "This one and those after it": "Celui-ci et les suivants",
+  "All of them": "Tous",
+  "First day": "Premier jour",
+  "Last day": "Dernier jour",
+  "Every two weeks": "Toutes les deux semaines",
+  "Every month, same date": "Chaque mois, même date",
+  "Every month, same weekday": "Chaque mois, même jour de la semaine",
+  "As in the file it came from": "Comme dans le fichier d’origine",
+  "Only this one was changed. The others stay as they are.": "Seul celui-ci a changé. Les autres restent comme avant.",
+  "Until (optional)": "Jusqu’au (facultatif)"
 }

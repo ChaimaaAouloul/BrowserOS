@@ -324,7 +324,7 @@ export function trapTab(e: React.KeyboardEvent<HTMLElement>): void {
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <label className="grid gap-1 text-sm">
+    <label className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1 text-sm">
       <span className="text-muted">{label}</span>
       {children}
     </label>

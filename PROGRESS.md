@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-27 16:01 CET — Calendar
+
+- Calendar: one event of a series, those after it, or all can change or go; events of several days; an end date; three more ways to repeat; moving and stretching with the mouse
+- Calendar files (.ics): time zones, COUNT, INTERVAL, BYDAY, EXDATE, moved and cancelled days, reminders, colours; opening a file twice no longer doubles its events
+- Fixed: the desktop calendar left out repeating events; two reminders in the same minute came twice; a reminder was lost when the tab slept through its minute
+- Calendar on a phone: the month and the titles are readable, import and export are there
+
 ## 2026-12-27 15:50 CET — Budget
 
 - Budget: a view of the whole year, month by month, with where the money went

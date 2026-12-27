@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import type { CalEvent, Capsule } from '@/lib/data-types';
-import { occursOn } from '@/lib/calendar';
+import { startsOn } from '@/lib/calendar';
 import { POMO_KEY, POMO_START, pomoFinish, pomoLeft, type PomoState } from '@/lib/pomodoro';
 import { onAppDataError, getAppData, setAppData } from '@/os/appdata';
 import { isEphemeral } from '@/os/db';
@@ -94,21 +94,25 @@ export function useServices(): void {
         );
         for (const c of due) alertUser('A time capsule is ready', c.title, 'time-capsule');
       }
-      const sent = getAppData<string[]>('calendar.sent', []);
+      const sent = new Set(getAppData<string[]>('calendar.sent', []));
+      const before = sent.size;
       for (const e of getAppData<CalEvent[]>('calendar.events', [])) {
         if (e.remind === null || !e.start) continue;
-        const at = new Date(now.getTime() + e.remind * 60_000);
-        const key = `${e.id}@${dayKey(at)}`;
-        const from = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
-        if (e.start === from && occursOn(e, dayKey(at)) && !sent.includes(key)) {
-          setAppData('calendar.sent', [...sent.slice(-80), key]);
-          alertUser(
-            e.title,
-            e.remind ? `Starts at ${e.start}, in ${e.remind} minutes.` : `Starting now, ${e.start}.`,
-            'calendar',
-          );
-        }
+        const day = dayKey(new Date(now.getTime() + e.remind * 60_000));
+        const start = new Date(`${day}T${e.start}`);
+        const key = `${e.id}@${day} ${e.start}`;
+        // A sleeping tab may miss the minute: up to five minutes late is still useful.
+        const late = now.getTime() - (start.getTime() - e.remind * 60_000);
+        if (late < 0 || late >= 300_000 || sent.has(key) || !startsOn(e, day)) continue;
+        sent.add(key);
+        const left = Math.ceil((start.getTime() - now.getTime()) / 60_000);
+        alertUser(
+          e.title,
+          left > 0 ? `Starts at ${e.start}, in ${left} minutes.` : `Starting now, ${e.start}.`,
+          'calendar',
+        );
       }
+      if (sent.size !== before) setAppData('calendar.sent', [...sent].slice(-80));
     };
     tick();
     const h = setInterval(tick, 1000);

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Calendar: change or delete one event of a series, those after it or all; events of several days; an end for those that repeat; every two weeks, Monday to Friday, same weekday of the month; move and stretch events with the mouse
+- Calendar files keep all of this, and those of other calendars open with their time zones, reminders, moved and cancelled days
+- Fixed: the calendar on the desktop did not show events that repeat, and two reminders of the same minute came twice
+- A view of the whole year in Budget; entries that repeat can stop or change from one month on
 - Tasks that repeat ("Water the plants every week") and tasks with smaller steps
 - Pull the corner of a cell in Sheets to carry on numbers, dates, days, months and formulas
 - Show only some rows of a table in Sheets, also from and to Excel files; hidden rows are never changed by accident
