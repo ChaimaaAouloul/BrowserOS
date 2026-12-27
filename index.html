@@ -28,6 +28,37 @@
         background: #17323a;
         overflow: hidden;
       }
+      /* Shown only when the start takes long: the browser's storage can be slow to answer. */
+      #root:empty::after {
+        content: '';
+        position: fixed;
+        inset: 0;
+        width: 26px;
+        height: 26px;
+        margin: auto;
+        border: 3px solid #ffffff40;
+        border-top-color: #fff;
+        border-radius: 50%;
+        opacity: 0;
+        animation:
+          boot-show 0.3s 1.2s forwards,
+          boot-turn 1s linear infinite;
+      }
+      @keyframes boot-show {
+        to {
+          opacity: 1;
+        }
+      }
+      @keyframes boot-turn {
+        to {
+          rotate: 1turn;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #root:empty::after {
+          animation: boot-show 0.3s 1.2s forwards;
+        }
+      }
     </style>
   </head>
   <body>

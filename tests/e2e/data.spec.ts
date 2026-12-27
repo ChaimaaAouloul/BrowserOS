@@ -194,3 +194,28 @@ test('copies files to a folder of the computer, keeps up, and deletes nothing', 
   expect(await tree()).toEqual(expect.arrayContaining(first));
   expect(errors).toEqual([]);
 });
+
+test('the last change survives a tab that closes while the disk is busy', async ({ page, context }) => {
+  // Nothing written to IndexedDB in this tab ever arrives, as if the disk were too slow.
+  await page.addInitScript(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (this: IDBObjectStore, v: unknown, k?: IDBValidKey) {
+      if (k === 'shopping.lists') this.transaction.abort();
+      return put.call(this, v, k);
+    };
+  });
+  await start(page);
+  await open(page, 'Shopping');
+  await win(page, 'shopping').getByLabel('Add an item').fill('Saffron');
+  await page.keyboard.press('Enter');
+  await expect(win(page, 'shopping').getByRole('checkbox', { name: 'Saffron' })).toBeVisible();
+  await page.goto('about:blank');
+  const next = await context.newPage();
+  await start(next);
+  await open(next, 'Shopping');
+  await expect(win(next, 'shopping').getByRole('checkbox', { name: 'Saffron' })).toBeVisible();
+  // It is in the real storage now, and the safety copy is gone.
+  await expect.poll(() => next.evaluate(() => localStorage.getItem('browseros.unsaved'))).toBeNull();
+  await next.reload();
+  await expect(win(next, 'shopping').getByRole('checkbox', { name: 'Saffron' })).toBeVisible();
+});

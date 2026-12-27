@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-27 16:22 CET — Data safety
+
+- Found while testing in Firefox on a busy machine: a change made just before the tab closed could be lost, because browsers do not wait for IndexedDB. What is not confirmed yet is now also kept in localStorage and read at the next start; tested in Chrome, Firefox and Safari with writes that never arrive
+- A quiet spinner shows when the browser's storage takes more than a second to answer at the start
+- Calendar tests run in Firefox and Safari too
+
 ## 2026-12-27 16:10 CET — Recipes and shopping
 
 - Recipes: a step that names a time offers a timer (four languages), and the screen stays on while cooking

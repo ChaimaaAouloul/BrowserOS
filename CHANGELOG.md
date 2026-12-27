@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Your last change is safe even when the tab closes while the disk is busy
 - Recipes: a step that names a time starts the timer, and the screen stays on while you cook
 - Shopping List remembers what you often buy; items and lists can be corrected
 - Calendar: change or delete one event of a series, those after it or all; events of several days; an end for those that repeat; every two weeks, Monday to Friday, same weekday of the month; move and stretch events with the mouse

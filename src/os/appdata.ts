@@ -1,5 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import * as db from './db';
+import { dropUnsaved, keepUnsaved, readUnsaved, UNSAVED } from './unsaved';
 
 /**
  * Small JSON documents owned by apps (notes, tasks, scores…). Everything is loaded at boot, so reads are
@@ -8,6 +9,9 @@ import * as db from './db';
 const cache = new Map<string, unknown>();
 const listeners = new Map<string, Set<() => void>>();
 const dirty = new Set<string>();
+/** Batches that IndexedDB has not confirmed yet. */
+const onTheWay = new Set<string[]>();
+let kept = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let channel: BroadcastChannel | null = null;
 let onError: (e: unknown) => void = () => {};
@@ -30,8 +34,29 @@ export async function initAppData(): Promise<void> {
       }
     };
   }
-  addEventListener('pagehide', () => void flush());
-  document.addEventListener('visibilitychange', () => document.hidden && void flush());
+  const last = readUnsaved();
+  for (const [k, v] of last) setAppData(k, v);
+  kept = last.length > 0;
+  // A tab that closed while this one is open leaves its last changes to this one.
+  addEventListener('storage', (e) => {
+    if (e.key !== UNSAVED || !e.newValue) return;
+    const items = readUnsaved(e.newValue, true);
+    for (const [k, v] of items) setAppData(k, v);
+    kept ||= items.length > 0;
+  });
+  const leave = (closing: boolean) => {
+    const keys = new Set([...dirty, ...[...onTheWay].flat()]);
+    if (keys.size) {
+      keepUnsaved(
+        [...keys].map((k) => [k, cache.get(k)]),
+        closing,
+      );
+      kept = true;
+    }
+    void flush();
+  };
+  addEventListener('pagehide', () => leave(true));
+  document.addEventListener('visibilitychange', () => document.hidden && leave(false));
 }
 
 export async function flush(): Promise<void> {
@@ -40,11 +65,19 @@ export async function flush(): Promise<void> {
   if (!dirty.size) return;
   const batch = [...dirty].map((k): [string, unknown] => [k, cache.get(k)]);
   dirty.clear();
+  const keys = batch.map(([k]) => k);
+  onTheWay.add(keys);
   try {
     await db.write(batch.map(([k, v]) => ({ store: 'appdata', put: [k, v] })));
+    onTheWay.delete(keys);
+    if (kept && !dirty.size && !onTheWay.size) {
+      dropUnsaved();
+      kept = false;
+    }
     channel?.postMessage(batch);
   } catch (e) {
-    for (const [k] of batch) dirty.add(k);
+    onTheWay.delete(keys);
+    for (const k of keys) dirty.add(k);
     onError(e);
   }
 }
@@ -63,6 +96,9 @@ export const allAppData = () => Object.fromEntries(cache);
 export function forgetAppData(): void {
   cache.clear();
   dirty.clear();
+  onTheWay.clear();
+  dropUnsaved();
+  kept = false;
   clearTimeout(timer);
   timer = undefined;
 }
