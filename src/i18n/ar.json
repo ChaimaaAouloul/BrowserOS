@@ -4244,5 +4244,12 @@
   "Your comment": "تعليقك",
   "Done, remove": "تم، إزالة",
   "Table": "جدول",
-  "Put the days of a month together": "جمع أيام الشهر معًا"
+  "Put the days of a month together": "جمع أيام الشهر معًا",
+  "Every page": "كل الصفحات",
+  "At the top": "في الأعلى",
+  "At the bottom": "في الأسفل",
+  "Page numbers": "أرقام الصفحات",
+  "Header and page numbers": "الرأس وأرقام الصفحات",
+  "You see them when you print and in the Word file.": "تظهر عند الطباعة وفي ملف Word.",
+  "This browser may leave them out when it prints. The Word file has them.": "قد لا يطبعها هذا المتصفح، لكنها موجودة في ملف Word."
 }

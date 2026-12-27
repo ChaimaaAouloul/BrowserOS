@@ -121,7 +121,7 @@ npm run build && npm run test:e2e   # the real thing, in a browser
 - Every change is tested in Chromium with all apps, and in Firefox and Safari's engine for the desktop, files and a part of the apps. Real iPhones and iPads have not been tried yet.
 - Screen and voice recording need a real device, so automated tests cover only the parts around them.
 - Browsers may clear a site's data after long periods without a visit. The app asks them not to.
-- Word, Excel and PowerPoint files open as copies. Texts, headings, lists, tables, pictures, formulas, common charts and simple looks come through; macros, scatter charts and page headers do not.
+- Word, Excel and PowerPoint files open as copies. Texts, headings, lists, tables, pictures, formulas, common charts and simple looks come through; macros, scatter charts and pictures in page headers do not.
 - The Arabic and Spanish texts have not been reviewed by a native speaker yet.
 
 ## Credits

@@ -11,7 +11,6 @@ What is planned, roughly in order. Nothing here is promised for a date.
 
 - Apps from a link, in a sandbox with explicit permissions
 - Sync between your own devices without a server in the middle
-- Page headers and page numbers in Documents
 
 ## Not planned
 

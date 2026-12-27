@@ -18,7 +18,99 @@ const RTL = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/;
 const STRONG = /[A-Za-z\u00c0-\u024f\u0370-\u08ff\u0900-\ufdff\ufe70-\ufefc]/;
 const isRtl = (s: string) => RTL.test(STRONG.exec(s)?.[0] ?? '');
 
+/** What stands at the top and bottom of every page. Numbers are "3" or "3 / 8", at the end of the last line. */
+export interface PageLook {
+  top?: string;
+  bottom?: string;
+  numbers?: 'one' | 'all';
+}
+/** Keeps only what we know, from a file that may hold anything. */
+export function cleanLook(v: unknown): PageLook {
+  const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
+  const text = (x: unknown) => (typeof x === 'string' && x.trim() ? x.trim().slice(0, 200) : undefined);
+  const numbers = o.numbers === 'one' || o.numbers === 'all' ? o.numbers : undefined;
+  return { top: text(o.top), bottom: text(o.bottom), numbers };
+}
+/** The same for a printed web page: boxes in the margins. */
+export function lookCss(l: PageLook, rtl: boolean): string {
+  const quote = (s: string) =>
+    `"${s.replace(/["\\<>&\n\r\f]/g, (c) => `\\${c.charCodeAt(0).toString(16)} `)}"`;
+  const [start, end] = rtl ? ['right', 'left'] : ['left', 'right'];
+  const box = (place: string, content: string) =>
+    `@${place}{content:${content};font:12px Georgia,serif;color:#555}`;
+  return [
+    l.top ? box(`top-${start}`, quote(l.top)) : '',
+    l.bottom ? box(`bottom-${start}`, quote(l.bottom)) : '',
+    l.numbers
+      ? box(`bottom-${end}`, l.numbers === 'one' ? 'counter(page)' : 'counter(page) " / " counter(pages)')
+      : '',
+  ].join('');
+}
+
 /* ---------- Reading ---------- */
+
+const xmlOf = (f: Uint8Array | undefined) => {
+  if (!f) return undefined;
+  const d = new DOMParser().parseFromString(strFromU8(f), 'application/xml');
+  return d.getElementsByTagName('parsererror').length ? undefined : d.documentElement;
+};
+/** Top and bottom of the pages of a Word document. Pictures and looks are left out. */
+export function readLook(data: Uint8Array): PageLook {
+  let total = 0;
+  const zip = unzipSync(data, {
+    filter: (f) =>
+      (total += f.originalSize) < MAX &&
+      /^word\/(document|header\d*|footer\d*|_rels\/document)\.xml/.test(f.name),
+  });
+  const rels = new Map(
+    kids(xmlOf(zip['word/_rels/document.xml.rels']), 'Relationship').map((r) => [
+      attr(r, 'Id'),
+      attr(r, 'Target'),
+    ]),
+  );
+  const section = kid(xmlOf(zip['word/document.xml']), 'body', 'sectPr');
+  let numbers: PageLook['numbers'];
+  const read = (tag: string) => {
+    const ref = kids(section, tag).find((r) => attr(r, 'type') === 'default');
+    const file = ref && rels.get(attr(ref, 'id'));
+    const root = file && xmlOf(zip[`word/${file.replace(/^\/word\//, '')}`]);
+    if (!root) return undefined;
+    let text = '';
+    /** Inside a field: what it asks for, then the result that Word kept, which we skip. */
+    let field: 'ask' | 'result' | null = null;
+    const ask = (s: string) => {
+      if (/\bNUMPAGES\b|\bSECTIONPAGES\b/.test(s)) text += '\u0002';
+      else if (/\bPAGE\b/.test(s)) text += '\u0001';
+    };
+    const walk = (e: Element) => {
+      for (const c of e.children) {
+        const n = c.localName;
+        if (n === 'Fallback') continue;
+        if (n === 'fldSimple') ask(attr(c, 'instr') ?? '');
+        else if (n === 'fldChar') {
+          const type = attr(c, 'fldCharType');
+          field = type === 'begin' ? 'ask' : type === 'separate' ? 'result' : null;
+        } else if (n === 'instrText') ask(c.textContent ?? '');
+        else if (n === 't' && !field) text += c.textContent;
+        else if ((n === 'tab' && e.localName === 'r') || n === 'ptab' || n === 'br') text += '\t';
+        else {
+          walk(c);
+          if (n === 'p') text += '\t';
+        }
+      }
+    };
+    walk(root);
+    if (/[\u0001\u0002]/.test(text)) numbers = text.includes('\u0002') ? 'all' : 'one';
+    // "Page 3 of 8" is a number, not words to keep.
+    return text
+      .split('\t')
+      .filter((t) => t.trim() && !/[\u0001\u0002]/.test(t))
+      .map((t) => t.trim())
+      .join(' · ');
+  };
+  const [top, bottom] = [read('headerReference'), read('footerReference')];
+  return cleanLook({ top, bottom, numbers });
+}
 
 const kids = (e: Element | null | undefined, tag: string) =>
   e ? [...e.children].filter((c) => c.localName === tag) : [];
@@ -60,12 +152,7 @@ export function readDocx(data: Uint8Array): string {
   } catch {
     throw new Error('This Word document is damaged or protected by a password.');
   }
-  const xml = (path: string) => {
-    const f = zip[path];
-    if (!f) return undefined;
-    const d = new DOMParser().parseFromString(strFromU8(f), 'application/xml');
-    return d.getElementsByTagName('parsererror').length ? undefined : d.documentElement;
-  };
+  const xml = (path: string) => xmlOf(zip[path]);
   const body = kid(xml('word/document.xml'), 'body');
   if (!body) throw new Error('This Word document is damaged or protected by a password.');
   const rels = new Map(
@@ -408,7 +495,7 @@ export function imageSize(b: Uint8Array): [number, number] | null {
   return null;
 }
 
-export function writeDocx(html: string, title: string, lang = 'en'): Uint8Array {
+export function writeDocx(html: string, title: string, lang = 'en', look: PageLook = {}): Uint8Array {
   const root = new DOMParser().parseFromString(html, 'text/html').body;
   const rels: string[] = [];
   const files: Zippable = {};
@@ -663,6 +750,24 @@ export function writeDocx(html: string, title: string, lang = 'en'): Uint8Array 
         .join('')}</w:comments>`,
     );
   }
+  const parts: { kind: 'header' | 'footer'; id: string }[] = [];
+  const edge = (kind: 'header' | 'footer', words = '', numbers?: PageLook['numbers']) => {
+    if (!words && !numbers) return;
+    const run = (x: string) => `<w:r><w:rPr><w:color w:val="555555"/><w:sz w:val="18"/></w:rPr>${x}</w:r>`;
+    const text = (t: string) => run(`<w:t xml:space="preserve">${esc(t)}</w:t>`);
+    const field = (f: string) => `<w:fldSimple w:instr=" ${f} ">${run('<w:t>1</w:t>')}</w:fldSimple>`;
+    const rtl = words ? isRtl(words) : isRtl(root.textContent ?? '');
+    const number = numbers
+      ? run('<w:tab/>') + field('PAGE') + (numbers === 'all' ? text(' / ') + field('NUMPAGES') : '')
+      : '';
+    const tag = kind === 'header' ? 'hdr' : 'ftr';
+    files[`word/${kind}1.xml`] = strToU8(
+      `${HEAD}<w:${tag} ${W}><w:p><w:pPr><w:tabs><w:tab w:val="right" w:pos="9026"/></w:tabs>${rtl ? '<w:bidi/>' : ''}</w:pPr>${words ? text(words) : ''}${number}</w:p></w:${tag}>`,
+    );
+    parts.push({ kind, id: link(kind, `${kind}1.xml`) });
+  };
+  edge('header', look.top);
+  edge('footer', look.bottom, look.numbers);
   const level = (i: number, fmt: string, text: string) =>
     `<w:lvl w:ilvl="${i}"><w:start w:val="1"/><w:numFmt w:val="${fmt}"/><w:lvlText w:val="${text}"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="${720 + i * 360}" w:hanging="360"/></w:pPr></w:lvl>`;
   const nine = Array.from({ length: 9 }, (_, i) => i);
@@ -677,7 +782,7 @@ export function writeDocx(html: string, title: string, lang = 'en'): Uint8Array 
     );
   Object.assign(files, {
     '[Content_Types].xml': strToU8(
-      `${HEAD}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="gif" ContentType="image/gif"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/>${said.size ? '<Override PartName="/word/comments.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml"/>' : ''}<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`,
+      `${HEAD}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="gif" ContentType="image/gif"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/>${said.size ? '<Override PartName="/word/comments.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml"/>' : ''}${parts.map((p) => `<Override PartName="/word/${p.kind}1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.${p.kind}+xml"/>`).join('')}<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`,
     ),
     '_rels/.rels': strToU8(
       `${HEAD}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="r1" Type="${R}/officeDocument" Target="word/document.xml"/><Relationship Id="r2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`,
@@ -686,7 +791,7 @@ export function writeDocx(html: string, title: string, lang = 'en'): Uint8Array 
       `${HEAD}<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>${esc(title)}</dc:title></cp:coreProperties>`,
     ),
     'word/document.xml': strToU8(
-      `${HEAD}<w:document ${W} xmlns:r="${R}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>${body || '<w:p/>'}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`,
+      `${HEAD}<w:document ${W} xmlns:r="${R}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>${body || '<w:p/>'}<w:sectPr>${parts.map((p) => `<w:${p.kind}Reference w:type="default" r:id="${p.id}"/>`).join('')}<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`,
     ),
     'word/styles.xml': strToU8(
       `${HEAD}<w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Georgia" w:hAnsi="Georgia" w:eastAsia="Georgia" w:cs="Times New Roman"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="${lang}"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="140" w:line="300" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>${style('Normal', 'Normal', '', '')}${heading(1, 320)}${heading(2, 260)}${heading(3, 200)}${style('Quote', 'Quote', '<w:pBdr><w:left w:val="single" w:sz="12" w:space="10" w:color="BBBBBB"/></w:pBdr><w:ind w:left="360"/>', '<w:color w:val="555555"/>')}${style('ListParagraph', 'List Paragraph', '<w:spacing w:after="60"/>', '')}${style('Hyperlink', 'Hyperlink', '', '<w:color w:val="0B5D91"/><w:u w:val="single"/>', 'character')}</w:styles>`,

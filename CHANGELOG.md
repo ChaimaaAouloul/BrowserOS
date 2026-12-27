@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A header, a footer and page numbers in Documents, in print and in Word files
 - Comments in Documents, to and from Word
 - Charts that stay on the sheet and follow its numbers, in five kinds; those of Excel files open and ours go to Excel
 - Summary tables in Sheets: totals, averages or counts by the words of one or two columns, by day or by month, as formulas that follow the table and go to Excel

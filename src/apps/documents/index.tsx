@@ -1,8 +1,8 @@
 // i18n: list
-import { lang, tr } from '@/i18n';
-import { FilePlus, FolderOpen, Printer, Save, SquareSplitVertical, Table } from 'lucide-react';
+import { dir, lang, tr } from '@/i18n';
+import { FilePlus, FolderOpen, PanelTop, Printer, Save, SquareSplitVertical, Table } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { readDocx, writeDocx } from '@/lib/docx';
+import { cleanLook, lookCss, readDocx, readLook, writeDocx, type PageLook } from '@/lib/docx';
 import { openMenu, saveAs, toast, toastError, uid, useDocument } from '@/os/sdk';
 import { mimeOf } from '@/os/mime';
 import { Button, Divider, Loading } from '@/ui';
@@ -10,9 +10,10 @@ import { withoutComments } from '@/ui/Comments';
 import { htmlToText, RichText, sanitizeHtml, type RichTextApi } from '@/ui/RichText';
 import type { TableEdit } from '@/ui/tables';
 import { toMarkdown } from '../notes';
+import { Pages } from './Pages';
 
-const page = (title: string, body: string) =>
-  `<!doctype html><html><head><meta charset="utf-8"><title>${title.replace(/[<&]/g, '')}</title><style>body{font:16px/1.6 Georgia,serif;max-width:42em;margin:3em auto;padding:0 1.5em;color:#1a1a1a}img{max-width:100%}blockquote{margin-inline:0;padding-inline-start:1em;color:#555}table{border-collapse:collapse}td,th{border:1px solid #bbb;padding:.3em .6em}hr[style*=break-after]{border:0;margin:0}@page{margin:18mm}@media print{body{margin:0;padding:0;max-width:none}}</style></head><body>${sanitizeHtml(body)}</body></html>`;
+const page = (title: string, body: string, look: PageLook) =>
+  `<!doctype html><html><head><meta charset="utf-8"><title>${title.replace(/[<&]/g, '')}</title>${Object.values(look).some(Boolean) ? `<meta name="browseros-pages" content="${JSON.stringify(look).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">` : ''}<style>body{font:16px/1.6 Georgia,serif;max-width:42em;margin:3em auto;padding:0 1.5em;color:#1a1a1a}img{max-width:100%}blockquote{margin-inline:0;padding-inline-start:1em;color:#555}table{border-collapse:collapse}td,th{border:1px solid #bbb;padding:.3em .6em}hr[style*=break-after]{border:0;margin:0}@page{margin:18mm;${lookCss(look, dir === 'rtl')}}@media print{body{margin:0;padding:0;max-width:none}}</style></head><body>${sanitizeHtml(body)}</body></html>`;
 
 export default function Documents() {
   const html = useRef('');
@@ -20,8 +21,11 @@ export default function Documents() {
   const [key, setKey] = useState(() => uid());
   const [words, setWords] = useState(0);
   const [size, setSize] = useState(17);
+  const [look, setLook] = useState<PageLook>({});
+  const [asking, setAsking] = useState(false);
   const count = () => setWords(htmlToText(html.current).split(/\s+/).filter(Boolean).length);
-  const set = (h: string) => {
+  const set = (h: string, l: PageLook = {}) => {
+    setLook(l);
     html.current = h;
     setKey(uid());
     count();
@@ -32,7 +36,8 @@ export default function Documents() {
     untitled: 'Untitled document',
     load: async (b, n) => {
       if (/\.docx$/i.test(n.name)) {
-        set(sanitizeHtml(readDocx(new Uint8Array(await b.arrayBuffer()))));
+        const data = new Uint8Array(await b.arrayBuffer());
+        set(sanitizeHtml(readDocx(data)), readLook(data));
         toast('Opened as a copy. The Word file stays as it is.');
         return 'copy';
       }
@@ -40,19 +45,30 @@ export default function Documents() {
       if (n.name.endsWith('.bdoc')) {
         const d = JSON.parse(text);
         if (d.format !== 'browseros-doc') throw new Error('This document is damaged or in another format.');
-        set(sanitizeHtml(String(d.html)));
-      } else set(sanitizeHtml(new DOMParser().parseFromString(text, 'text/html').body.innerHTML));
+        set(sanitizeHtml(String(d.html)), cleanLook(d.pages));
+      } else {
+        const d = new DOMParser().parseFromString(text, 'text/html');
+        const kept = d.querySelector<HTMLMetaElement>('meta[name="browseros-pages"]')?.content;
+        set(sanitizeHtml(d.body.innerHTML), kept ? cleanLook(JSON.parse(kept)) : {});
+      }
     },
     serialize: () =>
       doc.node && !doc.node.name.endsWith('.bdoc')
-        ? page(doc.node.name, html.current)
-        : JSON.stringify({ format: 'browseros-doc', version: 1, html: sanitizeHtml(html.current) }),
+        ? page(doc.node.name, html.current, look)
+        : JSON.stringify({
+            format: 'browseros-doc',
+            version: 1,
+            html: sanitizeHtml(html.current),
+            pages: look,
+          }),
   });
   const name = ((doc.node ?? doc.origin)?.name ?? tr('Untitled document')).replace(/\.\w+$/, '');
   const word = () => {
     try {
       void saveAs(
-        new Blob([writeDocx(sanitizeHtml(html.current), name, lang) as BlobPart], { type: mimeOf('a.docx') }),
+        new Blob([writeDocx(sanitizeHtml(html.current), name, lang, look) as BlobPart], {
+          type: mimeOf('a.docx'),
+        }),
         `${name}.docx`,
       );
     } catch (e) {
@@ -64,7 +80,7 @@ export default function Documents() {
     f.style.cssText = 'position:fixed;width:0;height:0;border:0';
     // No allow-scripts: the document can be printed but cannot run code.
     f.setAttribute('sandbox', 'allow-same-origin allow-modals');
-    f.srcdoc = page(name, withoutComments(html.current));
+    f.srcdoc = page(name, withoutComments(html.current), look);
     f.onload = () => {
       f.contentWindow?.focus();
       f.contentWindow?.print();
@@ -118,7 +134,7 @@ export default function Documents() {
                     label: 'Web page (.html)',
                     onClick: () =>
                       void saveAs(
-                        new Blob([page(name, withoutComments(html.current))], { type: 'text/html' }),
+                        new Blob([page(name, withoutComments(html.current), look)], { type: 'text/html' }),
                         `${name}.html`,
                       ),
                   },
@@ -185,10 +201,28 @@ export default function Documents() {
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => editor.current?.insert('<hr style="break-after:page"><p><br></p>')}
             />
+            <Button
+              tone="ghost"
+              aria-label="Header and page numbers"
+              pressed={!!(look.top || look.bottom || look.numbers)}
+              icon={<PanelTop size={16} />}
+              onClick={() => setAsking(true)}
+            />
             <Divider />
           </>
         }
       />
+      {asking && (
+        <Pages
+          look={look}
+          onClose={() => setAsking(false)}
+          onDone={(l) => {
+            setLook(l);
+            doc.touch();
+            setAsking(false);
+          }}
+        />
+      )}
       <footer className="flex items-center justify-between border-t border-line bg-sunken px-3 py-1 text-[0.8125rem] text-muted">
         <span>
           {words} words · about {Math.max(1, Math.round(words / 220))} min to read

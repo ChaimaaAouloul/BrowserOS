@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-27 14:47 CET — Header and page numbers
+
+- Documents: header, footer and page numbers, printed on every page and kept in Word files (checked with a real PDF and with LibreOffice, both ways)
+
 ## 2026-12-27 14:37 CET — Formulas and strokes
 
 - Compared 202 formulas with LibreOffice and followed Excel where they differ: powers and signs, DATEDIF parts, SEARCH and SUBSTITUTE options, VLOOKUP without a fourth value, MIN and MAX of dates, blank cells in COUNTIF

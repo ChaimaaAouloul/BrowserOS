@@ -8,7 +8,7 @@ import { SHAPES } from '@/lib/shapes';
 import type { Item } from '@/lib/page';
 import type { ChartData } from '@/lib/chart';
 import { commentsOf, withoutComments } from '@/ui/Comments';
-import { imageSize, readDocx, toHex, writeDocx } from '@/lib/docx';
+import { imageSize, lookCss, readDocx, readLook, toHex, writeDocx } from '@/lib/docx';
 
 const PNG =
   'iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGP4z8DwHwyBNAAAR8oF+zN8qCYAAAAASUVORK5CYII=';
@@ -102,6 +102,45 @@ const sheet = (name: string, cells: Record<string, string>, more: Partial<SheetD
   styles: {},
   widths: {},
   ...more,
+});
+describe('top and bottom of every page', () => {
+  it('go to Word and back', () => {
+    for (const look of [
+      { top: 'Report <1>', bottom: 'Draft', numbers: 'all' as const },
+      { numbers: 'one' as const },
+      { top: 'تقرير' },
+      {},
+    ])
+      expect(readLook(writeDocx('<p>a</p>', 't', 'en', look))).toEqual(look);
+  });
+  it('are read from fields and tabs as Word writes them', () => {
+    const w =
+      'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+    const run = (x: string) => `<w:r>${x}</w:r>`;
+    const field = (f: string) =>
+      run('<w:fldChar w:fldCharType="begin"/>') +
+      run(`<w:instrText> ${f} \\* MERGEFORMAT </w:instrText>`) +
+      run('<w:fldChar w:fldCharType="separate"/>') +
+      run('<w:t>7</w:t>') +
+      run('<w:fldChar w:fldCharType="end"/>');
+    const doc = zipSync({
+      'word/document.xml': strToU8(
+        `<w:document ${w}><w:body><w:p/><w:sectPr><w:footerReference w:type="first" r:id="x"/><w:footerReference w:type="default" r:id="f"/></w:sectPr></w:body></w:document>`,
+      ),
+      'word/_rels/document.xml.rels': strToU8(
+        '<Relationships><Relationship Id="f" Target="footer2.xml"/></Relationships>',
+      ),
+      'word/footer2.xml': strToU8(
+        `<w:ftr ${w}><w:p>${run('<w:t>Annual report</w:t>')}${run('<w:tab/>')}${run('<w:t xml:space="preserve">Page </w:t>')}${field('PAGE')}${run('<w:t xml:space="preserve"> of </w:t>')}${field('NUMPAGES')}</w:p></w:ftr>`,
+      ),
+    });
+    expect(readLook(doc)).toEqual({ bottom: 'Annual report', numbers: 'all' });
+  });
+  it('cannot break out of the style sheet', () => {
+    const css = lookCss({ top: 'a"}</style><script>\\' }, false);
+    expect(css).not.toMatch(/<|a"|\\\\/);
+    expect(css).toContain('@top-left');
+  });
 });
 describe('excel workbooks', () => {
   it('keep texts, numbers, dates, formulas, looks and widths', () => {

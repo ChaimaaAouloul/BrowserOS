@@ -3781,5 +3781,12 @@
   "Your comment": "Votre commentaire",
   "Done, remove": "Réglé, retirer",
   "Table": "Tableau",
-  "Put the days of a month together": "Regrouper les jours d’un même mois"
+  "Put the days of a month together": "Regrouper les jours d’un même mois",
+  "Every page": "Toutes les pages",
+  "At the top": "En haut",
+  "At the bottom": "En bas",
+  "Page numbers": "Numéros de page",
+  "Header and page numbers": "En-tête et numéros de page",
+  "You see them when you print and in the Word file.": "Ils apparaissent à l’impression et dans le fichier Word.",
+  "This browser may leave them out when it prints. The Word file has them.": "Ce navigateur peut les omettre à l’impression. Le fichier Word les contient."
 }

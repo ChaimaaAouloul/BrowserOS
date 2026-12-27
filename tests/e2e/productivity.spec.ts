@@ -475,3 +475,24 @@ test('comments: say something about some words, find it again, settle it', async
   await expect(paper).toHaveText('A long story');
   expect(errors).toEqual([]);
 });
+
+test('header and page numbers: set, kept in the file, in the printed page', async ({ page }) => {
+  await start(page);
+  await open(page, 'Documents');
+  const w = win(page, 'documents');
+  await w.getByRole('textbox', { name: 'Document' }).click();
+  await page.keyboard.type('Hello');
+  await w.getByRole('button', { name: 'Header and page numbers' }).click();
+  await w.getByLabel('At the top').fill('Yearly report');
+  await w.getByRole('button', { name: '3 / 8' }).click();
+  await w.getByRole('button', { name: 'Done' }).click();
+  await expect(w.getByRole('button', { name: 'Header and page numbers' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await w.getByRole('button', { name: 'Export' }).click();
+  await page.getByRole('menuitem', { name: 'Print or save as PDF' }).click();
+  const html = await page.locator('iframe[srcdoc]').getAttribute('srcdoc');
+  expect(html).toContain('@top-left{content:"Yearly report"');
+  expect(html).toContain('counter(pages)');
+});

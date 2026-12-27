@@ -3960,5 +3960,12 @@
   "Your comment": "Tu comentario",
   "Done, remove": "Hecho, quitar",
   "Table": "Tabla",
-  "Put the days of a month together": "Juntar los días de cada mes"
+  "Put the days of a month together": "Juntar los días de cada mes",
+  "Every page": "Todas las páginas",
+  "At the top": "Arriba",
+  "At the bottom": "Abajo",
+  "Page numbers": "Números de página",
+  "Header and page numbers": "Encabezado y números de página",
+  "You see them when you print and in the Word file.": "Se ven al imprimir y en el archivo de Word.",
+  "This browser may leave them out when it prints. The Word file has them.": "Es posible que este navegador no los imprima. El archivo de Word sí los tiene."
 }
