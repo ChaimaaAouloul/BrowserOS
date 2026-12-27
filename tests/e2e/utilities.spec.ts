@@ -76,6 +76,8 @@ test('images, archive and QR codes', async ({ page }) => {
     .getByRole('dialog')
     .getByRole('button', { name: /Open|Choose|Select/ })
     .click();
+  // The format it starts with is one this browser can write.
+  await expect(w.getByText(/lighter/)).toBeVisible();
   await w.getByRole('button', { name: 'JPEG' }).click();
   await w.getByRole('button', { name: 'Save to Pictures' }).click();
   await expect(page.getByText('1 picture saved to Pictures')).toBeVisible();

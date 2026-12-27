@@ -24,7 +24,7 @@ export default defineConfig({
       ? (['Firefox', 'Safari'] as const).map((b) => ({
           name: b.toLowerCase(),
           use: { ...devices[`Desktop ${b}`], viewport: { width: 1366, height: 820 } },
-          testMatch: /(alarms|calendar|desktop|data|life|productivity)\.spec/,
+          testMatch: /(alarms|calendar|desktop|data|life|productivity|utilities|creative|education)\.spec/,
         }))
       : []),
     { name: 'mobile', use: { ...devices['Pixel 7'] }, testMatch: /mobile/ },

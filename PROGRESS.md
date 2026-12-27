@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-27 20:07 CET — Image Converter in Safari
+
+- Image Converter: it began with WebP, which Safari cannot write, so every picture failed there; it now begins with a format the browser can write. Many pictures are saved together
+- Tests: the utilities, creative and education specs now run in Safari and Firefox as well (26 passed)
+
 ## 2026-12-27 20:01 CET — Photo Editor
 
 - Photo Editor: closing the window or choosing another picture asks first when there are changes that are not saved; they were lost without a word before

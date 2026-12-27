@@ -26,11 +26,17 @@ interface Item {
 }
 type Format = 'image/jpeg' | 'image/webp' | 'image/png';
 const EXT: Record<Format, string> = { 'image/jpeg': '.jpg', 'image/webp': '.webp', 'image/png': '.png' };
+/** Safari reads WebP but cannot write it. */
+const canWebp = (() => {
+  const c = document.createElement('canvas');
+  c.width = c.height = 1;
+  return c.toDataURL('image/webp').startsWith('data:image/webp');
+})();
 type Mode = 'keep' | 'fit' | 'percent';
 
 export default function ImageTools() {
   const [items, setItems] = useState<Item[]>([]);
-  const [format, setFormat] = useState<Format>('image/webp');
+  const [format, setFormat] = useState<Format>(canWebp ? 'image/webp' : 'image/jpeg');
   const [quality, setQuality] = useState(80);
   const [mode, setMode] = useState<Mode>('keep');
   const [fit, setFit] = useState(1600);
@@ -79,7 +85,11 @@ export default function ImageTools() {
         let r: Partial<Item>;
         try {
           const k =
-            mode === 'fit' ? Math.min(1, fit / Math.max(it.w, it.h)) : mode === 'percent' ? percent / 100 : 1;
+            mode === 'fit' && fit
+              ? Math.min(1, fit / Math.max(it.w, it.h))
+              : mode === 'percent'
+                ? percent / 100
+                : 1;
           const c = document.createElement('canvas');
           c.width = Math.max(1, Math.round(it.w * k));
           c.height = Math.max(1, Math.round(it.h * k));
@@ -112,7 +122,12 @@ export default function ImageTools() {
   const after = done.reduce((s, i) => s + i.out!.blob.size, 0);
   const save = async () => {
     try {
-      for (const i of done) await fs.createFile('pictures', splitName(i.name)[0] + EXT[format], i.out!.blob);
+      await fs.createFiles(
+        done.map((i) => ({
+          to: 'pictures',
+          file: new File([i.out!.blob], splitName(i.name)[0] + EXT[format], { type: format }),
+        })),
+      );
       toast(`${done.length} ${done.length === 1 ? 'picture' : 'pictures'} saved to Pictures`, {
         tone: 'success',
       });
@@ -138,7 +153,7 @@ export default function ImageTools() {
           value={format}
           onChange={setFormat}
           options={[
-            { value: 'image/webp', label: 'WebP' },
+            ...(canWebp ? [{ value: 'image/webp' as const, label: 'WebP' }] : []),
             { value: 'image/jpeg', label: 'JPEG' },
             { value: 'image/png', label: 'PNG' },
           ]}
