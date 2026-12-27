@@ -23,6 +23,7 @@ export const CONTEXT = {
   solitaire: ['{0} of {1}'],
   quiz: ['History'],
   units: ['From', 'To', 'Length', 'Volume'],
+  slides: ['Slide', 'Number', 'Fade', 'Empty'],
   slideshow: ['Cut', 'Fade'],
   tasks: ['Home', 'Medium', 'High'],
   timeline: ['Right'],

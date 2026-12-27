@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { APPS } from '../../src/apps';
 import { start, watch, win } from './helpers';
 
 test.use({ locale: 'fr-FR' });
@@ -92,3 +93,29 @@ test.describe('in Arabic', () => {
     expect(errors).toEqual([]);
   });
 });
+
+// Words that the code also uses as names must not be translated: an app that mixes them up breaks only in other languages.
+for (const part of [0, 1, 2, 3])
+  test(`apps open in Arabic, part ${part + 1}`, async ({ browser }) => {
+    test.setTimeout(120_000);
+    const context = await browser.newContext({ locale: 'ar' });
+    const page = await context.newPage();
+    const errors = watch(page);
+    await page.addInitScript(() => {
+      localStorage.removeItem('browseros.session');
+      localStorage.setItem(
+        'browseros.settings',
+        JSON.stringify({ onboarded: true, widgets: [], motion: 'reduced' }),
+      );
+    });
+    for (const app of APPS.filter((_, i) => i % 4 === part)) {
+      await page.goto(`/?app=${app.id}`);
+      const w = win(page, app.id);
+      await expect(w.locator('.win-body')).toBeVisible();
+      await expect(w.getByRole('status').filter({ hasText: /^جارٍ فتح/ })).toHaveCount(0);
+      await page.waitForTimeout(150);
+      await expect(w.getByText(/^واجه .+ مشكلة$/), app.id).toHaveCount(0);
+    }
+    expect(errors).toEqual([]);
+    await context.close();
+  });

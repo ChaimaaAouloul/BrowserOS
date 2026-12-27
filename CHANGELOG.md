@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New app: Slides. Write presentations, change their look in one click, rehearse with notes and a clock, show them on the full screen. Opens and writes PowerPoint files (.pptx), and makes PDF and pictures
+- Poster Designer: write directly on the page, lists, and ten more shapes
 - Fixed: bold or italic chosen before the first letter was lost when the paragraph was aligned, and the buttons did not show it
 - Fixed: entries of menus did not answer the mouse or a finger, only the keyboard
 - Documents opens and writes Word files (.docx), and has tables and page breaks

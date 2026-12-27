@@ -1,4 +1,5 @@
 import { textDir, uid } from '@/os/util';
+import { isPath } from './shapes';
 
 /** Pages made of texts, shapes and pictures: posters and slides. */
 export interface Item {
@@ -19,6 +20,8 @@ export interface Item {
   /** Data URL: the poster file stays complete on its own. */
   src?: string;
   round?: number;
+  /** Outline of a rectangle that is something else: an arrow, a star. See shapes.ts. */
+  path?: string;
   /** Every line of the text starts with a dot. */
   list?: boolean;
   /** Follows the colours of the presentation until a colour is chosen by hand. */
@@ -57,7 +60,8 @@ export function wrapText(g: CanvasRenderingContext2D, i: Item): { text: string; 
     return [...out, line].map((text, n) => ({ text, first: !n && !!p.trim() }));
   });
 }
-export const LINE = 1.12;
+/** Height of a line, in letter sizes. The points of a list stand further apart. */
+export const lineOf = (i: Item) => (i.list ? 1.45 : 1.12);
 export function drawPage(
   g: CanvasRenderingContext2D,
   p: Page,
@@ -88,7 +92,7 @@ export function drawPage(
       const from = rtl ? 0 : dot;
       const x = align === 'center' ? from + (i.w - dot) / 2 : align === 'right' ? from + i.w - dot : from;
       wrapText(g, i).forEach((l, n) => {
-        const y = i.size! * (0.86 + n * LINE);
+        const y = i.size! * (lineOf(i) / 2 + 0.3 + n * lineOf(i));
         g.fillText(l.text, x, y);
         if (!dot || !l.first) return;
         g.beginPath();
@@ -96,6 +100,12 @@ export function drawPage(
         g.fill();
       });
     } else {
+      if (i.kind === 'rect' && i.path) {
+        g.scale(i.w / 1000, i.h / 1000);
+        g.fill(new Path2D(i.path));
+        g.restore();
+        continue;
+      }
       g.beginPath();
       if (i.kind === 'circle') g.ellipse(i.w / 2, i.h / 2, i.w / 2, i.h / 2, 0, 0, 7);
       else g.roundRect(0, 0, i.w, i.h, (Math.min(i.w, i.h) / 2) * ((i.round ?? 0) / 100));
@@ -121,7 +131,7 @@ let ruler: CanvasRenderingContext2D | null = null;
 export const fitText = (i: Item): Item => {
   if (i.kind !== 'text') return i;
   ruler ??= document.createElement('canvas').getContext('2d')!;
-  return { ...i, h: Math.max(1, wrapText(ruler, i).length) * i.size! * LINE };
+  return { ...i, h: Math.max(1, wrapText(ruler, i).length) * i.size! * lineOf(i) };
 };
 /** Canvas text needs the fonts loaded first. */
 export const loadFonts = () =>
@@ -153,6 +163,7 @@ export function cleanPage(raw: unknown): Page | null {
         angle: Number(i.angle) || 0,
         color: HEX.test(i.color) ? i.color : '#000000',
         ...(i.kind === 'text' ? { text: String(i.text ?? ''), size: Math.max(1, Number(i.size) || 40) } : {}),
+        path: isPath(i.path) ? i.path : undefined,
         src: typeof i.src === 'string' && i.src.startsWith('data:image/') ? i.src : undefined,
       })),
   };

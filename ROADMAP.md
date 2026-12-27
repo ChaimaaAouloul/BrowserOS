@@ -11,8 +11,7 @@ What is planned, roughly in order. Nothing here is promised for a date.
 
 - Apps from a link, in a sandbox with explicit permissions
 - Sync between your own devices without a server in the middle
-- More widgets
-- Comments and page breaks in Documents, pivot tables in Sheets
+- Comments in Documents, pivot tables in Sheets, charts in Slides
 
 ## Not planned
 

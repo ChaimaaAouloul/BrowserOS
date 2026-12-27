@@ -12,6 +12,7 @@ import {
   ImagePlus,
   List,
   Square,
+  Star,
   Trash2,
   Type,
 } from 'lucide-react';
@@ -23,12 +24,23 @@ import {
   FONTS,
   fontOf,
   indentOf,
-  LINE,
+  lineOf,
   loadFonts,
   type Item,
   type Page,
 } from '@/lib/page';
-import { fs, loadImage, pickOne, toastError, uid, useCanvasSize, useKeys, useShortcut } from '@/os/sdk';
+import { SHAPES } from '@/lib/shapes';
+import {
+  fs,
+  loadImage,
+  openMenu,
+  pickOne,
+  toastError,
+  uid,
+  useCanvasSize,
+  useKeys,
+  useShortcut,
+} from '@/os/sdk';
 import { textDir } from '@/os/util';
 import { Button, Field, Slider } from '.';
 
@@ -191,7 +203,19 @@ export function usePageEditor(o: {
 }
 export type PageEditor = ReturnType<typeof usePageEditor>;
 
-export function AddButtons({ ed, color }: { ed: PageEditor; color?: Partial<Item> }) {
+const MORE: [name: string, key: string, wide: number][] = [
+  ['Triangle', 'triangle', 1.1],
+  ['Diamond', 'diamond', 1],
+  ['Hexagon', 'hexagon', 1.15],
+  ['Star', 'star5', 1],
+  ['Heart', 'heart', 1],
+  ['Arrow to the right', 'rightArrow', 1.6],
+  ['Arrow to the left', 'leftArrow', 1.6],
+  ['Arrow up', 'upArrow', 0.7],
+  ['Arrow down', 'downArrow', 0.7],
+  ['Speech bubble', 'wedgeRoundRectCallout', 1.5],
+];
+export function AddButtons({ ed, look }: { ed: PageEditor; look?: Partial<Item> }) {
   return (
     <>
       <Button
@@ -205,7 +229,7 @@ export function AddButtons({ ed, color }: { ed: PageEditor; color?: Partial<Item
             size: ed.textSize,
             bold: true,
             color: '#1c2a31',
-            ...color,
+            ...look,
           })
         }
       />
@@ -222,6 +246,29 @@ export function AddButtons({ ed, color }: { ed: PageEditor; color?: Partial<Item
         onClick={() => {
           const d = Math.min(ed.page.w, ed.page.h) * 0.35;
           ed.add({ kind: 'circle', w: d, h: d });
+        }}
+      />
+      <Button
+        tone="ghost"
+        aria-label="More shapes"
+        aria-haspopup="menu"
+        icon={<Star size={16} />}
+        onClick={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          const d = Math.min(ed.page.w, ed.page.h) * 0.35;
+          openMenu(
+            r.left,
+            r.bottom + 4,
+            MORE.map(([name, key, wide]) => ({
+              label: tr(name),
+              icon: (
+                <svg viewBox="0 0 1000 1000" width="14" height="14" fill="currentColor" aria-hidden>
+                  <path d={SHAPES[key]} />
+                </svg>
+              ),
+              onClick: () => ed.add({ kind: 'rect', path: SHAPES[key], w: d * wide, h: d }),
+            })),
+          );
         }}
       />
       <Button
@@ -331,7 +378,7 @@ export function Stage({ ed }: { ed: PageEditor }) {
                 className="pointer-events-auto absolute inset-0 size-full touch-auto resize-none overflow-hidden bg-transparent outline-none"
                 style={{
                   font: fontOf({ ...cur, size: cur.size! * k }),
-                  lineHeight: LINE,
+                  lineHeight: lineOf(cur),
                   color: cur.color,
                   textAlign: alignOf(cur),
                   paddingInlineStart: indentOf(cur) * k,
@@ -448,7 +495,7 @@ export function Panel({ ed, children }: { ed: PageEditor; children: ReactNode })
               />
             </Field>
           )}
-          {(cur.kind === 'rect' || cur.kind === 'image') && (
+          {((cur.kind === 'rect' && !cur.path) || cur.kind === 'image') && (
             <Slider
               label="Round corners"
               min={0}
@@ -501,7 +548,9 @@ export function Items({ ed }: { ed: PageEditor }) {
                 {i.kind === 'text'
                   ? i.text
                   : i.kind === 'rect'
-                    ? 'Rectangle'
+                    ? i.path
+                      ? 'Shape'
+                      : 'Rectangle'
                     : i.kind === 'circle'
                       ? 'Circle'
                       : 'Picture'}

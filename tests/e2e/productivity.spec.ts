@@ -225,3 +225,62 @@ test('documents: looks chosen before typing are kept and shown', async ({ page }
   });
   expect(look).toEqual(['700', 'italic', 'center']);
 });
+
+test('slides: write, change the look, show, and a trip through PowerPoint', async ({ page }) => {
+  const errors = watch(page);
+  await start(page);
+  await open(page, 'Slides');
+  const w = win(page, 'slides');
+  await page.getByRole('dialog').getByRole('button', { name: 'Present a project' }).click();
+  const list = w.getByRole('list', { name: 'Slides' });
+  await expect(list.getByRole('listitem')).toHaveCount(6);
+  // Write on the slide itself.
+  const stage = (await w.locator('[data-stage]').boundingBox())!;
+  await page.mouse.dblclick(stage.x + stage.width * 0.2, stage.y + stage.height * 0.4);
+  await page.keyboard.type('Blue boats');
+  await page.keyboard.press('Escape');
+  await expect(w.getByRole('textbox', { name: 'Text', exact: true })).toHaveValue('Blue boats');
+  await page.keyboard.press('Escape');
+  await w.getByLabel('Notes for you').fill('Say hello first');
+  await w.getByRole('button', { name: 'Slide', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Quote', exact: true }).click();
+  await expect(list.getByRole('listitem')).toHaveCount(7);
+  await expect(w.getByRole('button', { name: 'Slide 2', exact: true })).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+  await w.getByRole('button', { name: 'Look', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Lantern' }).click();
+  await expect(w.getByLabel('Background')).toHaveValue('#1d2230');
+  await w.getByRole('button', { name: 'Slide 1', exact: true }).click();
+  await w.getByRole('button', { name: 'Rehearse' }).click();
+  await expect(w.getByText('Say hello first')).toBeVisible();
+  await w.getByRole('button', { name: 'Back to editing' }).click();
+  // Present to the end: one more step closes it.
+  await w.getByRole('button', { name: 'Present', exact: true }).click();
+  const show = page.getByRole('dialog', { name: 'Presentation', exact: true });
+  await expect(show).toContainText('Blue boats');
+  await page.keyboard.press('ArrowRight');
+  await expect(show).toContainText('A sentence worth a whole slide.');
+  for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowRight');
+  await expect(show).toContainText('One more click closes it');
+  await page.keyboard.press('ArrowRight');
+  await expect(show).toHaveCount(0);
+  await expect(w.getByRole('button', { name: 'Slide 7', exact: true })).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+  // Out to PowerPoint and back.
+  await w.getByRole('button', { name: 'Export' }).click();
+  await page.getByRole('menuitem', { name: 'PowerPoint (.pptx)' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click();
+  await w.getByRole('button', { name: 'Open', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Do not save' }).click();
+  await page.getByRole('dialog').getByText('Untitled presentation.pptx').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Open', exact: true }).click();
+  await expect(page.getByText('The PowerPoint file stays as it is.')).toBeVisible();
+  await expect(list.getByRole('listitem')).toHaveCount(7);
+  await expect(w.getByLabel('Notes for you')).toHaveValue('Say hello first');
+  await expect(w.getByRole('button', { name: 'Blue boats' })).toBeVisible();
+  expect(errors).toEqual([]);
+});

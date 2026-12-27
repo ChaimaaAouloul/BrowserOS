@@ -1,0 +1,28 @@
+/** Outlines on a square of 1000 by 1000, stretched to the size of the item. Letters: M L C Q Z. */
+export const SHAPES: Record<string, string> = {
+  triangle: 'M500 0L1000 1000L0 1000Z',
+  rtTriangle: 'M0 0L1000 1000L0 1000Z',
+  diamond: 'M500 0L1000 500L500 1000L0 500Z',
+  parallelogram: 'M250 0L1000 0L750 1000L0 1000Z',
+  trapezoid: 'M250 0L750 0L1000 1000L0 1000Z',
+  pentagon: 'M500 0L1000 382L809 1000L191 1000L0 382Z',
+  hexagon: 'M250 0L750 0L1000 500L750 1000L250 1000L0 500Z',
+  octagon: 'M293 0L707 0L1000 293L1000 707L707 1000L293 1000L0 707L0 293Z',
+  star5: 'M500 0L618 382L1000 382L691 618L809 1000L500 764L191 1000L309 618L0 382L382 382Z',
+  rightArrow: 'M0 250L600 250L600 0L1000 500L600 1000L600 750L0 750Z',
+  leftArrow: 'M1000 250L400 250L400 0L0 500L400 1000L400 750L1000 750Z',
+  upArrow: 'M250 1000L250 400L0 400L500 0L1000 400L750 400L750 1000Z',
+  downArrow: 'M250 0L250 600L0 600L500 1000L1000 600L750 600L750 0Z',
+  leftRightArrow: 'M0 500L250 0L250 250L750 250L750 0L1000 500L750 1000L750 750L250 750L250 1000Z',
+  homePlate: 'M0 0L700 0L1000 500L700 1000L0 1000Z',
+  chevron: 'M0 0L700 0L1000 500L700 1000L0 1000L300 500Z',
+  plus: 'M330 0L670 0L670 330L1000 330L1000 670L670 670L670 1000L330 1000L330 670L0 670L0 330L330 330Z',
+  wedgeRoundRectCallout:
+    'M120 0L880 0Q1000 0 1000 120L1000 640Q1000 760 880 760L460 760L230 1000L250 760L120 760Q0 760 0 640L0 120Q0 0 120 0Z',
+  heart: 'M500 1000C-250 420 90 -160 500 200C910 -160 1250 420 500 1000Z',
+};
+export const isPath = (s: unknown): s is string =>
+  typeof s === 'string' && s.length < 400_000 && /^M[MLCQZ\d\s.-]+$/.test(s);
+/** The path as commands with their numbers. */
+export const commands = (path: string): [string, number[]][] =>
+  [...path.matchAll(/([MLCQZ])([^MLCQZ]*)/g)].map((m) => [m[1], (m[2].match(/-?[\d.]+/g) ?? []).map(Number)]);

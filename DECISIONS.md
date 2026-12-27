@@ -22,3 +22,7 @@
 - **Right to left with logical classes, no second stylesheet.** Boards, pianos, maps, code and spreadsheets keep left to right, as on paper.
 - **Western digits in Arabic**, as used in Morocco and the rest of the Maghreb, so numbers read the same in every app.
 - **The word game stays in English** in the French version, and says so. A good French list of five-letter words needs its own work.
+
+- Word, Excel and PowerPoint files open as copies: we keep only what we can show, so writing over the original could destroy something in it. Saving makes a file of our own; Export makes an Office file.
+- The readers and writers for these files are our own (`src/lib/docx.ts`, `xlsx.ts`, `pptx.ts`), a few hundred lines each. The usual libraries weigh several times more than the whole app that uses them. LibreOffice is the reference for checking both ways.
+- A formula we do not know keeps the result Excel had found, instead of showing an error.

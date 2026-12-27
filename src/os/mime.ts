@@ -38,6 +38,7 @@ const BY_EXT: Record<string, string> = {
   pdf: 'application/pdf',
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
   zip: 'application/zip',
   epub: 'application/epub+zip',
   bdoc: 'application/x-browseros-document',
@@ -48,6 +49,7 @@ const BY_EXT: Record<string, string> = {
   bboard: 'application/x-browseros-board',
   bmind: 'application/x-browseros-mindmap',
   bposter: 'application/x-browseros-poster',
+  bslides: 'application/x-browseros-slides',
   btheme: 'application/x-browseros-theme',
 };
 
@@ -64,6 +66,7 @@ export function kindLabel(name: string, mime: string): string {
     pdf: 'PDF document',
     docx: 'Word document',
     xlsx: 'Excel workbook',
+    pptx: 'PowerPoint presentation',
     zip: 'ZIP archive',
     epub: 'E-book',
     txt: 'Text',
@@ -77,6 +80,7 @@ export function kindLabel(name: string, mime: string): string {
     bboard: 'Whiteboard',
     bmind: 'Mind map',
     bposter: 'Poster',
+    bslides: 'Presentation',
     btheme: 'Theme',
     json: 'JSON data',
     html: 'Web page',

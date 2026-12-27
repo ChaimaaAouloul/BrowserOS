@@ -3,6 +3,9 @@ import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { evaluator } from '@/lib/sheet';
 import { dateKind, readXlsx, sheetName, writeXlsx, type SheetData } from '@/lib/xlsx';
+import { readPptx, writePptx } from '@/lib/pptx';
+import { SHAPES } from '@/lib/shapes';
+import type { Item } from '@/lib/page';
 import { imageSize, readDocx, toHex, writeDocx } from '@/lib/docx';
 
 const PNG =
@@ -186,5 +189,96 @@ describe('excel workbooks', () => {
   });
   it('refuse a file that is not one', () => {
     expect(() => readXlsx(strToU8('hello'))).toThrow('damaged');
+  });
+});
+
+describe('PowerPoint files', () => {
+  const png =
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  const base = { id: 'a', x: 96, y: 80, w: 500, h: 60, angle: 0, color: '#1c2a31' };
+  const slide = (items: Item[], notes = '') => ({ id: 's', w: 1280, h: 720, bg: '#f7f2e6', notes, items });
+  it('come back as they went out', () => {
+    const deck = {
+      w: 1280,
+      h: 720,
+      slides: [
+        slide(
+          [
+            { ...base, kind: 'text', text: 'Fish & <chips>', size: 40, bold: true },
+            { ...base, kind: 'text', text: 'One\nTwo', size: 32, list: true, align: 'center' },
+            { ...base, kind: 'text', text: 'مرحبا بكم', size: 32 },
+            { ...base, kind: 'rect', round: 40, angle: -30 },
+            { ...base, kind: 'rect', path: SHAPES.star5 },
+            { ...base, kind: 'rect', path: 'M0 0L1000 500.5L0 1000Z' },
+            { ...base, kind: 'circle', color: '#e8613c' },
+            { ...base, kind: 'image', src: png },
+          ],
+          'Smile\nBreathe',
+        ),
+        slide([]),
+      ],
+    };
+    const back = readPptx(writePptx(deck, 'Test'));
+    expect([back.w, back.h, back.left, back.slides.length]).toEqual([1280, 720, 0, 2]);
+    const [a, b] = back.slides;
+    expect(a.notes).toBe('Smile\nBreathe');
+    expect(b.notes).toBe('');
+    expect(a.bg).toBe('#f7f2e6');
+    expect(a.items.map((i) => i.kind)).toEqual(deck.slides[0].items.map((i) => i.kind));
+    expect(a.items[0]).toMatchObject({ x: 96, y: 80, w: 500, text: 'Fish & <chips>', size: 40, bold: true });
+    expect(a.items[1]).toMatchObject({ text: 'One\nTwo', list: true, align: 'center', bold: false });
+    expect(a.items[2]).toMatchObject({ text: 'مرحبا بكم', align: 'right' });
+    expect(a.items[3]).toMatchObject({ round: 40, angle: -30, color: '#1c2a31' });
+    expect(a.items[4].path).toBe(SHAPES.star5);
+    expect(a.items[5].path).toBe('M0 0L1000 500.5L0 1000Z');
+    expect(a.items[7].src).toBe(png);
+  });
+  it('take what a slide does not say from its layout, its master and the theme', () => {
+    const A =
+      'xmlns:a="a" xmlns:p="p" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+    const rel = (...l: string[]) =>
+      strToU8(
+        `<Relationships>${l.map((t, i) => `<Relationship Id="r${i + 1}" Type="x/${t.split('=')[0]}" Target="${t.split('=')[1]}"/>`).join('')}</Relationships>`,
+      );
+    const holder = (type: string, rest: string) =>
+      `<p:sp><p:nvSpPr><p:nvPr><p:ph type="${type}"/></p:nvPr></p:nvSpPr>${rest}</p:sp>`;
+    const { slides } = readPptx(
+      zipSync({
+        'ppt/presentation.xml': strToU8(
+          `<p:presentation ${A}><p:sldIdLst><p:sldId id="256" r:id="r1"/></p:sldIdLst><p:sldSz cx="9144000" cy="6858000"/></p:presentation>`,
+        ),
+        'ppt/_rels/presentation.xml.rels': rel('slide=slides/slide1.xml'),
+        'ppt/slides/slide1.xml': strToU8(
+          `<p:sld ${A}><p:cSld><p:spTree>${holder('title', '<p:spPr/><p:txBody><a:bodyPr/><a:p><a:r><a:t>Hello</a:t></a:r></a:p></p:txBody>')}</p:spTree></p:cSld></p:sld>`,
+        ),
+        'ppt/slides/_rels/slide1.xml.rels': rel('slideLayout=../slideLayouts/slideLayout1.xml'),
+        'ppt/slideLayouts/slideLayout1.xml': strToU8(
+          `<p:sldLayout ${A}><p:cSld><p:spTree>${holder('ctrTitle', '<p:spPr><a:xfrm><a:off x="952500" y="0"/><a:ext cx="1905000" cy="952500"/></a:xfrm></p:spPr><p:txBody><a:bodyPr anchor="b"/><a:p><a:r><a:t>Click to edit</a:t></a:r></a:p></p:txBody>')}</p:spTree></p:cSld></p:sldLayout>`,
+        ),
+        'ppt/slideLayouts/_rels/slideLayout1.xml.rels': rel('slideMaster=../slideMasters/slideMaster1.xml'),
+        'ppt/slideMasters/slideMaster1.xml': strToU8(
+          `<p:sldMaster ${A}><p:cSld><p:bg><p:bgPr><a:solidFill><a:schemeClr val="bg1"/></a:solidFill></p:bgPr></p:bg><p:spTree/></p:cSld><p:clrMap bg1="dk1" tx1="lt1"/><p:txStyles><p:titleStyle><a:lvl1pPr algn="ctr"><a:defRPr sz="4400" b="1"><a:solidFill><a:schemeClr val="tx1"/></a:solidFill></a:defRPr></a:lvl1pPr></p:titleStyle></p:txStyles></p:sldMaster>`,
+        ),
+        'ppt/slideMasters/_rels/slideMaster1.xml.rels': rel('theme=../theme/theme1.xml'),
+        'ppt/theme/theme1.xml': strToU8(
+          `<a:theme ${A}><a:themeElements><a:clrScheme><a:dk1><a:srgbClr val="102030"/></a:dk1><a:lt1><a:sysClr val="window" lastClr="FFFFFF"/></a:lt1></a:clrScheme></a:themeElements></a:theme>`,
+        ),
+      }),
+    );
+    expect(slides[0].bg).toBe('#102030');
+    expect(slides[0].items).toHaveLength(1);
+    expect(slides[0].items[0]).toMatchObject({
+      text: 'Hello',
+      color: '#ffffff',
+      bold: true,
+      align: 'center',
+      box: { anchor: 'b' },
+    });
+    expect(slides[0].items[0].size).toBeCloseTo(44 / 0.75);
+    expect(slides[0].items[0].x).toBeCloseTo(100 + 9.6);
+  });
+  it('refuse a file that is not one', () => {
+    expect(() => readPptx(strToU8('hello'))).toThrow('damaged');
+    expect(() => readPptx(zipSync({ 'a.xml': strToU8('<a/>') }))).toThrow('not a PowerPoint');
   });
 });

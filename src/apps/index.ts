@@ -311,6 +311,15 @@ export const APPS: AppManifest[] = [
     { opens: ['.bposter'], keywords: 'design flyer card invitation banner canva' },
   ),
   app(
+    'slides',
+    'Slides',
+    'Productivity',
+    'Presentations to write, rehearse and show, PowerPoint included',
+    [1100, 720],
+    () => import('./slides'),
+    { opens: ['.bslides', '.pptx'], keywords: 'presentation powerpoint ppt keynote deck lecture talk' },
+  ),
+  app(
     'collage',
     'Collage',
     'Creativity',

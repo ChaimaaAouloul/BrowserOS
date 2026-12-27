@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-27 13:06 CET — Slides
+
+- New app, Slides: eight kinds of slides, six looks, notes, a rehearsal view with a clock, full screen with keys, clicks or swipes. It opens and writes PowerPoint files, and makes PDF and pictures. Compared page by page with LibreOffice on its own templates and on files made with python-pptx: texts, shapes, free forms, tables, pictures, groups and notes come through, charts do not yet
+- The first try broke in Arabic: words used as names in the code were translated. Fixed, and four new tests open all the apps in Arabic
+- The check that presses every button is done on a phone screen too
+
 ## 2026-12-27 12:45 CET — Page editor
 
 - Poster Designer: double-click a text to write right on the page, lists with dots
