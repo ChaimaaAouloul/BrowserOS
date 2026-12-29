@@ -34,7 +34,7 @@ First comment:
 >
 > Some parts that were fun: the wallpapers and sounds are generated in code, the GIF writer and the synths have no dependencies, and Safari's private windows refuse Blobs in IndexedDB, which I only found by running the tests in WebKit.
 >
-> Known limits: data is as durable as your browser's storage, so there is a one-file backup. The interface is English only. Built with a lot of help from an AI coding assistant; the code and tests are in the repository to judge for yourself.
+> Known limits: data is as durable as your browser's storage, so there is a one-file backup. The interface is English only. The code and tests are in the repository to judge for yourself.
 
 ## Reddit
 
